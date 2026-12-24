@@ -356,6 +356,11 @@ describe('a deck that ends on a Check-yourself world', () => {
     expect(mixed.errors).toEqual([
       'world 2, card 1: the Check-yourself world holds only `quiz`, `order` and `guess` cards and one `summary`; remove this `decide` card, or, if the user is deciding something, end on `decide` cards and a `summary` with `from` instead.',
     ]);
+    const earlier = one(d => { d.worlds[0].cards.unshift(decide); });
+    expect(earlier.deck).toBeNull();
+    expect(earlier.errors).toEqual([
+      'world 1, card 1: a deck that ends on a Check-yourself world has no `decide` cards; remove this one, or, if the user is deciding something, end on `decide` cards and a `summary` with `from` instead.',
+    ]);
     expect(one(d => { d.worlds[1].cards[3].from = [['verifica', 0]]; }).errors).toEqual([
       'world 2, card 4: the `summary` has both `from` and `threads`; keep only `from` after `decide` cards, or only `threads` after recall cards.',
     ]);

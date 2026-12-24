@@ -137,6 +137,7 @@ function structureRules(worlds: { id?: unknown; cards: Record<string, unknown>[]
     errors.push(`world ${n}: the ${end.world} must end with one \`summary\` card; add it after the ${end.cards}.`);
   worlds.forEach((w, wi) => w.cards.forEach((c, ci) => {
     if (c.type === 'summary' && wi !== last) errors.push(`${at(wi, ci)}: a \`summary\` card belongs only at the end of the ${end.world}; move it there.`);
+    if (end === CHECK && c.type === 'decide' && wi !== last) errors.push(`${at(wi, ci)}: a deck that ends on a Check-yourself world has no \`decide\` cards; remove this one, or, if the user is deciding something, end on \`decide\` cards and a \`summary\` with \`from\` instead.`);
   }));
 
   const limits: [number, number][] = [];

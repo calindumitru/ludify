@@ -30,7 +30,8 @@ Each of these maps to a row of `evidence.md`; keep them on.
   shows why (`why`, or the picked option's `after` on a decide card), never for reading a card,
   reaching the summary or finishing a world. +20 right first time (quiz, order, multi), +5 for a
   wrong try (+8 on multi), +25 for a close guess (+10 otherwise), +15 per decision. The rule is
-  `reward()` in [src/xp.ts](src/xp.ts).
+  `reward()` in [src/xp.ts](src/xp.ts). Recall answers in a Check-yourself world earn none, so they
+  are never totalled into a score.
 - A world ends on its recap: its key points in three lines or fewer, then on to the next world.
   The map shows a plain ✓ on each finished world. The deck ends on the `summary` card, whose
   Send to chat button posts the picks, or the threads the reader ticked, as the user's message (inside
@@ -109,7 +110,8 @@ What the schema adds to the tables above:
 
 Rules checked in code: 2 or 4 worlds; the last world is the decision world (`decide` cards, then one
 `summary` with `from`) or, for a reader who is only learning, the Check-yourself world (`quiz`,
-`order` and `guess` cards, then one `summary` with `threads`), never a mix; exactly one limits card, the last card of the world before it; `summary.from` points at
+`order` and `guess` cards, then one `summary` with `threads`), never a mix (no `decide` card in any
+world of a deck that ends on Check yourself); exactly one limits card, the last card of the world before it; `summary.from` points at
 `decide` cards; indexes inside a card exist (`right`, `lean`, `shown`) and a guess's `start` and
 `answer` sit between `min` and `max`; 64 KB at most.
 

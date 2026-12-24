@@ -58,11 +58,13 @@ export function playDeck() {
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = `+${n} XP · ${why}`;
     document.body.appendChild(t); setTimeout(() => t.remove(), 1500);
   }
+  // Recall answers in a Check-yourself world earn none: the XP would total them into a score.
+  const checksYourself = w => W[w].cards.some(hasThreads);
   function complete(w, c, r) {
     const k = id(w, c);
     if (S.done[k]) return;
     S.done[k] = 1;
-    if (r) award(r.xp, U[r.why]); else { save(); drawBar(); }
+    if (r && !checksYourself(w)) award(r.xp, U[r.why]); else { save(); drawBar(); }
   }
   function drawBar(pop) {
     document.getElementById('prog').style.width = (doneCount() / total * 100) + '%';

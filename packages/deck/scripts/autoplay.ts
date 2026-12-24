@@ -151,6 +151,7 @@ async function run(scheme: 'light' | 'dark') {
   let cards = 0, recaps = 0;
   for (let w = 0; w < worlds; w++) {
     await p.click(`.worlds [data-world="${w}"]`);
+    const xpBefore = await p.textContent('#xp');
     for (let i = 0; i < 40; i++) {
       if (await p.$('[data-quiz]:not([disabled])')) await p.click('[data-quiz="0"]');
       else if (await p.$('[data-act="lock"]')) await p.click('[data-act="lock"]');
@@ -164,7 +165,11 @@ async function run(scheme: 'light' | 'dark') {
       await check(`world ${w + 1}, card ${i + 1}`);
       if (i === 0) await leaks(`world ${w + 1}`);
       if (shots && i === 1) await p.screenshot({ path: `${shots}/w${w}-card-${scheme}.png` });
-      if (await p.$('main .threads')) { await sendThreads(deck.worlds[w].cards[i] as Summary); summaries++; }
+      if (await p.$('main .threads')) {
+        const xp = await p.textContent('#xp');
+        if (xp !== xpBefore) errs.push(`${scheme}: recall answers moved the XP from "${xpBefore}" to "${xp}"`);
+        await sendThreads(deck.worlds[w].cards[i] as Summary); summaries++;
+      }
       if (await p.$('main .picks')) { await sendPicks(deck.worlds[w].cards[i] as Summary); summaries++; }
       cards++;
       if (await p.$eval('#next', (el: HTMLButtonElement) => el.disabled)) { errs.push(`${scheme}: stuck on world ${w + 1}, card ${i + 1}`); break; }
