@@ -6,6 +6,13 @@ import { render } from './server.ts';
 // The Worker's own fetch handler, called in-process: the same requests `wrangler dev` would get.
 const client = () => connect('http://ludify.test/mcp', (url, init) => worker.fetch(new Request(url, init)));
 
+describe('the tool list over MCP', () => {
+  it('has only ludify_plan, ludify_guide and ludify_render', async () => {
+    const { tools } = await (await client()).listTools();
+    expect(tools.map(t => t.name).sort()).toEqual(['ludify_guide', 'ludify_plan', 'ludify_render']);
+  });
+});
+
 describe('ludify_plan over MCP', () => {
   it('opens the narrowing form, with the questions and the research method as text', async () => {
     const { uri, text } = await checkPlan(await client());
