@@ -171,6 +171,8 @@ Changes for Ludify:
   depth word); the tool's text names the exact intro to wait for. The few lines shown before a plan
   arrives stay English. A bad `ui` string is dropped and English fills that gap; the tool's text
   names it, and it never blocks the form.
+- **Once briefs ship** (after v1), the form also asks what to make, so four questions are always
+  asked; the wording is in §7 ([#75](https://github.com/calindumitru/ludify/issues/75)).
 - **Depth:** quick is 2 worlds and about 12 cards with a lighter search; thorough is 4 worlds and
   about 25–30 cards with a wider search and more primary sources.
 - **Sources:** prefer primary and peer-reviewed; every number on a card links to where it came from;
@@ -405,6 +407,16 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     range; options weighed on scores are a compare; one or two numbers stay in the sentence. The
     numbers then live only in the visual, never also in a paragraph or table. No cap: the content
     decides.
+
+  **Decided** 2026-12-24 ([#75](https://github.com/calindumitru/ludify/issues/75)): **what the
+  form's format and depth questions say.** Format comes first, worded by the user's situation;
+  depth is worded by the research, with no card or section counts, since a deck and a brief differ.
+  The English strings, which the model translates like the rest of the form (#53):
+  - **"What should I make?"** "A deck: new to this, get me into it" (preselected), with "you can ask
+    for the brief after" under it; "A brief: I know the basics, go deep"; "Both at once", last.
+  - **"How deep should the research go?"** "Quick: a lighter search, the essentials" (preselected);
+    "Thorough: a wider search, more primary sources", with "Takes longer and may hit usage limits
+    on free plans." under it, whatever the format (#65).
 - Kept in view, not specified: a narrated story version ("tell me a story") as an alternative to
   read-aloud; progress that follows the user across chats in Claude (a fixed `ui.domain`); saving a
   brief outside the chat (a Claude artifact the user keeps, Notion or another notes app).
