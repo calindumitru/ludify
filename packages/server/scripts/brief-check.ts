@@ -3,7 +3,8 @@
 // every section shows, the deck's bar doesn't, sources open from the keyboard, links go through the
 // host, every word is readable (contrast) and nothing scrolls sideways. In the visuals fixture, no two
 // texts of a bar chart, a range or a score grid overlap, and their buttons work by keyboard, by tap
-// and in the accessibility tree. The Romanian fixture shows
+// and in the accessibility tree. The contents stays in view to the end, marks the section being read,
+// works by keyboard, and the place comes back. The Romanian fixture shows
 // no English, a hostile brief shows as plain text, and a broken one shows a short note.
 // Screenshots: dist/shots/brief/.
 // Usage: node scripts/brief-check.ts   (run `npm run build` first)
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_BRIEF_UI, DEFAULT_UI } from '@ludify/deck/ui';
 import { chromium, type Frame, type Page } from 'playwright';
 import { loadDeck } from './render-checks.ts';
-import { openInHost, sideways } from './stand-in.ts';
+import { openInHost, sideways, type Opts } from './stand-in.ts';
 import { renderBrief } from '../src/server.ts';
 import { PLAYER_HTML } from '../src/player.gen.ts';
 
@@ -22,15 +23,19 @@ const errs: string[] = [];
 const browser = await chromium.launch();
 const PHONE = 375, DESKTOP = 1024;
 
-async function open(result: unknown, name: string, width: number, dark = false) {
-  const opened = await openInHost(browser, PLAYER_HTML, result, name, errs, { width, dark });
+async function open(result: unknown, name: string, width: number, dark = false, more: Partial<Opts> = {}) {
+  const opened = await openInHost(browser, PLAYER_HTML, result, name, errs, { width, dark, ...more });
   await opened.frame.waitForSelector('.b-hero', { timeout: 10_000 }).catch(() => errs.push(`${name}: no brief shown`));
   return { ...opened, ms: Date.now() - opened.t0 };
 }
 
-// The frame made as tall as its content, as a host does, and the whole of it in one picture.
+// The brief's scrolling area and the frame made as tall as the text, and the whole of it in one picture.
 async function shoot(page: Page, frame: Frame, file: string) {
-  const h = await frame.evaluate(() => document.documentElement.scrollHeight);
+  const h = await frame.evaluate(() => {
+    const main = document.querySelector('main')!;
+    document.body.style.height = `${main.scrollHeight + main.offsetTop}px`;
+    return document.documentElement.scrollHeight;
+  });
   await page.evaluate(px => { document.querySelector('iframe')!.style.height = `${px}px`; }, h);
   await page.screenshot({ path: `${shots}/${file}.png`, fullPage: true });
   return h;
@@ -46,7 +51,7 @@ const contrast = (frame: Frame) => frame.evaluate(() => {
   };
   const bg = lum(getComputedStyle(document.body).backgroundColor);
   let lowest = 99; const low = new Set<string>();
-  for (const e of document.querySelectorAll('main *')) {
+  for (const e of document.querySelectorAll('main *, .b-nav *')) {
     if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim())) continue;
     const s = getComputedStyle(e), fg = lum(s.color), ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
     const px = parseFloat(s.fontSize), large = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700);
@@ -54,6 +59,21 @@ const contrast = (frame: Frame) => frame.evaluate(() => {
     if (ratio < (large ? 3 : 4.5)) low.add(`${e.tagName.toLowerCase()}.${e.className} ${ratio.toFixed(2)}`);
   }
   return { lowest: lowest.toFixed(2), low: [...low] };
+});
+
+// What a reader sees of the contents now: the entry marked, the bar's words, where the focus is, and
+// how much of the contents (the column, or the phone's bar) is outside the frame.
+const contents = (frame: Frame) => frame.evaluate(() => {
+  const main = document.querySelector('main')!, nav = document.querySelector('.b-nav')!, box = nav.getBoundingClientRect();
+  const on = [...nav.querySelectorAll('[aria-current]')], column = getComputedStyle(nav.querySelector('.b-open')!).display === 'none';
+  const list = nav.querySelector('.b-toc')!.getBoundingClientRect(), e = on[0]?.getBoundingClientRect();
+  return {
+    marked: on.map(x => x.textContent).join('+'), bar: nav.querySelector('.b-open b')!.textContent, column,
+    fixed: box.top === 0 && box.height > 0 && document.documentElement.scrollTop === 0,
+    seen: !column || (e.top >= list.top && e.bottom <= list.bottom),
+    top: Math.round(main.scrollTop), end: main.scrollTop >= main.scrollHeight - main.clientHeight - 1, height: main.clientHeight,
+    focus: document.activeElement?.closest('.b-sec')?.id ?? document.activeElement?.className ?? '', open: nav.classList.contains('open'),
+  };
 });
 
 const chrome = async (frame: Frame, name: string) => {
@@ -162,6 +182,7 @@ for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief']) {
   const brief = await loadDeck(`${file}.json`);
   const result = renderBrief(brief);
   const sections = brief.parts.flatMap((p: { sections: { title: string }[] }) => p.sections.map(s => s.title));
+  const shorts: string[] = brief.parts.flatMap((p: { sections: { short: string }[] }) => p.sections.map(s => s.short));
   for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
     const name = `${file} ${width}px ${dark ? 'dark' : 'light'}`;
     const { page, frame, ms } = await open(result, name, width, dark);
@@ -171,6 +192,26 @@ for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief']) {
     await chrome(frame, name);
     const w = await sideways(frame, name, errs);
     const { lowest, low } = await contrast(frame);
+
+    // By wheel to the end: the contents stays put, the marks go down the list and end on the last.
+    const asked = await page.evaluate(() => window.asked);
+    await page.screenshot({ path: `${shots}/${file}-${width}-${dark ? 'dark' : 'light'}-top.png`, clip: { x: 0, y: 0, width, height: asked || 1 } });
+    await page.mouse.move(width - 40, 300);
+    const marks: string[] = [];
+    let now = await contents(frame);
+    for (let i = 0; i < 200 && !now.end; i++) {
+      await page.mouse.wheel(0, 250);
+      await page.waitForTimeout(40);
+      now = await contents(frame);
+      if (!now.fixed || !now.seen) errs.push(`${name}: at ${now.top}px the contents is out of view: ${JSON.stringify(now)}`);
+      if (now.marked !== marks.at(-1)) marks.push(now.marked);
+    }
+    if (now.column !== (width >= 640)) errs.push(`${name}: the contents is ${now.column ? 'a column' : 'a bar'}`);
+    if (now.marked !== shorts.at(-1) || now.bar !== now.marked) errs.push(`${name}: at the end "${now.marked}" is marked and the bar says "${now.bar}"`);
+    if (marks.some((m, i) => i && shorts.indexOf(m) <= shorts.indexOf(marks[i - 1]))) errs.push(`${name}: the marks don't go down the list: ${marks.join(', ')}`);
+    await page.screenshot({ path: `${shots}/${file}-${width}-${dark ? 'dark' : 'light'}-end.png`, clip: { x: 0, y: 0, width, height: asked || 1 } });
+    console.log(`${name}: message ${asked}px, text area ${now.height}px, scrolled ${now.top}px to the end; contents in view throughout; marked ${marks.length} of ${shorts.length}`);
+
     if (low.length) errs.push(`${name}: hard to read: ${low.join(', ')}`);
     const tables = await frame.$$eval('.b-table:not(.b-nums)', x => x.map(t => `${t.scrollWidth}/${t.clientWidth}`));
     const h = await shoot(page, frame, `${file}-${width}-${dark ? 'dark' : 'light'}`);
@@ -194,6 +235,68 @@ for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief']) {
     console.log(`${name}: ${shown.length} sections in ${ms} ms; width ${w}, ${h}px tall; lowest contrast of small text ${lowest}; tables ${tables.join(' ')}; link through host: ${opened[0] === href}`);
     await page.close();
   }
+}
+
+// The contents by keyboard, and the place kept: the second-to-last section of a brief whose end can't
+// reach the top stays marked when chosen, until the reader scrolls; reopening goes back to it; another
+// brief starts at its own top.
+const quick = await loadDeck('quick-brief.json'), thorough = await loadDeck('thorough-brief.json');
+for (const width of [PHONE, DESKTOP]) {
+  const name = `contents ${width}px`, phone = width < 640;
+  const { page, frame } = await open(renderBrief(quick), name, width, false, { storage: true });
+  const expect = async (f: Frame, when: string, want: Partial<Awaited<ReturnType<typeof contents>>>) => {
+    await page.waitForTimeout(120);
+    const got = await contents(f);
+    for (const [k, v] of Object.entries(want)) if (got[k as keyof typeof got] !== v) errs.push(`${name}, ${when}: ${k} is ${JSON.stringify(got[k as keyof typeof got])}, not ${JSON.stringify(v)}`);
+    return got;
+  };
+  await expect(frame, 'opened', { marked: 'Install price', top: 0 });
+  const tab = async (sel: string) => {
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab');
+      if (await frame.evaluate(s => document.activeElement?.matches(s), sel)) return;
+    }
+    errs.push(`${name}: Tab never reaches ${sel}`);
+  };
+  if (phone) {
+    await tab('.b-open');
+    await page.keyboard.press('Enter');
+    await expect(frame, 'Enter on the bar', { open: true });
+    await page.screenshot({ path: `${shots}/contents-${width}-open.png`, clip: { x: 0, y: 0, width, height: 520 } });
+    await page.keyboard.press('Escape');
+    await expect(frame, 'Escape', { open: false, focus: 'b-open' });
+    await page.keyboard.press('Enter');
+  }
+  await tab('[data-sec="sec-decisions"]');
+  await page.keyboard.press('Enter');
+  const chosen = await expect(frame, 'Decisions chosen', { marked: 'Decisions', bar: 'Decisions', focus: 'sec-decisions', open: false, end: !phone });
+  await page.screenshot({ path: `${shots}/contents-${width}-chosen.png`, clip: { x: 0, y: 0, width, height: phone ? 520 : 600 } });
+
+  const back = await open(renderBrief(quick), name, width, false, { storage: true, again: page });
+  await expect(back.frame, 'reopened', { marked: 'Decisions', top: chosen.top, focus: 'brief' });
+  await page.mouse.move(width - 40, 300);
+  await page.mouse.wheel(0, -60);
+  await page.waitForTimeout(120);
+  await page.mouse.wheel(0, 400);
+  await expect(back.frame, 'scrolled by hand to the end', { marked: 'Limits', end: true });
+  const other = await open(renderBrief(thorough), name, width, false, { storage: true, again: page });
+  await expect(other.frame, 'another brief', { marked: 'Near payoff', top: 0 });
+  await other.frame.evaluate(() => { document.querySelector('main')!.scrollTop = document.getElementById('sec-fonts')!.offsetTop; });
+  await expect(other.frame, 'the other scrolled', { marked: 'Fonts and tints' });
+  const first = await open(renderBrief(quick), name, width, false, { storage: true, again: page });
+  await expect(first.frame, 'the first again', { marked: 'Limits' });
+  const second = await open(renderBrief(thorough), name, width, false, { storage: true, again: page });
+  await expect(second.frame, 'the other again', { marked: 'Fonts and tints' });
+  console.log(`${name}: keyboard goes to Decisions (${chosen.top}px${chosen.end ? ', the end' : ''}) and it stays marked; reopening returns there; two briefs keep a place each`);
+  await page.close();
+
+  const blocked = await open(renderBrief(quick), `${name}, blocked storage`, width);
+  if (!await blocked.frame.evaluate(() => { try { return !localStorage; } catch { return true; } })) errs.push(`${name}: storage isn't blocked in the check for it`);
+  if (phone) await blocked.frame.locator('.b-open').click();
+  await blocked.frame.locator('[data-sec="sec-insulation"]').click();
+  const got = await contents(blocked.frame);
+  if (got.marked !== 'Insulation' || got.focus !== 'sec-insulation') errs.push(`${name}: with storage blocked, a click gives ${JSON.stringify(got)}`);
+  await blocked.page.close();
 }
 
 // Romanian, with a full `ui`: none of the engine's English anywhere, folded sources included.
@@ -221,7 +324,7 @@ for (const width of [PHONE, DESKTOP]) {
   await page.waitForTimeout(300);
   const found = await frame.evaluate(() => ({
     ran: 'pwned' in window,
-    markup: [...document.querySelectorAll('main *')].filter(e => /^(IMG|SCRIPT|IFRAME|SVG|STYLE)$/i.test(e.tagName) || [...e.attributes].some(a => a.name.startsWith('on'))
+    markup: [...document.querySelectorAll('main *, .b-nav *')].filter(e => /^(IMG|SCRIPT|IFRAME|SVG|STYLE)$/i.test(e.tagName) || [...e.attributes].some(a => a.name.startsWith('on'))
       || (e.tagName === 'A' && !e.getAttribute('href')!.startsWith('https://'))).map(e => e.outerHTML.slice(0, 100)),
     text: document.querySelector('main')!.textContent!,
   }));

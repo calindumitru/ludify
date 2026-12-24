@@ -2,6 +2,7 @@
   "lang": "ro",
   "depth": "quick",
   "ui": {
+    "contents": "Cuprins",
     "sourcesTitle": "Surse ({n})",
     "sources": {
       "official": "Sursă oficială",

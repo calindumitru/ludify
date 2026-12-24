@@ -2,6 +2,7 @@
   "lang": "en\"><img src=x onerror=window.pwned=1>",
   "depth": "quick",
   "ui": {
+    "contents": "<img src=x onerror=window.pwned=1>",
     "sourcesTitle": "<img src=x onerror=window.pwned=1> ({n})",
     "sources": { "study": "<img src=x onerror=window.pwned=1>", "notes": "\" onfocus=\"window.pwned=1", "__proto__": { "polluted": "yes" } },
     "callouts": { "tip": "<script>window.pwned=1</script>" },

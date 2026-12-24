@@ -53,6 +53,11 @@ One titled stretch of a brief inside a part, listed in its contents index; it ca
 assessment, where a card holds one idea.
 _Avoid_: Card (that's a deck's), page, chapter
 
+**Side contents**:
+The list of a brief's sections under their parts that stays in view while you read, with the section
+being read marked: a column beside the text on a wide screen, a slim bar that opens on a phone.
+_Avoid_: Menu, sidebar, table of contents
+
 **Block**:
 One piece of a section, of a fixed type: a paragraph, a sub-heading, a list, steps, a table, a
 callout, terms, bars, a range or a score grid. The model picks the type and writes the words; the engine draws it.

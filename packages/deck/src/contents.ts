@@ -1,0 +1,61 @@
+// Which entry of a brief's contents is marked, and the reader's saved place. No page in here: the
+// caller (brief-page.ts) measures and scrolls.
+
+/** The scrolling area: how far down it is, the furthest it goes, and where each section starts in it. */
+export type View = { top: number; max: number; tops: number[] };
+
+// A section counts as being read once its start is this close to the top, in pixels.
+const NEAR = 80;
+
+/** Marks the section being read, by index; -1 is the opening, before the first section. */
+export function marker() {
+  let chosen: { i: number; top: number } | null = null;
+  return {
+    /** The reader picked an entry, and the area now stands at `top`. */
+    choose(i: number, top: number) { chosen = { i, top }; },
+    /** The text changed size and may have moved the area by itself; that is not the reader scrolling. */
+    settle(top: number) { if (chosen) chosen.top = top; },
+    /** The picked entry, until the reader scrolls by hand. */
+    chosen: () => chosen?.i ?? null,
+    /** The area scrolled: the section to mark. Anywhere but where the pick left it, the reader moved. */
+    moved({ top, max, tops }: View): number {
+      if (chosen && Math.abs(top - chosen.top) <= 1) return chosen.i;
+      chosen = null;
+      if (top > 0 && top >= max - 1) return tops.length - 1; // the last sections can't reach the top
+      return tops.findLastIndex(t => t <= top + NEAR);
+    },
+  };
+}
+
+// ---------- the saved place ----------
+// Like a deck's progress: one localStorage entry per brief, its key made from the content. The entry
+// is an object, so more can be kept beside `at`, the id of the section being read ('' in the opening).
+
+/** The brief's own key: a 53-bit hash (cyrb53) of its parts. crypto.subtle would be async. */
+export function placeKey(parts: unknown): string {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const c of JSON.stringify(parts)) {
+    const n = c.codePointAt(0)!;
+    a = Math.imul(a ^ n, 2654435761);
+    b = Math.imul(b ^ n, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return `ludify:brief:${(4294967296 * (2097151 & b) + (a >>> 0)).toString(16)}`;
+}
+
+function load(key: string): Record<string, unknown> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(key)!);
+    return typeof v === 'object' && v !== null && !Array.isArray(v) ? v as Record<string, unknown> : {};
+  } catch { return {}; }
+}
+
+export function readPlace(key: string): string {
+  const { at } = load(key);
+  return typeof at === 'string' ? at : '';
+}
+
+export function savePlace(key: string, at: string): void {
+  try { localStorage.setItem(key, JSON.stringify({ ...load(key), at })); } catch { /* storage is blocked: no place kept */ }
+}

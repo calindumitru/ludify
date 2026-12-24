@@ -1,6 +1,38 @@
 /* The brief, calm: one column of plain text in the deck's fonts and colours, no cards and no boxes.
    Each part sets --wc, its world colour. */
 body.brief main{font-size:1.02rem;line-height:1.6;padding-top:0;padding-bottom:3rem}
+
+/* Side contents. main scrolls inside a fixed height, so the contents stays in view although the chat
+   grows a message to fit: a bar above main on a phone, a column beside it from 640px. The height is in
+   pixels because the frame follows the page, so a viewport unit here would measure itself. */
+body.brief{height:520px;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+body.brief main{position:relative;width:100%;max-width:none;margin:0;overflow:auto}
+body.brief main:focus-visible{outline-offset:-3px}
+.brief main>*{max-width:44rem}
+.b-nav{position:relative;z-index:5;min-width:0;font-size:.95rem;line-height:1.3;overflow-wrap:anywhere}
+.b-nav button{border:0;background:none;text-align:start;cursor:pointer}
+.b-nav .b-open{display:flex;align-items:center;gap:.6rem;width:100%;min-height:44px;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));border-bottom:3px solid var(--wc)}
+.b-open span{color:var(--muted);font-size:.85rem;flex-shrink:0;max-width:45%}
+.b-open b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-open::after{content:"";flex-shrink:0;width:.5rem;height:.5rem;margin:-.25rem .2rem 0;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.open .b-open::after{margin-top:.25rem;transform:rotate(225deg)}
+.b-nav :focus-visible{outline-offset:-3px}
+.b-toc{display:none;position:absolute;inset:100% 0 auto;max-height:420px;overflow-y:auto;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 14px 24px -16px rgba(0,0,0,.45)}
+.open .b-toc{display:block}
+.b-toc,.b-toc ul{list-style:none;margin:0;padding:0}
+.b-toc{padding:.8rem 14px}
+.b-toc>li{border-inline-start:3px solid var(--wc);padding-inline-start:.4rem;margin-bottom:.9rem}
+.b-toc>li>span{display:block;color:var(--muted);font-size:.82rem;padding:0 .5rem .2rem}
+.b-toc button{display:block;width:100%;min-height:44px;padding:.3rem .5rem;border-radius:6px}
+.b-toc button:hover{background:var(--paper)}
+.b-toc [aria-current]{font-weight:700;background:color-mix(in srgb,var(--wc) 16%,var(--bg))}
+@media (min-width:640px){
+  body.brief{height:600px;grid-template:minmax(0,1fr)/14rem minmax(0,1fr)}
+  .b-nav .b-open{display:none}
+  .b-toc{display:block;position:static;height:100%;max-height:none;border:0;border-inline-end:1px solid var(--line);box-shadow:none;padding:1.4rem .8rem}
+  .b-toc button{min-height:32px}
+  body.brief main{padding-inline:1.6rem}
+}
 .brief .b-hero{padding:1.4rem 0 .4rem}
 .brief .b-kicker{font-size:.85rem;color:var(--muted);margin:0}
 .brief h1{font:800 clamp(1.7rem,6vw,2.4rem)/1.08 var(--f-display);margin:.3rem 0 .6rem}
