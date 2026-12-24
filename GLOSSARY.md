@@ -25,6 +25,11 @@ contents index, dense evidence and things to explore (scores, calculators). Afte
 example is the Owner's funvenio audience brief (`funvenio-audience-brief.html`, 28 Oct).
 _Avoid_: Report, full brief, deck
 
+**Go deeper mark**:
+The quiet mark a player puts on a deck card to say "I want more on this". The marked cards travel
+to the chat with the picks and steer the brief written after the deck. After v1.
+_Avoid_: Bookmark, favourite, like
+
 **World**:
 One of a deck's few themed sections, each a run of cards.
 _Avoid_: Level, chapter
@@ -49,13 +54,18 @@ deep to go, what they already know, and up to three topic-specific questions.
 _Avoid_: Questionnaire, intake
 
 **Depth**:
-How big the output is: quick (a two-world deck) or thorough (a four-world deck from wider research
-and, after v1, a brief made from the same research).
+How much research goes into the output: quick (a lighter search, a two-world deck) or thorough (a
+wider search, a four-world deck). Independent of the format.
 _Avoid_: Length, level
 
+**Format**:
+What the user asks Ludify to make, chosen in the narrowing form: a deck, a brief, or both from
+the same research. After v1; v1 makes decks only.
+_Avoid_: Type, mode, output
+
 **Guide**:
-The deck-writing manual the host model fetches right before writing a deck: card types, rules,
-source rules and the deck schema.
+The writing manual the host model fetches right before writing a deck or a brief: card types (or
+brief blocks), rules, source rules and the schema. It returns only the manuals the format needs.
 _Avoid_: Prompt, instructions
 
 **Limits card**:
