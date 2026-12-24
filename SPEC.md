@@ -436,6 +436,15 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     matching example brief, written ahead of time.
   - The pitch still leads with finishing the research you started (§2). "Both at once" isn't
     mentioned; the form offers it.
+
+  **Decided** 2026-12-24 ([#83](https://github.com/calindumitru/ludify/issues/83)): **calls made
+  while slicing the brief,** where the decisions above were silent.
+  - **Depth is in the brief's data** (`"depth": "quick"` or `"thorough"`), because the server needs
+    it to apply the ceilings.
+  - **Part colours follow the order of the parts:** the deck's four world colours in turn, repeating
+    from the fifth part. The brief's data doesn't name a colour.
+  - **"Decisions for you" needs no source** (section id `decisions`), like Limits: it is the brief's
+    own synthesis.
 - Kept in view, not specified: a narrated story version ("tell me a story") as an alternative to
   read-aloud; progress that follows the user across chats in Claude (a fixed `ui.domain`); saving a
   brief outside the chat (a Claude artifact the user keeps, Notion or another notes app).

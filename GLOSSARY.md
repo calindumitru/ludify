@@ -39,14 +39,34 @@ One screen of a deck holding a single idea or play (an explanation, a quiz, a gu
 _Avoid_: Slide, page
 
 **Part**:
-One of a brief's few colour-coded groups of sections, each with a door on the brief's opening
-screen. The brief's counterpart of a deck's world.
+One of a brief's few colour-coded groups of sections, with a title and a short intro. The brief's
+counterpart of a deck's world, and drawn in the world colours, in order.
 _Avoid_: World (that's a deck's), chapter
+
+**Closing part**:
+The end of a brief, after its 3 to 6 topic parts: "Decisions for you" when the user is deciding
+something, then Limits (what the research can't tell the reader). Neither needs a source.
+_Avoid_: Tail, conclusion, summary
 
 **Section**:
 One titled stretch of a brief inside a part, listed in its contents index; it can hold a whole
 assessment, where a card holds one idea.
 _Avoid_: Card (that's a deck's), page, chapter
+
+**Block**:
+One piece of a section, of a fixed type: a paragraph, a sub-heading, a list, steps, a table, a
+callout, terms. The model picks the type and writes the words; the engine draws it.
+_Avoid_: Widget, component, element
+
+**Pill**:
+A short status word in a brief's text, with a dot in one of five tones (good, caution, bad, unknown,
+your call). Each brief declares up to five of its own.
+_Avoid_: Badge, tag, chip
+
+**Estimate marker**:
+The small grey label, "judgment" or "scenario", after an estimate the model made itself, so it
+doesn't read as a sourced fact. The same two in every brief; not a pill.
+_Avoid_: Pill, disclaimer
 
 **Narrowing form**:
 The short form shown before research that fixes the research's scope: what the user is deciding, how
@@ -85,7 +105,8 @@ _Avoid_: Test, exam, final quiz
 
 **Deck player**:
 The page Ludify's server gives the host to show a deck inline: the deck engine plus a small bridge
-that takes the deck from `ludify_render`'s result. One page for every deck.
+that takes the deck from `ludify_render`'s result. One page for every deck; it also shows a brief on
+its own, in the deck's look.
 _Avoid_: Widget, viewer
 
 **Partial deck**:

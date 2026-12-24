@@ -47,7 +47,7 @@ body.brief main{font-size:1.02rem;line-height:1.6;padding-top:0;padding-bottom:3
 .brief .pill{display:inline-block;font:700 .78em/1.2 var(--f-body)}
 .brief .pill::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:currentColor;margin-right:.3em;vertical-align:.05em}
 .brief .t-good{color:var(--ok)}
-/* The world's amber is too pale for words this small (3.2:1), so it leans towards the ink. */
+/* The world's amber is too pale for words this small (3.3:1), so it leans towards the ink. */
 .brief .t-caution{color:color-mix(in srgb,var(--w2) 70%,var(--ink))}
 .brief .t-bad{color:var(--bad)}
 .brief .t-unknown{color:var(--muted)}
