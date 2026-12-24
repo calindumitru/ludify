@@ -171,6 +171,8 @@ Changes for Ludify:
   depth word); the tool's text names the exact intro to wait for. The few lines shown before a plan
   arrives stay English. A bad `ui` string is dropped and English fills that gap; the tool's text
   names it, and it never blocks the form.
+- **Once briefs ship** (after v1), the form also asks what to make, so four questions are always
+  asked; the wording is in §7 ([#75](https://github.com/calindumitru/ludify/issues/75)).
 - **Depth:** quick is 2 worlds and about 12 cards with a lighter search; thorough is 4 worlds and
   about 25–30 cards with a wider search and more primary sources.
 - **Sources:** prefer primary and peer-reviewed; every number on a card links to where it came from;
@@ -289,6 +291,151 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
   Ludify can't see the user's plan, so it never guesses: the thorough option in the narrowing form
   carries a short note shown to everyone, that it's a longer, heavier run that may hit usage limits
   on free plans.
+
+  **Decided** 2026-11-02 ([#64](https://github.com/calindumitru/ludify/issues/64)), after the
+  Owner tried a prototype in Claude: **the brief's home and how it links to the deck.**
+  - **Home:** a **Brief tab inside the deck's player**: Deck and Brief tabs at the top of the one
+    deck message. The door with a fullscreen brief and the inline scrolling brief are dropped.
+  - **Deck to brief:** every card with a matching brief section gets a "More in the brief" link,
+    which opens the Brief tab at that section. While you read, a sticky **return bar** names the
+    card and takes you back to it, answers kept.
+  - **Brief to deck:** only the decided button at the end of "Decisions for you", which opens the
+    decision world; the tabs do the rest.
+  - **Send to chat doesn't mention the brief:** the message stays just the picks.
+  - **The brief is calm:** one place per fact (the key facts once, as a plain list; no fact tiles,
+    no part doors, no block repeating another), one Contents menu, pills as small status words,
+    sources folded per section, boxes only around what you operate. A short research drawn in
+    every block kind read as busy and showed one fact up to five ways.
+
+  **Decided** 2026-12-24 ([#73](https://github.com/calindumitru/ludify/issues/73)), after
+  [#72](https://github.com/calindumitru/ludify/issues/72) showed one call carries both (Opus, paid
+  plan: a 14.5 KB deck and a 47.1 KB brief in one call, 312 s from the guide): **how one render
+  call carries a deck and its brief, and a brief without a deck.**
+  - **Depth and format are separate.** The narrowing form asks how deep (quick or thorough: how much
+    research) and what to make (a deck, a brief, or both). A quick brief exists. This replaces
+    "depth decides the format" from the brief map's notes; [#75](https://github.com/calindumitru/ludify/issues/75)
+    words both questions.
+  - **The call:** `ludify_render({deck?, brief?, attempt})` takes a deck, a brief, or both; neither
+    is an error. A deck alone works as today.
+  - **The guide:** `ludify_guide({format})` with `"deck"` (the default, as today), `"brief"` or
+    `"both"` returns only the manuals that format needs.
+  - **Card to section:** a card names its section with an optional `brief: "<section id>"`. An id
+    that was never in the brief is a deck error and that card is left out. A link to a section the
+    brief's own problems dropped is quietly hidden and the card stays: the deck never loses cards
+    to the brief's mistakes.
+  - **A partly broken brief still shows,** like a partial deck: broken blocks are left out, a
+    section left empty goes too, and a quiet note at the top of the brief names what's missing.
+    Only a broken frame (hero, parts or the limits section) means no brief.
+  - **No brief, deck plays:** with no brief to show, the deck plays with no tabs and no brief
+    links. The model tells the user in one line what's missing from the brief and calls
+    `ludify_render` again with both only if they ask (a new message; progress carries over when
+    the deck is unchanged).
+  - **A brief alone** shows in the same player with no tabs, no return bar and no card links. With
+    a goal, its "Decisions for you" is the neutral list with nothing after it: no pointer, no
+    button.
+  - **Amended** by [#74](https://github.com/calindumitru/ludify/issues/74): a deck first and a brief
+    later is the main path; a deck and a brief in one call is the rare one, and the Brief tab, the
+    card links and the return bar (#64) belong to it alone.
+
+  **Decided** 2026-12-24 ([#74](https://github.com/calindumitru/ludify/issues/74)): **how a brief
+  is written, and how you get one.** The Owner's pattern: the deck gets you interested; the brief
+  comes after, when you want much more depth and to jump to what interests you, and it should
+  lean on what the deck showed you cared about. A brief alone is for a topic you already know.
+  - **Three paths.** *Deck first, brief later* (the main one); *a brief alone*; *both at once*
+    (rare, as #73 designed it, the two written independently with links only where a section
+    matches).
+  - **Deck first, brief later:** every card has a quiet **Go deeper** mark (a choice, never a
+    reward or a count). The summary card gets a **Write the brief** button next to Send to chat:
+    it posts the picks and the marked cards with a request for the brief; no narrowing form again,
+    the deck set the scope. The brief comes in its own message, no tabs, and opens with a
+    **"You wanted more on"** list linking each marked topic to its section. It still covers the
+    whole topic, as the reference you come back to: marked topics get the most sections and a
+    fresh, deeper search; unmarked ones a line and a source, never a re-teach of the deck.
+  - **Shape:** 3–6 parts that follow the topic, then a fixed tail: "Decisions for you" (goal
+    only), then Limits. No length target, only a ceiling: 12 sections quick, 30 thorough; the
+    manual says plainly not to pad.
+  - **Calm as rules:** the `facts`, `lede` and `panels` blocks leave the format (11 kinds remain);
+    callouts at most 3 (quick) or 6 (thorough) per brief; the hero's key facts are up to 3, a plain
+    list. The manual carries a which-block-for-what table, a paragraph by default: `h` a turn in a
+    long section, `list` 3+ parallel items, `steps` a sequence to follow, `table` the same facts
+    across 3+ items, `compare` options to weigh, `calc` when the reader's numbers change the
+    answer, `checklist` things to do, `terms` jargon the reader needs, `tabs` one view per
+    audience or option, `callout` within the cap and never restating the text.
+  - **Voice:** neutral. Every estimate the model makes itself carries an inline `{{judgment}}` or
+    `{{scenario}}` marker, drawn as a small grey label (translatable through `ui`, not one of the 5
+    pills). "Decisions for you" is one table, a row per decision (the decision, its options, what
+    changes it), 2–4 rows, no lean.
+  - **From the user's own research:** the deck's source rules (`notes` sources shown as unverified,
+    no invented URL, the limits section names what's unverified).
+  - **The chat tip** (#61) comes once, after the first brief in a chat, whichever path; a deck alone
+    doesn't get it.
+  - **The deck's look:** a brief is drawn by the deck's player in the deck's theme (its fonts,
+    light and dark palettes); part colours are the deck's world colours. Nothing in the
+    brief data sets a style. (Added at the Owner's request after a test brief drawn in a
+    stand-in style didn't read as Ludify.)
+  - **Side contents** (refines #64's one Contents menu, after the Owner tried a test brief): on a
+    wide screen (640 px and up) the contents is a fixed column beside the brief, sections under
+    their part's colour, the one you're reading marked as you scroll; on a phone it's a slim bar
+    fixed at the top naming the current section, which opens the full list. The marking follows
+    two rules: a clicked entry stays marked until the reader scrolls by hand, and at the bottom of
+    the page the last section is the current one (the last sections can't reach the top). Inline in
+    a chat the message grows to fit, so the column only stays put in fullscreen or inside a
+    fixed-height scrolling area the player provides; how is left to the build.
+  - **Grown by #79** (below): bars and range join the format (13 block kinds) and its
+    which-block-for-what table.
+  - **Corrects #62:** 11 block kinds, the key facts as up to 3 list items (not 3–6 tiles), plus the
+    optional "You wanted more on" list and the two estimate markers.
+
+  **Decided** 2026-12-24 ([#79](https://github.com/calindumitru/ludify/issues/79)): **the brief's
+  visual blocks.** A test brief built to #74's rules read as paragraphs and tables; the Owner
+  moved visuals for the brief into the brief map (the deck's visual card types stay v2).
+  - **In the first build:** `bars` and `range`, and the compare explorer drawn as a **score
+    grid**. No flow block: decision paths stay in the deck (#63 keeps the brief neutral).
+  - **Score grid:** `compare` opens on every option × dimension at once, 0–5 pips, low confidence
+    hatched; a tap on an option opens its verdict, why and points under the grid. Its data is
+    unchanged.
+  - **Bars:** `{"type": "bars", "title", "fmt", "max"?, "items": [{"l", "v"}], "note"?}`, always
+    from 0. **Range:** `{"type": "range", "title", "fmt", "ends": [<low name>, <high name>],
+    "items": [{"l", "lo", "hi"}], "note"?}`. No per-item flags or sources: "about" goes in the
+    note, the note names the test, sources stay in the section's list.
+  - **Look:** one colour per visual, the part's world colour; low confidence hatched, never a
+    second colour; nothing animates, so calm mode needs no special case.
+  - **Access:** every visual carries its numbers as a built-in table: screen readers get it, a
+    "Show numbers" toggle swaps the chart for it, read-aloud reads it row by row. The model writes
+    no extra summary.
+  - **Writing rule:** three or more numbers of one measure are bars; a low-to-high span is a
+    range; options weighed on scores are a compare; one or two numbers stay in the sentence. The
+    numbers then live only in the visual, never also in a paragraph or table. No cap: the content
+    decides.
+
+  **Decided** 2026-12-24 ([#75](https://github.com/calindumitru/ludify/issues/75)): **what the
+  form's format and depth questions say.** Format comes first, worded by the user's situation;
+  depth is worded by the research, with no card or section counts, since a deck and a brief differ.
+  The English strings, which the model translates like the rest of the form (#53):
+  - **"What should I make?"** "A deck: new to this, get me into it" (preselected), with "you can ask
+    for the brief after" under it; "A brief: I know the basics, go deep"; "Both at once", last.
+  - **"How deep should the research go?"** "Quick: a lighter search, the essentials" (preselected);
+    "Thorough: a wider search, more primary sources", with "Takes longer and may hit usage limits
+    on free plans." under it, whatever the format (#65).
+
+  **Decided** 2026-12-24 ([#76](https://github.com/calindumitru/ludify/issues/76)): **which deck
+  aids work in a brief,** wherever it shows.
+  - **Read-aloud:** a button on each section reads that section, visuals row by row (#79).
+  - **Calm mode:** no switch; a brief has no XP, pop-ups or motion to turn off.
+  - **Saved place:** reopening the chat returns to the section you were reading, with checklist
+    ticks and calculator values kept.
+  - **Cards and minutes left:** none; the reader chooses where to go.
+  - **Contents on a phone:** the slim top bar (#74, side contents).
+
+  **Decided** 2026-12-24 ([#77](https://github.com/calindumitru/ludify/issues/77)): **how the
+  landing page explains the deck and the brief,** from when briefs ship.
+  - **One path, two steps:** play the deck (ten minutes, one idea at a time, mark what you want
+    more on), then read the brief (the full picture, deepest where you marked). One line under it:
+    already know the topic? Ask for the brief straight away.
+  - **The example shows it:** the playable example deck ends on Write the brief, which opens a
+    matching example brief, written ahead of time.
+  - The pitch still leads with finishing the research you started (§2). "Both at once" isn't
+    mentioned; the form offers it.
 - Kept in view, not specified: a narrated story version ("tell me a story") as an alternative to
   read-aloud; progress that follows the user across chats in Claude (a fixed `ui.domain`); saving a
   brief outside the chat (a Claude artifact the user keeps, Notion or another notes app).
