@@ -1,7 +1,8 @@
 # How to write a Ludify deck
 
 A Ludify deck is a short decision game made from research: the user plays it once, in about ten
-minutes, one idea per card, and it ends on their own picks. You write the deck as JSON data and
+minutes, one idea per card, and it ends on their own picks, or, when they are only learning, on a
+quick check of what stuck. You write the deck as JSON data and
 pass it to `ludify_render`, which checks it and plays it inline. Nothing in a deck is ever run as
 code.
 
@@ -11,7 +12,8 @@ this text and the schema differ, the schema wins.
 ## Steps
 
 1. Settle the depth (below): the user's choice from the narrowing form or the chat, else quick.
-2. Plan the worlds: their titles, the idea of each card, and the decisions the deck builds towards.
+2. Pick the ending (*Structure* below): is the user deciding something, or only learning? Then plan
+   the worlds: their titles, the idea of each card, and the decisions the deck builds towards.
 3. Write the deck as one JSON object with `lang`, `ui` and `worlds`, in the user's language.
 4. Call `ludify_render` with `{"deck": <the deck>}`.
 5. If it returns a list of problems, fix every one and call `ludify_render` again with the whole
@@ -32,7 +34,9 @@ The deck itself carries the content.
   Worlds 1 and 2 hold the facts; world 3 is the myths world and ends on the limits card; world 4
   is "Your decision".
 
-The validator accepts 2 or 4 worlds, nothing else. Give a world 5 to 8 cards (the decision world
+When the user is only learning, "Check yourself" takes the place of "Your decision" at either depth.
+
+The validator accepts 2 or 4 worlds, nothing else. Give a world 5 to 8 cards (the last world
 may have fewer), and set its `mins` honestly: about 35 seconds a card.
 
 ## Structure
@@ -44,14 +48,30 @@ Every deck has this shape, and the validator checks it:
 - **The myths world** (thorough decks only): the common beliefs on the topic that the evidence
   doesn't support, sorted with `multi` cards ("Which of these hold up?") and explained with
   `info` cards.
-- **The limits card**, the last card of the world right before the decision world:
+- **The limits card**, the last card of the world right before the last world:
   `{"type": "info", "kind": "limits", "h": "What this can't tell you", "ul": [...]}`. It names the
   gaps in the evidence, the facts that stay unverified, and what depends on the user's own
   situation. It's the only card that needs neither `tag` nor `src`. Exactly one per deck.
-- **The decision world** ("Your decision", in the user's language), always last: two to four
+- **The last world**, one of two endings, never a mix of both. Judge from the user's answer to "What
+  are you deciding?" (or from the chat, when there was no form). A choice they face, even a vague one,
+  gets the decision world. "Nothing, I just want to understand it", or a question with no choice
+  behind it, gets the Check-yourself world. Don't ask them which.
+- **The decision world** ("Your decision", in the user's language): two to four
   `decide` cards, then one `summary` card that collects them. Nothing else goes in it. The
   decisions are the ones the user is actually facing; each option's `after` line says what that
   pick means, and `lean` marks the option the research leans to, when it leans.
+- **The Check-yourself world** ("Check yourself", in the user's language), only when the user isn't
+  deciding anything: three to five recall cards (`quiz`, `order` or `guess`), then one `summary` card
+  with `threads`. Nothing else goes in it, and a deck that ends this way has no `decide` card anywhere.
+  - **The recall cards** bring back the deck's main findings from memory, one each. Ask only what an
+    earlier card taught, from a new angle (why it works, what follows from it), not the same question
+    again. `why` answers in full, with the same `src` as the card that taught it.
+  - **The threads** are 3 to 6 ways to go deeper that the deck only touched: a mechanism, an open
+    question, a neighbouring topic, a limit worth chasing. One line of plain text each, specific
+    enough to research as it stands ("Why large radiators matter so much", not "Radiators"). The user
+    ticks the ones they want and sends them to the chat.
+  - **No score.** Never count or grade the recall answers: not on a card, not in the recap, not in
+    the chat.
 
 ## Card types
 
@@ -69,7 +89,7 @@ card type's default one).
 | `order` | `items` (2 to 6, in the right order), `shown` (the order to show them in, as indexes), `why`, `src` | Ranking a priority or a sequence. `shown` lists every index of `items` once. |
 | `multi` | `opts`, `right` (a list of indexes), `why`, `src` | "Which of these…": status checks and myth sorting. |
 | `decide` | `opts`, `lean` (optional index), `after` (one line per option), `short` (a name for the decision) | A decision that belongs to the reader: no right answer, and the pick is recorded. |
-| `summary` | `from`: `[[worldId, cardIndex], …]` | Collecting the `decide` picks, one line per decision. |
+| `summary` | `from`: `[[worldId, cardIndex], …]`, or `threads` (3 to 6 plain texts) | The deck's last card. `from` collects the `decide` picks, one line per decision; `threads` lists what to dig into after a Check-yourself world. One of the two, never both. |
 
 Indexes (`right`, `lean`, `shown`, `from`) count from 0.
 
@@ -92,7 +112,7 @@ These come from the engagement evidence Ludify is built on. Follow every one.
 - **Never write that something is "proven for ADHD".** Say "evidence suggests" and grade the
   claim. Call any other claim proven only when a study directly shows it.
 - **The reader decides.** Present the evidence and its limits; leave the call to the `decide`
-  cards.
+  cards, when the deck has them.
 
 Text is Markdown-lite: `**bold**`, `` `code` `` and `[text](https://…)`. Nothing else is markup:
 HTML, headings, other Markdown and links that aren't https show as the plain text they are.
@@ -167,6 +187,28 @@ Answer it in the deck's language:
    so plainly and why, without telling the user they chose wrong.
 2. Then offer two ways on: to challenge the picks (you argue the strongest case against them), or
    to plan the next steps (a short, dated list). Don't write a new deck unless they ask for one.
+
+## Answering a threads message
+
+A deck that ends on a Check-yourself world posts the threads the user ticked instead: the deck's
+`threadsIntro` line ("My Ludify threads to dig into:" in English), then one line per ticked thread, as
+you wrote it. For example, from the Check-yourself world below:
+
+```text
+My Ludify threads to dig into:
+- How a heat pump gets heat out of freezing air
+- What field trials found in badly insulated houses
+```
+
+Answer it in the deck's language, in one of two ways:
+
+- **Go deeper right there** when one or two threads are ticked: research each one further than the
+  deck did, and answer thread by thread, with a link for each fact. Don't repeat the deck.
+- **Offer a follow-up deck** when more are ticked or a thread is a topic of its own: say in a line or
+  two what the deck would cover, and write it only if the user says yes. The threads are already the
+  scope, so skip `ludify_plan`.
+
+The message has no recall answers in it. Don't ask how they did or grade them.
 
 ## The engine's English strings
 
@@ -244,6 +286,9 @@ language.
   "sendEnter": "It's in your message box: press Enter to send. Claude may show a safety warning first; it's only your picks.",
   "sendFailed": "Couldn't send it. Try again.",
   "picksIntro": "My Ludify picks:",
+  "threadsTag": "Dig deeper",
+  "threadsHint": "Tick the ones you want to go deeper on, then send them to the chat.",
+  "threadsIntro": "My Ludify threads to dig into:",
   "whyRight": "right first try",
   "whyTried": "for trying",
   "whyClose": "close guess",
@@ -466,18 +511,72 @@ read. A real quick deck has about 12 cards.
 }
 ```
 
+## A Check-yourself world
+
+The last world of the same deck, had the user only wanted to learn how heat pumps work. A real one has
+three to five recall cards.
+
+```json
+{
+  "id": "check",
+  "c": "w2",
+  "title": "Check yourself",
+  "mins": 2,
+  "tease": "What stuck? Three questions, then what you want more of.",
+  "recap": [
+    "One unit of electricity gives about three units of heat.",
+    "Insulate before you size the pump."
+  ],
+  "cards": [
+    {
+      "type": "guess",
+      "h": "From memory: units of heat per unit of electricity?",
+      "min": 1,
+      "max": 6,
+      "step": 0.1,
+      "start": 5,
+      "answer": 3.2,
+      "tol": 0.4,
+      "fmt": "{v:1} units",
+      "why": "Field trials measured **3.2** over a whole season; cold spells pull it down.",
+      "src": "https://example.org/field-trial"
+    },
+    {
+      "type": "quiz",
+      "h": "Why does insulation come before the pump?",
+      "opts": [
+        "The house then needs a smaller pump",
+        "The pump can't run without it"
+      ],
+      "right": 0,
+      "why": "Less heat lost means a smaller unit, which costs less and runs closer to its best efficiency.",
+      "src": "https://example.org/insulation-review"
+    },
+    {
+      "type": "summary",
+      "h": "What do you want to dig into?",
+      "threads": [
+        "How a heat pump gets heat out of freezing air",
+        "Why large radiators matter so much",
+        "What field trials found in badly insulated houses"
+      ]
+    }
+  ]
+}
+```
+
 ## The deck schema
 
 The JSON Schema (draft 2020-12) `ludify_render` checks the deck against. The validator also
-checks what a schema can't: 2 or 4 worlds, the decision world last, the limits card right before
-it, where `summary.from` points, the indexes inside a card, and 64 KB at most.
+checks what a schema can't: 2 or 4 worlds, one of the two endings last, the limits card right before
+it, `from` or `threads` on the summary to match the ending, where `summary.from` points, the indexes inside a card, and 64 KB at most.
 
 ```json
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/calindumitru/ludify/main/packages/deck/deck.schema.json",
   "title": "Ludify deck",
-  "description": "A deck is data, never code. Rules this schema can't express (2 or 4 worlds, the decision world, the limits card, where summary.from points, indexes inside a card, 64 KB at most) are checked by validateDeck in src/validate.ts.",
+  "description": "A deck is data, never code. Rules this schema can't express (2 or 4 worlds, the last world and its summary, the limits card, where summary.from points, indexes inside a card, 64 KB at most) are checked by validateDeck in src/validate.ts.",
   "type": "object",
   "required": ["lang", "worlds"],
   "properties": {
@@ -656,6 +755,9 @@ it, where `summary.from` points, the indexes inside a card, and 64 KB at most.
         "sendEnter": { "$ref": "#/$defs/plain" },
         "sendFailed": { "$ref": "#/$defs/plain" },
         "picksIntro": { "$ref": "#/$defs/plain" },
+        "threadsTag": { "$ref": "#/$defs/plain" },
+        "threadsHint": { "$ref": "#/$defs/plain" },
+        "threadsIntro": { "$ref": "#/$defs/plain" },
         "whyRight": { "$ref": "#/$defs/plain" },
         "whyTried": { "$ref": "#/$defs/plain" },
         "whyClose": { "$ref": "#/$defs/plain" },
@@ -879,7 +981,7 @@ it, where `summary.from` points, the indexes inside a card, and 64 KB at most.
       "unevaluatedProperties": false
     },
     "summary": {
-      "description": "Collects the decide picks; the last card of the decision world.",
+      "description": "The last card of the deck: `from` collects the decide picks of a decision world, `threads` lists what to dig into after a Check-yourself world. Exactly one of the two.",
       "$ref": "#/$defs/cardBase",
       "properties": {
         "type": { "const": "summary" },
@@ -894,9 +996,16 @@ it, where `summary.from` points, the indexes inside a card, and 64 KB at most.
             "minItems": 2,
             "maxItems": 2
           }
+        },
+        "threads": {
+          "description": "the threads the user can ask to go deeper on, in a Check-yourself world only: a list of 3 to 6 plain texts without HTML tags",
+          "$comment": "One line each: a thread becomes a line of the message Send to chat posts.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 6,
+          "items": { "type": "string", "pattern": "^(?!.*<[A-Za-z/!?])[^\\n\\r]*[^\\s][^\\n\\r]*$" }
         }
       },
-      "required": ["from"],
       "unevaluatedProperties": false
     }
   }

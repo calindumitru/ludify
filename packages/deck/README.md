@@ -31,7 +31,7 @@ Changed since, for model-written decks:
 - `challenge` cards and `decide.ticket` are gone.
 - The `summary` card sends the picks to the chat (`src/picks.ts`) through the host's
   `ludifyHost.sendMessage` instead of copying them (the clipboard is blocked in Claude); outside a
-  host it shows them as text only.
+  host it shows them as text only. After a Check-yourself world it sends the threads the user ticked.
 
 ## The brief
 
@@ -64,8 +64,8 @@ From the repo root:
 - `npm run typecheck`, `npm test`: types and unit tests.
 - `npm run build:example -w @ludify/deck`: builds the example deck into
   `packages/deck/dist/adhd-learning-deck.html`; open that file in a browser to play it.
-- `npm run autoplay`: builds the example deck and three fixture decks in `fixtures/` (Romanian,
-  with a full `ui` block; hostile, with markup and `javascript:` links in every string; and the
+- `npm run autoplay`: builds the example deck and four fixture decks in `fixtures/` (Romanian,
+  with a full `ui` block; one that ends on a Check-yourself world; hostile, with markup and `javascript:` links in every string; and the
   partial deck built from `partial-deck.json`, a Romanian deck with two broken cards) and plays
   every card in headless Chromium, light and dark. It fails on a page error, a stuck card, markup
   the engine doesn't write, a request to anywhere but the fonts, a `confirm()` call, English showing

@@ -53,6 +53,9 @@
     "sendEnter": "<img src=x onerror=window.pwned=1>",
     "sendFailed": "<img src=x onerror=window.pwned=1>",
     "picksIntro": "<img src=x onerror=window.pwned=1>",
+    "threadsTag": "<img src=x onerror=window.pwned=1>",
+    "threadsHint": "<img src=x onerror=window.pwned=1>",
+    "threadsIntro": "<img src=x onerror=window.pwned=1>",
     "whyRight": "<img src=x onerror=window.pwned=1>",
     "whyTried": "<img src=x onerror=window.pwned=1>",
     "whyClose": "<img src=x onerror=window.pwned=1>",
@@ -105,6 +108,8 @@
           "opts": ["<img src=x onerror=window.pwned=1>", "b"], "lean": 0,
           "after": ["<img src=x onerror=window.pwned=1>", "<img src=x onerror=window.pwned=1>"],
           "ticket": "javascript:window.pwned=1" },
+        { "type": "summary", "h": "<img src=x onerror=window.pwned=1>",
+          "threads": ["<img src=x onerror=window.pwned=1>", "[x](javascript:window.pwned=1)", "\"><svg onload=window.pwned=1>"] },
         { "type": "summary", "h": "<img src=x onerror=window.pwned=1>",
           "from": [["decide", 0], ["missing", 9], ["__proto__", 0], "<img>"] }
       ]

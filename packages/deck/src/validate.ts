@@ -83,8 +83,26 @@ function cardRules(c: Card, where: string): string[] {
   return errors;
 }
 
-// Deck-level rules: 2 or 4 worlds, the decision world last, the limits card right before it,
-// and a summary that collects existing decide cards.
+// The two ways a deck ends: on decisions, or on recall when the user is only learning.
+const RECALL = ['quiz', 'order', 'guess'];
+const DECISION = {
+  world: 'decision world', plays: ['decide'], cards: '`decide` cards', holds: 'only `decide` cards', needs: 'from',
+} as const;
+const CHECK = {
+  world: 'Check-yourself world', plays: RECALL, cards: 'recall cards', holds: 'only `quiz`, `order` and `guess` cards', needs: 'threads',
+} as const;
+
+// Which ending the last world is: its summary says so (`from` or `threads`), else its cards do.
+function endingOf(cards: Record<string, unknown>[]) {
+  const summary = cards.findLast(c => c.type === 'summary') ?? {};
+  if (summary.from !== undefined && summary.threads === undefined) return DECISION;
+  if (summary.threads !== undefined && summary.from === undefined) return CHECK;
+  return !cards.some(c => c.type === 'decide') && cards.some(c => RECALL.includes(c.type as string)) ? CHECK : DECISION;
+}
+
+// Deck-level rules: 2 or 4 worlds, the decision world or the Check-yourself world last, the limits
+// card right before it, and a summary that fits the ending (`from` naming existing decide cards, or
+// `threads`).
 function structureRules(worlds: { id?: unknown; cards: Record<string, unknown>[] }[]): string[] {
   const errors: string[] = [];
   const n = worlds.length;
@@ -97,23 +115,29 @@ function structureRules(worlds: { id?: unknown; cards: Record<string, unknown>[]
   });
 
   const last = n - 1, lastCards = worlds[last].cards;
+  const end = endingOf(lastCards);
   const at = (w: number, c: number) => `world ${w + 1}, card ${c + 1}`;
-  if (n < 2) errors.push(`The deck needs a world before the decision world, ending on the limits card.`);
-  if (!lastCards.some(c => c.type === 'decide'))
+  if (n < 2) errors.push(`The deck needs a world before the ${end.world}, ending on the limits card.`);
+  if (end === CHECK && !lastCards.some(c => RECALL.includes(c.type as string)))
+    errors.push(`world ${n}: the Check-yourself world needs at least one recall card (\`quiz\`, \`order\` or \`guess\`) before its \`summary\`.`);
+  if (end === DECISION && !lastCards.some(c => c.type === 'decide'))
     errors.push(`world ${n}: the last world is the decision world, so it needs \`decide\` cards and then one \`summary\`; it has no \`decide\` card.`);
   const summaries = lastCards.filter(c => c.type === 'summary').length;
   lastCards.forEach((c, i) => {
     if (c.type === 'summary' && summaries > 1 && i !== lastCards.length - 1)
-      errors.push(`${at(last, i)}: the decision world has more than one \`summary\` card; keep one, at the end.`);
+      errors.push(`${at(last, i)}: the ${end.world} has more than one \`summary\` card; keep one, at the end.`);
     else if (c.type === 'summary' && i !== lastCards.length - 1)
-      errors.push(`${at(last, i)}: the \`summary\` card must be the decision world's last card; move it to the end.`);
-    else if (c.type !== 'decide' && c.type !== 'summary')
-      errors.push(`${at(last, i)}: the decision world holds only \`decide\` cards and one \`summary\`; move this \`${c.type}\` card to an earlier world.`);
+      errors.push(`${at(last, i)}: the \`summary\` card must be the ${end.world}'s last card; move it to the end.`);
+    else if (end === CHECK && c.type === 'decide')
+      errors.push(`${at(last, i)}: the Check-yourself world holds ${end.holds} and one \`summary\`; remove this \`decide\` card, or, if the user is deciding something, end on \`decide\` cards and a \`summary\` with \`from\` instead.`);
+    else if (!(end.plays as readonly unknown[]).includes(c.type) && c.type !== 'summary')
+      errors.push(`${at(last, i)}: the ${end.world} holds ${end.holds} and one \`summary\`; move this \`${c.type}\` card to an earlier world.`);
   });
   if (summaries === 0)
-    errors.push(`world ${n}: the decision world must end with one \`summary\` card; add it after the \`decide\` cards.`);
+    errors.push(`world ${n}: the ${end.world} must end with one \`summary\` card; add it after the ${end.cards}.`);
   worlds.forEach((w, wi) => w.cards.forEach((c, ci) => {
-    if (c.type === 'summary' && wi !== last) errors.push(`${at(wi, ci)}: a \`summary\` card belongs only at the end of the decision world; move it there.`);
+    if (c.type === 'summary' && wi !== last) errors.push(`${at(wi, ci)}: a \`summary\` card belongs only at the end of the ${end.world}; move it there.`);
+    if (end === CHECK && c.type === 'decide' && wi !== last) errors.push(`${at(wi, ci)}: a deck that ends on a Check-yourself world has no \`decide\` cards; remove this one, or, if the user is deciding something, end on \`decide\` cards and a \`summary\` with \`from\` instead.`);
   }));
 
   const limits: [number, number][] = [];
@@ -121,14 +145,21 @@ function structureRules(worlds: { id?: unknown; cards: Record<string, unknown>[]
   const before = n - 2;
   const isPlace = ([wi, ci]: [number, number]) => n >= 2 && wi === before && ci === worlds[before].cards.length - 1;
   if (limits.length === 0 && n >= 2)
-    errors.push(`The deck has no limits card; add an \`info\` card with \`kind: "limits"\` as the last card of world ${n - 1}, right before the decision world.`);
+    errors.push(`The deck has no limits card; add an \`info\` card with \`kind: "limits"\` as the last card of world ${n - 1}, right before the ${end.world}.`);
   for (const l of limits) {
     if (limits.length > 1 && !isPlace(l)) errors.push(`${at(...l)}: the deck has more than one limits card; keep one, as the last card of world ${n - 1}.`);
-    else if (!isPlace(l) && n >= 2) errors.push(`${at(...l)}: the limits card must be the last card of world ${n - 1}, right before the decision world; move it there.`);
+    else if (!isPlace(l) && n >= 2) errors.push(`${at(...l)}: the limits card must be the last card of world ${n - 1}, right before the ${end.world}; move it there.`);
   }
 
   const summaryAt = lastCards.length - 1, summary = lastCards[summaryAt];
-  if (summary?.type === 'summary' && Array.isArray(summary.from)) {
+  if (summary?.type === 'summary') {
+    const where = `${at(last, summaryAt)}:`;
+    if (summary.from !== undefined && summary.threads !== undefined)
+      errors.push(`${where} the \`summary\` has both \`from\` and \`threads\`; keep only \`from\` after \`decide\` cards, or only \`threads\` after recall cards.`);
+    else if (summary[end.needs] === undefined)
+      errors.push(`${where} \`${end.needs}\` is missing; add ${describe(defs.summary.properties![end.needs])}.`);
+  }
+  if (end === DECISION && summary?.type === 'summary' && Array.isArray(summary.from)) {
     (summary.from as unknown[]).forEach((entry, k) => {
       if (!Array.isArray(entry)) return;
       const [wid, ci] = entry, target = worlds.find(w => w.id === wid);
@@ -227,23 +258,24 @@ function check(json: unknown): DeckResult {
   if (deckErrors.length) return { ok: false, errors, deck: null, skipped };
 
   // A broken card is dropped only if what's left still has the structure: the limits card and
-  // the summary can't go, the decision world keeps at least one decide card, the summary still
-  // collects one, and every world keeps a card to play.
+  // the summary can't go, the last world keeps at least one decide card (that the summary still
+  // collects) or recall card, and every world keeps a card to play.
   const worlds = rawWorlds as World[];
   const last = worlds.length - 1, summaryAt = worlds[last].cards.length - 1;
+  const end = endingOf(worlds[last].cards);
   const late: string[] = [];
   const needed = skipped.some(s => worlds[s.world - 1].cards[s.card - 1]?.kind === 'limits' || (s.world - 1 === last && s.card - 1 === summaryAt));
   for (const wi of worlds.keys()) if (!keep[wi].some(Boolean)) late.push(`world ${wi + 1} has no valid cards left; fix its cards.`);
-  if (!needed && !keep[last].some((k, ci) => k && worlds[last].cards[ci].type === 'decide'))
-    late.push(`world ${last + 1} has no valid \`decide\` card left; fix its decide cards.`);
+  if (!needed && !keep[last].some((k, ci) => k && (end.plays as readonly string[]).includes(worlds[last].cards[ci].type)))
+    late.push(`world ${last + 1} has no valid ${end === CHECK ? 'recall card (`quiz`, `order` or `guess`) left; fix its recall cards' : '`decide` card left; fix its decide cards'}.`);
 
   // Drop skipped cards and keep summary.from pointing at the same decide cards.
   const newIndex = worlds.map((_, wi) => { let n = 0; return keep[wi].map(k => (k ? n++ : -1)); });
   const worldIndex = new Map(worlds.map((w, i) => [w.id, i]));
-  const from = needed ? [] : worlds[last].cards[summaryAt].from!
+  const from = needed || end === CHECK ? [] : worlds[last].cards[summaryAt].from!
     .map(([wid, ci]) => [wid, newIndex[worldIndex.get(wid)!][ci]] as [string, number])
     .filter(([, ci]) => ci >= 0);
-  if (!needed && from.length === 0 && late.length === 0)
+  if (!needed && end === DECISION && from.length === 0 && late.length === 0)
     late.push(`world ${last + 1}, card ${summaryAt + 1}: every card \`from\` points at was skipped; fix those decide cards.`);
   errors.push(...late);
   if (needed || late.length) return { ok: false, errors, deck: null, skipped };
@@ -255,7 +287,7 @@ function check(json: unknown): DeckResult {
     else delete deck.ui![k];
   }
   deck.worlds.forEach((w, wi) => { w.cards = w.cards.filter((_, ci) => keep[wi][ci]); });
-  deck.worlds[last].cards.at(-1)!.from = from;
+  if (end === DECISION) deck.worlds[last].cards.at(-1)!.from = from;
 
   return { ok: errors.length === 0, errors, deck, skipped };
 }

@@ -22,12 +22,12 @@ as is.
   shown before a plan arrives stay English.
 - `ludify_guide()`: returns [guide.md](guide.md), the deck-writing manual, as text: the card types,
   the writing and source rules, depth and structure, `ui` and the engine's English strings, decks
-  from existing research (skip `ludify_plan`), answering a picks message, a whole quick deck, and
-  the deck JSON Schema. The model calls it right before writing a deck. `scripts/build-guide.ts`
+  from existing research (skip `ludify_plan`), answering a picks or a threads message, a whole quick deck,
+  a Check-yourself world, and the deck JSON Schema. The model calls it right before writing a deck. `scripts/build-guide.ts`
   writes it into `src/guide.gen.ts` (not committed), and `src/guide.test.ts` fails when the schema,
   the English strings or the example deck in it drift from `@ludify/deck`.
 - `ludify_render({deck?, brief?, attempt?})`: with a `deck`, checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
-  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v4.html`),
+  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v5.html`),
   which plays it inline. On attempt 1 (the default), an invalid deck comes back as a tool error listing
   every problem, one per line, pointing to `ludify_guide` and asking for `attempt: 2`. The server
   keeps nothing between calls, so the model counts the attempts. From attempt 2 on, a deck with
@@ -71,7 +71,8 @@ From the repo root:
   `partial-deck.json` on attempt 2, then briefs: the thorough fixture, one of 60 KB, a broken one,
   and neither a deck nor a brief) and `scripts/player-check.ts` (the
   results, the partial deck too, played in a stand-in host at 375 px, with Send to chat posting
-  the picks to the host; screenshots in `packages/server/dist/shots/player/`), then
+  the picks to the host, and `learn-deck.json` with a broken recall card, posting the ticked
+  threads; screenshots in `packages/server/dist/shots/player/`), then
   `scripts/brief-check.ts` (the brief fixtures in the stand-in host at 375 and 1024 px, light and
   dark: sideways scroll, contrast, sources and links by keyboard, no English in the Romanian one,
   the hostile one as plain text; screenshots in `packages/server/dist/shots/brief/`), then

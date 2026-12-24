@@ -1,13 +1,14 @@
 // The picks: the options the user chose on a deck's decision cards. The summary card shows them as
 // lines, and its Send to chat button posts them to the chat as one short message. Both are plain
 // text: the Markdown-lite marks come off, and a link keeps its text and drops its address.
+// After a Check-yourself world the summary lists threads instead, and the message has the ticked ones.
 
 type Card = { h?: unknown; short?: unknown; opts?: unknown };
 type World = { id?: unknown; cards: Card[] };
 export type PicksWords = { intro: unknown; skipped: unknown };
 
 /** Model text without its Markdown-lite: **bold** and `code` marks go, [text](url) keeps its text. */
-const plain = (x: unknown) => String(x ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '');
+export const plain = (x: unknown) => String(x ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '');
 
 /** One line per decision the summary card's `from` names: its short name, then the option chosen
  * (or the deck's word for skipped). Refs that name no card are left out. `answers` is keyed
@@ -30,4 +31,12 @@ export function picksLines(worlds: World[], from: unknown, answers: Record<strin
 /** The message Send to chat posts: the deck's intro line ("My Ludify picks:"), then a dash per pick. */
 export function picksMessage(worlds: World[], from: unknown, answers: Record<string, unknown>, words: PicksWords): string {
   return [plain(words.intro), ...picksLines(worlds, from, answers, words).map(l => `- ${l}`)].join('\n');
+}
+
+/** The message Send to chat posts after a Check-yourself world: the deck's intro line, then a dash per
+ * ticked thread. Null when none is ticked, so there is nothing to send. */
+export function threadsMessage(threads: unknown, ticked: unknown, intro: unknown): string | null {
+  const on = Array.isArray(ticked) ? ticked : [];
+  const lines = (Array.isArray(threads) ? threads : []).filter((_, i) => on.includes(i)).map(t => `- ${plain(t)}`);
+  return lines.length ? [plain(intro), ...lines].join('\n') : null;
 }

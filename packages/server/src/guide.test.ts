@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import schema from '@ludify/deck/deck.schema.json' with { type: 'json' };
 import { validateDeck } from '@ludify/deck/validate';
 import { DEFAULT_UI } from '@ludify/deck/ui';
-import { picksMessage } from '@ludify/deck/picks';
+import { picksMessage, threadsMessage } from '@ludify/deck/picks';
 
 const guide = await readFile(new URL('../guide.md', import.meta.url), 'utf8');
 
@@ -52,6 +52,19 @@ describe('the guide (guide.md)', () => {
     // Quotes: "After insulating"; Type left open; Old boiler: "Remove it".
     const sent = picksMessage(deck.worlds, summary.from, { 'decide:0': 1, 'decide:2': 0 }, { intro: DEFAULT_UI.picksIntro, skipped: DEFAULT_UI.skipped });
     expect(shown, 'update the example in "## Answering a picks message"').toBe(sent);
+  });
+
+  it('shows a Check-yourself world that the validator accepts as the quick deck\'s ending', () => {
+    const deck = JSON.parse(guideBlock(guide, 'A whole quick deck'));
+    deck.worlds[1] = JSON.parse(guideBlock(guide, 'A Check-yourself world'));
+    expect(validateDeck(deck).errors).toEqual([]);
+  });
+
+  it('shows the threads message exactly as Send to chat writes it', () => {
+    const at = guide.indexOf('\n## Answering a threads message\n');
+    const shown = /```text\n([\s\S]*?)\n```/.exec(guide.slice(at))?.[1];
+    const { threads } = JSON.parse(guideBlock(guide, 'A Check-yourself world')).cards.at(-1);
+    expect(shown, 'update the example in "## Answering a threads message"').toBe(threadsMessage(threads, [0, 2], DEFAULT_UI.threadsIntro));
   });
 
   it('keeps the evidence rules: no points, badges or streaks, never "proven for ADHD"', () => {
