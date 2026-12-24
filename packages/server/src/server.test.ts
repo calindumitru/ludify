@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import worker from './index.ts';
-import { checkBadBrief, checkBigBrief, checkBrief, checkDeckLevel, checkGuide, checkPlan, checkPlanErrors, checkInvalid, checkNeither, checkPartial, checkTool, checkValid, connect, loadDeck } from '../scripts/render-checks.ts';
-import { render, renderCall } from './server.ts';
+import { checkBadBrief, checkBigBrief, checkBrief, checkDeckLevel, checkGuide, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
+import { plan, render, renderCall } from './server.ts';
 
 // The Worker's own fetch handler, called in-process: the same requests `wrangler dev` would get.
 const client = () => connect('http://ludify.test/mcp', (url, init) => worker.fetch(new Request(url, init)));
@@ -16,7 +16,7 @@ describe('the tool list over MCP', () => {
 describe('ludify_plan over MCP', () => {
   it('opens the narrowing form, with the questions and the research method as text', async () => {
     const { uri, text } = await checkPlan(await client());
-    expect(uri).toBe('ui://ludify/plan-form-v1.html');
+    expect(uri).toBe('ui://ludify/plan-form-v2.html');
     expect(text).toMatch(/^The narrowing form for "Heat pumps for an old house" is showing\./);
   });
 
@@ -28,6 +28,33 @@ describe('ludify_plan over MCP', () => {
     const result = await (await client()).callTool({ name: 'ludify_plan', arguments: { topic: 'Heat pumps' } });
     expect(result.isError).toBeFalsy();
     expect(result._meta).toEqual({ plan: { topic: 'Heat pumps', extras: [] } });
+  });
+
+  it('opens the form in the user\'s language, dropping and naming a bad string', async () => {
+    await checkPlanRo(await client());
+  });
+
+  it('opens the form in English, whatever is wrong with `lang` and `ui`', async () => {
+    const c = await client();
+    for (const [lang, ui] of [[42, 'not json'], ['r o', ['Trimite']], [null, null], ['', { submit: 7 }]]) {
+      const result = await c.callTool({ name: 'ludify_plan', arguments: { topic: 'Heat pumps', lang, ui } });
+      expect(result.isError).toBeFalsy();
+      expect(result._meta).toEqual({ plan: { topic: 'Heat pumps', extras: [] } });
+    }
+  });
+
+  it('sends the translated bad-plan line to the form when the extras are bad, and names a bad string too', () => {
+    const out = plan('Pompe', [{ type: 'slider', q: 'x' }], 'ro', { badPlan: 'Întrebările au avut probleme.', sent: '' });
+    expect(out.isError).toBe(true);
+    expect(out._meta).toEqual({ words: { lang: 'ro', ui: { badPlan: 'Întrebările au avut probleme.' } } });
+    expect((out.content[0] as { text: string }).text).toContain('- `ui.sent` must be one line of 1 to 80 characters.');
+  });
+
+  it('lists every form string for the model in the `ui` description', async () => {
+    const { tools } = await (await client()).listTools();
+    const props = tools.find(t => t.name === 'ludify_plan')!.inputSchema.properties as Record<string, { description: string }>;
+    expect(props.lang.description).toMatch(/isn't English/);
+    for (const k of Object.keys(PLAN_RO.ui)) expect(props.ui.description).toContain(`"${k}":`);
   });
 });
 

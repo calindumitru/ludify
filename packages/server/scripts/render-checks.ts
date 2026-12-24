@@ -178,6 +178,44 @@ export const PLAN_INPUT = {
   ],
 };
 
+// The same form in Romanian: every one of its strings, translated.
+export const PLAN_RO = {
+  topic: 'Pompe de căldură pentru o casă veche',
+  extras: [{ type: 'text', q: 'Ce suprafață are casa, în m²?' }],
+  lang: 'ro',
+  ui: {
+    deciding: 'Ce vrei să decizi?',
+    depth: 'Cât de în profunzime să mergem?',
+    know: 'Ce știi deja?',
+    quick: 'Rapid: 2 lumi, cam 12 cartonașe, o căutare mai scurtă',
+    thorough: 'Amănunțit: 4 lumi, 25-30 de cartonașe, o căutare mai largă, cu mai multe surse primare',
+    quickWord: 'rapid',
+    thoroughWord: 'amănunțit',
+    kicker: 'Ludify · înainte de cercetare',
+    lead: 'Câteva întrebări, ca cercetarea să se potrivească deciziei tale. Sari peste oricare vrei.',
+    submit: 'Începe cercetarea',
+    composerNote: 'Răspunsurile tale ajung în caseta de mesaj; apasă Enter acolo ca să le trimiți.',
+    sent: 'Trimis în chat ✓',
+    sendEnter: 'E în caseta ta de mesaj: apasă Enter ca să trimiți. Claude poate afișa întâi un avertisment de siguranță; sunt doar răspunsurile tale.',
+    sendFailed: 'Nu s-a putut trimite. Încearcă din nou sau copiază asta în chat:',
+    badPlan: 'Întrebările au avut probleme, așa că nu sunt afișate. Asistentul le va corecta și va încerca din nou.',
+    intro: 'Planul meu Ludify:',
+    noAnswer: '(fără răspuns)',
+  },
+};
+
+// ludify_plan in Romanian with one bad string: the form still opens, and the text names the string.
+export async function checkPlanRo(client: Client) {
+  const result = await client.callTool({ name: 'ludify_plan', arguments: { ...PLAN_RO, ui: { ...PLAN_RO.ui, submit: '<b>Începe</b>' } } });
+  const text = textOf(result.content);
+  assert.notEqual(result.isError, true, text);
+  const { submit: _, ...ui } = PLAN_RO.ui;
+  assert.deepEqual(result._meta, { plan: { ...PLAN_RO, ui } }, 'the translated strings reach the form, without the bad one');
+  assert.match(text, /a message that starts "Planul meu Ludify:"/, 'the text names the translated intro');
+  assert.deepEqual(text.split('\n').filter(l => l.startsWith('- `ui')), ['- `ui.submit` must be plain text, with no HTML or Markdown.'], text);
+  return text;
+}
+
 // ludify_plan: a read-only tool that opens the narrowing form, with the plan in _meta for the form
 // and, as text, the same questions and the research method.
 export async function checkPlan(client: Client) {

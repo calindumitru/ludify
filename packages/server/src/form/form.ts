@@ -3,20 +3,13 @@
 // message. Every string from the model is set as text, never as markup.
 import { App } from '@modelcontextprotocol/ext-apps/app-with-deps';
 import { fillsComposer } from '../host.ts';
-import { DEPTHS, FIXED, planMessage, type Depth, type Extra, type Plan } from '../plan.ts';
+import { formUi, planMessage, type Depth, type Extra, type Plan, type Words } from '../plan.ts';
 
+// Shown before a plan arrives, so always in English; the rest is FORM_UI in ../plan.ts.
 const WORDS = {
-  kicker: 'Ludify · before the research',
-  lead: 'A few questions so the research fits your decision. Skip any you like.',
-  submit: 'Start the research',
-  composerNote: 'This puts your answers in your message box; press Enter there to send them.',
-  sent: 'Sent to the chat ✓',
-  sendEnter: "It's in your message box: press Enter to send. Claude may show a safety warning first; it's only your answers.",
-  sendFailed: "Couldn't send it. Try again, or copy this into the chat:",
   loading: 'Loading the questions…',
   noHost: 'This page shows Ludify\'s questions inside Claude or ChatGPT.',
   noPlan: 'No questions arrived.',
-  badPlan: 'These questions had problems, so they are not shown. The assistant will fix them and try again.',
 };
 
 const app = new App({ name: 'ludify-form', version: '1' });
@@ -50,19 +43,20 @@ const extraQ = (x: Extra, i: number) => x.type === 'choice'
   : textQ(`x${i}`, x.q, false);
 
 function show(plan: Plan, composer: boolean) {
-  const send = el('button', { class: 'go', type: 'submit' }, WORDS.submit);
+  const ui = formUi(plan);
+  const send = el('button', { class: 'go', type: 'submit' }, ui.submit);
   const status = el('p', { class: 'sent', id: 'sent', 'aria-live': 'polite' });
   const copy = el('pre', { class: 'copy', id: 'copy', hidden: true });
   const form = el('form', { id: 'form', 'aria-labelledby': 'topic' },
-    textQ('deciding', FIXED.deciding, true),
-    choiceQ('depth', FIXED.depth, Object.entries(DEPTHS), 'quick'),
-    textQ('know', FIXED.know, true),
+    textQ('deciding', ui.deciding, true),
+    choiceQ('depth', ui.depth, [['quick', ui.quick], ['thorough', ui.thorough]], 'quick'),
+    textQ('know', ui.know, true),
     ...plan.extras.map(extraQ),
-    el('div', { class: 'send' }, send, composer ? el('p', { class: 'note', id: 'note' }, WORDS.composerNote) : '', status, copy));
+    el('div', { class: 'send' }, send, composer ? el('p', { class: 'note', id: 'note' }, ui.composerNote) : '', status, copy));
   main.replaceChildren(
-    el('p', { class: 'kicker' }, WORDS.kicker),
+    el('p', { class: 'kicker' }, ui.kicker),
     el('h1', { id: 'topic' }, plan.topic),
-    el('p', { class: 'lead' }, WORDS.lead),
+    el('p', { class: 'lead' }, ui.lead),
     form);
 
   // Enter in a one-line answer moves on rather than sending the form half filled.
@@ -87,17 +81,19 @@ function show(plan: Plan, composer: boolean) {
     send.disabled = true;
     status.textContent = '';
     copy.hidden = true;
-    const failed = () => { status.textContent = WORDS.sendFailed; copy.textContent = text; copy.hidden = false; };
+    const failed = () => { status.textContent = ui.sendFailed; copy.textContent = text; copy.hidden = false; };
     app.sendMessage({ role: 'user', content: [{ type: 'text', text }] })
-      .then(r => { if (r?.isError) failed(); else status.textContent = composer ? WORDS.sendEnter : WORDS.sent; }, failed)
+      .then(r => { if (r?.isError) failed(); else status.textContent = composer ? ui.sendEnter : ui.sent; }, failed)
       .finally(() => { send.disabled = false; });
   });
 }
 
 app.ontoolresult = result => {
   if (started) return;
-  const plan = (result._meta as { plan?: Plan } | undefined)?.plan;
-  if (result.isError || !plan) { say(result.isError ? WORDS.badPlan : WORDS.noPlan); return; }
+  // A rejected plan brings only its `words`, for the bad-plan line.
+  const { plan, words } = (result._meta ?? {}) as { plan?: Plan; words?: Words };
+  document.documentElement.lang = (plan ?? words)?.lang ?? 'en';
+  if (result.isError || !plan) { say(result.isError ? formUi(words).badPlan : WORDS.noPlan); return; }
   started = true;
   show(plan, fillsComposer(app));
 };
