@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/calindumitru/ludify/main/packages/deck/brief.schema.json",
+  "title": "Ludify brief",
+  "description": "A brief is data, never code. Rules this schema can't express (3 to 6 topic parts and the closing part, the section and callout ceilings for the depth, unique section ids, which sections need a source, pills that exist, 96 KB at most) are checked by validateBrief in src/validate-brief.ts.",
+  "type": "object",
+  "required": ["lang", "depth", "hero", "parts"],
+  "properties": {
+    "lang": {
+      "description": "the brief's language as a BCP 47 tag, such as \"en\", \"ro\" or \"pt-BR\"",
+      "$comment": "The deck schema's pattern; a test keeps the two the same.",
+      "type": "string",
+      "pattern": "^(?:[A-Za-z]{2,3}(?:-[A-Za-z]{3}){0,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(?:-[0-9A-WY-Za-wy-z](?:-[A-Za-z0-9]{2,8})+)*(?:-[Xx](?:-[A-Za-z0-9]{1,8})+)?|[Xx](?:-[A-Za-z0-9]{1,8})+)$"
+    },
+    "depth": {
+      "description": "\"quick\" or \"thorough\", the depth the research was done at",
+      "enum": ["quick", "thorough"]
+    },
+    "ui": { "$ref": "#/$defs/ui" },
+    "pills": {
+      "description": "an object of up to 5 status pills, each {\"label\", \"tone\"} under its own id",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/pill" }
+    },
+    "hero": { "$ref": "#/$defs/hero" },
+    "parts": {
+      "description": "a list of 3 to 6 topic parts, then the closing part with the `limits` section",
+      "type": "array",
+      "items": { "$ref": "#/$defs/part" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": {
+      "description": "text (Markdown-lite: **bold**, `code`, [text](https://…), plus {{<pill id>}}, {{judgment}} and {{scenario}})",
+      "type": "string",
+      "minLength": 1
+    },
+    "plain": {
+      "description": "plain text without HTML tags",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![\\s\\S]*<[A-Za-z/!?])"
+    },
+    "id": {
+      "description": "a short id of lowercase letters, digits and dashes",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+    },
+    "ui": {
+      "description": "the brief's own strings in its language; every key is optional and English fills the rest",
+      "type": "object",
+      "properties": {
+        "sourcesTitle": { "$ref": "#/$defs/plain" },
+        "sources": {
+          "description": "the label for each source type, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "official": { "$ref": "#/$defs/plain" },
+            "study": { "$ref": "#/$defs/plain" },
+            "test": { "$ref": "#/$defs/plain" },
+            "vendor": { "$ref": "#/$defs/plain" },
+            "notes": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        },
+        "callouts": {
+          "description": "the lead word of a callout without a title, for each tone, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "tip": { "$ref": "#/$defs/plain" },
+            "warn": { "$ref": "#/$defs/plain" },
+            "key": { "$ref": "#/$defs/plain" },
+            "stop": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        },
+        "judgment": { "$ref": "#/$defs/plain" },
+        "scenario": { "$ref": "#/$defs/plain" }
+      },
+      "additionalProperties": false
+    },
+    "pill": {
+      "description": "a pill: {\"label\", \"tone\"}",
+      "type": "object",
+      "required": ["label", "tone"],
+      "properties": {
+        "label": { "$ref": "#/$defs/plain" },
+        "tone": {
+          "description": "one of good, caution, bad, unknown, you",
+          "enum": ["good", "caution", "bad", "unknown", "you"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "hero": {
+      "description": "the opening: {\"kicker\", \"title\", \"lead\", \"facts\", \"disclaimer\"}",
+      "type": "object",
+      "required": ["title", "lead", "disclaimer"],
+      "properties": {
+        "kicker": { "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "lead": { "$ref": "#/$defs/text" },
+        "facts": {
+          "description": "a list of up to 3 key facts, each {\"v\": the number or the fact, \"l\": what it is}",
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["v", "l"],
+            "properties": { "v": { "$ref": "#/$defs/text" }, "l": { "$ref": "#/$defs/text" } },
+            "additionalProperties": false
+          }
+        },
+        "disclaimer": {
+          "description": "text on what the brief is not, such as advice for the reader's own case",
+          "$ref": "#/$defs/text"
+        }
+      },
+      "additionalProperties": false
+    },
+    "part": {
+      "type": "object",
+      "required": ["id", "title", "sections"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "$ref": "#/$defs/text" },
+        "intro": { "$ref": "#/$defs/text" },
+        "sections": {
+          "description": "a list of sections",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/section" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "section": {
+      "description": "One titled stretch of the brief. Every section needs src, except `decisions` and `limits`.",
+      "type": "object",
+      "required": ["id", "title", "short", "blocks"],
+      "properties": {
+        "id": {
+          "description": "a short id of lowercase letters, digits and dashes, unique in the brief",
+          "$ref": "#/$defs/id"
+        },
+        "title": { "$ref": "#/$defs/text" },
+        "short": { "description": "2 or 3 words for the contents, as plain text without HTML tags", "$ref": "#/$defs/plain" },
+        "lede": { "$ref": "#/$defs/text" },
+        "blocks": {
+          "description": "a list of blocks",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/block" }
+        },
+        "src": {
+          "description": "a list of sources, each {\"label\", \"url\", \"type\"}",
+          "type": "array",
+          "items": { "$ref": "#/$defs/source" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": ["label", "type"],
+      "properties": {
+        "label": { "$ref": "#/$defs/plain" },
+        "url": {
+          "description": "an https URL",
+          "$comment": "Required unless the type is notes; validateBrief checks that, and parses the URL.",
+          "type": "string",
+          "pattern": "^https://[^\\s/?#@]+(?:[/?#][^\\s]*)?$"
+        },
+        "type": {
+          "description": "one of official, study, test, vendor, notes",
+          "enum": ["official", "study", "test", "vendor", "notes"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "block": {
+      "description": "One entry per block type; validateBrief checks a block against the entry its type names.",
+      "oneOf": [
+        {
+          "title": "A paragraph",
+          "type": "object",
+          "required": ["type", "text"],
+          "properties": { "type": { "const": "p" }, "text": { "$ref": "#/$defs/text" } },
+          "additionalProperties": false
+        },
+        {
+          "title": "A sub-heading",
+          "type": "object",
+          "required": ["type", "text"],
+          "properties": { "type": { "const": "h" }, "text": { "$ref": "#/$defs/text" } },
+          "additionalProperties": false
+        },
+        {
+          "title": "A list",
+          "type": "object",
+          "required": ["type", "items"],
+          "properties": {
+            "type": { "const": "list" },
+            "items": {
+              "description": "a list of texts",
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/text" }
+            },
+            "ordered": { "description": "true for a numbered list, or left out", "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "A sequence to follow",
+          "type": "object",
+          "required": ["type", "items"],
+          "properties": {
+            "type": { "const": "steps" },
+            "items": {
+              "description": "a list of steps, each {\"t\": the step, \"d\": how}",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["t", "d"],
+                "properties": { "t": { "$ref": "#/$defs/text" }, "d": { "$ref": "#/$defs/text" } },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "A table",
+          "type": "object",
+          "required": ["type", "cols", "rows"],
+          "properties": {
+            "type": { "const": "table" },
+            "cols": {
+              "description": "a list of column headings, each a string",
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" }
+            },
+            "rows": {
+              "description": "a list of rows, each a list with one string per column",
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "array", "items": { "type": "string" } }
+            },
+            "num": {
+              "description": "the indexes of the number columns, counting from 0",
+              "type": "array",
+              "items": { "type": "integer", "minimum": 0 }
+            },
+            "total": {
+              "description": "the total row: a list with one string per column",
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "A callout",
+          "type": "object",
+          "required": ["type", "tone", "text"],
+          "properties": {
+            "type": { "const": "callout" },
+            "tone": { "description": "one of tip, warn, key, stop", "enum": ["tip", "warn", "key", "stop"] },
+            "title": { "$ref": "#/$defs/text" },
+            "text": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Terms and what they mean",
+          "type": "object",
+          "required": ["type", "items"],
+          "properties": {
+            "type": { "const": "terms" },
+            "items": {
+              "description": "a list of terms, each {\"t\": the term, \"d\": what it means}",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["t", "d"],
+                "properties": { "t": { "$ref": "#/$defs/text" }, "d": { "$ref": "#/$defs/text" } },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

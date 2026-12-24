@@ -1,6 +1,7 @@
 // Builds the deck player: the page `buildDeck` writes for a deck, with the deck left empty, the
-// host bridge (src/player/bridge.ts) added before the engine, and the engine wrapped in
-// `window.ludifyBoot` so it starts once the bridge has the deck. Writes src/player.gen.ts, which
+// host bridge (src/player/bridge.ts) added before the page's script, and that script (the engine and
+// the brief's renderer) wrapped in `window.ludifyBoot` so it starts once the bridge has the deck or
+// the brief. Writes src/player.gen.ts, which
 // the Worker imports (a Worker can't read files or run esbuild).
 // Usage: node scripts/build-player.ts
 import { writeFile } from 'node:fs/promises';

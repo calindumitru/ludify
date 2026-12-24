@@ -1,0 +1,128 @@
+{
+  "lang": "ro",
+  "depth": "quick",
+  "ui": {
+    "sourcesTitle": "Surse ({n})",
+    "sources": {
+      "official": "Sursă oficială",
+      "study": "Studiu",
+      "test": "Măsurătoare",
+      "vendor": "Afirmația producătorului",
+      "notes": "Din notițele tale · neverificat"
+    },
+    "callouts": { "tip": "Sfat", "warn": "Atenție", "key": "De reținut", "stop": "Oprește-te" },
+    "judgment": "apreciere",
+    "scenario": "ipoteză"
+  },
+  "pills": {
+    "sigur": { "label": "dovezi bune", "tone": "good" },
+    "slab": { "label": "dovezi slabe", "tone": "caution" },
+    "contra": { "label": "nu ajută", "tone": "bad" },
+    "necunoscut": { "label": "nu se știe", "tone": "unknown" },
+    "tu": { "label": "alegerea ta", "tone": "you" }
+  },
+  "hero": {
+    "kicker": "Somn și memorie · 24 decembrie 2026",
+    "title": "Cum te ajută somnul să înveți",
+    "lead": "Ce fixează somnul, cât ai nevoie și ce îl strică. Pentru cineva care învață seara, după serviciu.",
+    "facts": [
+      { "v": "7 ore", "l": "este minimul recomandat pe noapte pentru un adult" },
+      { "v": "Prima noapte", "l": "după ce ai învățat contează cel mai mult" }
+    ],
+    "disclaimer": "Informații generale din surse publice, nu un sfat medical."
+  },
+  "parts": [
+    {
+      "id": "stim",
+      "title": "Ce știm",
+      "intro": "Ce face creierul cu o amintire nouă, în timpul nopții.",
+      "sections": [
+        {
+          "id": "fixare",
+          "title": "Somnul fixează ce ai învățat ziua",
+          "short": "Fixarea",
+          "lede": "Efectul se vede mai ales la fapte și cuvinte.",
+          "blocks": [
+            { "type": "p", "text": "În somn, creierul **reia** amintirile noi și le leagă de cele vechi ([Diekelmann și Born](https://www.nature.com/articles/nrn2762)). {{sigur}}" },
+            { "type": "callout", "tone": "key", "text": "O noapte bună după învățat ajută mai mult decât încă o oră de citit. {{judgment}}" }
+          ],
+          "src": [{ "label": "Funcția somnului în memorie", "url": "https://www.nature.com/articles/nrn2762", "type": "study" }]
+        },
+        {
+          "id": "etape",
+          "title": "Etapele unui ciclu",
+          "short": "Etapele",
+          "blocks": [
+            { "type": "steps", "items": [
+              { "t": "Somn ușor", "d": "Corpul se liniștește, te trezești ușor." },
+              { "t": "Somn profund", "d": "Mai lung în prima parte a nopții." },
+              { "t": "Somn cu vise", "d": "Mai lung spre dimineață." }
+            ] }
+          ],
+          "src": [{ "label": "Noțiuni de bază despre somn", "url": "https://www.ninds.nih.gov/health-information/public-education/brain-basics/brain-basics-understanding-sleep", "type": "official" }]
+        }
+      ]
+    },
+    {
+      "id": "cat",
+      "title": "Cât ai nevoie",
+      "sections": [
+        {
+          "id": "ore",
+          "title": "Cel puțin șapte ore",
+          "short": "Orele",
+          "lede": "Pragul vine dintr-un consens al specialiștilor.",
+          "blocks": [
+            { "type": "table", "cols": ["Vârsta", "Ore pe noapte"], "num": [1], "rows": [["Adulți", "7 sau mai multe"], ["Adolescenți", "8–10"]], "note": "Valorile sunt pentru oameni sănătoși." },
+            { "type": "p", "text": "Dacă dormi șase ore, rămâi în urmă cu șapte ore pe săptămână. {{scenario}}" }
+          ],
+          "src": [{ "label": "Consensul despre durata somnului", "url": "https://jcsm.aasm.org/doi/10.5664/jcsm.4758", "type": "official" }]
+        }
+      ]
+    },
+    {
+      "id": "strica",
+      "title": "Ce îl strică",
+      "sections": [
+        {
+          "id": "seara",
+          "title": "Obiceiurile de seară",
+          "short": "Seara",
+          "blocks": [
+            { "type": "h", "text": "Ce merită schimbat" },
+            { "type": "list", "items": ["Cafeaua de după-amiază {{sigur}}", "Ecranul în pat {{slab}}", "Ceaiul de tei, ca remediu {{contra}}", "Muzica în surdină {{necunoscut}}"] },
+            { "type": "terms", "items": [{ "t": "Igiena somnului", "d": "Obiceiurile care te ajută să adormi la timp." }] }
+          ],
+          "src": [
+            { "label": "Notițele tale despre rutina de seară", "type": "notes" },
+            { "label": "Măsurători cu brățări", "url": "https://example.org/bratari", "type": "test" },
+            { "label": "Pagina producătorului", "url": "https://example.org/producator", "type": "vendor" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "title": "La final",
+      "sections": [
+        {
+          "id": "decisions",
+          "title": "Deciziile tale",
+          "short": "Decizii",
+          "blocks": [
+            { "type": "table", "cols": ["Decizia", "Variantele", "Ce o schimbă"], "rows": [["Când înveți {{tu}}", "Dimineața sau seara", "Programul de la serviciu"], ["Ora de culcare {{tu}}", "Fixă sau după nevoie", "Copiii"]] }
+          ]
+        },
+        {
+          "id": "limits",
+          "title": "Ce nu poate spune",
+          "short": "Limite",
+          "blocks": [
+            { "type": "list", "items": ["Cât dormi tu de fapt.", "Studiile sunt mai ales pe studenți tineri."] },
+            { "type": "callout", "tone": "stop", "text": "Dacă adormi des la volan, vorbește cu un medic." }
+          ]
+        }
+      ]
+    }
+  ]
+}

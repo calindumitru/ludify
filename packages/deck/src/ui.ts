@@ -77,24 +77,41 @@ export const DEFAULT_UI = {
 
 export type Ui = typeof DEFAULT_UI & Record<string, unknown>;
 
-const isMap = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
-const MAPS = new Set(['tags', 'sources', 'grades']);
+// A brief's own words, in English; its `ui` block overrides them the same way.
+export const DEFAULT_BRIEF_UI = {
+  sourcesTitle: 'Sources ({n})',
+  sources: DEFAULT_UI.sources,
+  callouts: { tip: 'Tip', warn: 'Watch out', key: 'Key point', stop: 'Stop' },
+  judgment: 'judgment',
+  scenario: 'scenario',
+};
 
-/** The deck's `ui` block over the English defaults; the three label maps merge key by key. */
-export function mergeUi(deckUi: unknown): Ui {
-  const out: Record<string, unknown> = { ...DEFAULT_UI };
-  for (const k of MAPS) out[k] = { ...(out[k] as object) };
-  if (!isMap(deckUi)) return out as Ui;
-  for (const [k, v] of Object.entries(deckUi)) {
+export type BriefUi = typeof DEFAULT_BRIEF_UI & Record<string, unknown>;
+
+const isMap = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+// A `ui` block over its English defaults; the label maps (tags, sources and so on) merge key by key.
+function merge(defaults: Record<string, unknown>, ui: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...defaults };
+  const maps = new Set(Object.keys(defaults).filter(k => isMap(defaults[k])));
+  for (const k of maps) out[k] = { ...(out[k] as object) };
+  if (!isMap(ui)) return out;
+  for (const [k, v] of Object.entries(ui)) {
     if (k === '__proto__') continue;
-    if (MAPS.has(k)) {
+    if (maps.has(k)) {
       if (!isMap(v)) continue;
       const map = out[k] as Record<string, unknown>;
       for (const [kk, vv] of Object.entries(v)) if (kk !== '__proto__') map[kk] = vv;
     } else out[k] = v;
   }
-  return out as Ui;
+  return out;
 }
+
+/** The deck's `ui` block over the English defaults. */
+export const mergeUi = (deckUi: unknown): Ui => merge(DEFAULT_UI, deckUi) as Ui;
+
+/** The brief's `ui` block over the English defaults. */
+export const mergeBriefUi = (briefUi: unknown): BriefUi => merge(DEFAULT_BRIEF_UI, briefUi) as BriefUi;
 
 /** A template with its {name} slots filled; values go in as written, unknown slots stay. */
 export const fill = (template: unknown, values: Record<string, unknown>): string =>

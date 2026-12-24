@@ -6,9 +6,9 @@
 // Usage: node scripts/form-check.ts   (run `npm run build` first)
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 import { chromium, type Frame, type Page } from 'playwright';
 import { PLAN_INPUT } from './render-checks.ts';
+import { openInHost, type Opts } from './stand-in.ts';
 import { plan } from '../src/server.ts';
 import { FIXED, planMessage } from '../src/plan.ts';
 import { FORM_HTML } from '../src/form.gen.ts';
@@ -16,25 +16,13 @@ import { FORM_HTML } from '../src/form.gen.ts';
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const shots = here('../dist/shots/form');
 await mkdir(shots, { recursive: true });
-const harness = (await build({ entryPoints: [here('fake-host.ts')], bundle: true, format: 'iife', write: false, target: 'es2022' })).outputFiles[0].text;
 
 const errs: string[] = [];
 const browser = await chromium.launch();
 const good = plan(PLAN_INPUT.topic, PLAN_INPUT.extras);
 const thePlan = (good._meta as { plan: Parameters<typeof planMessage>[0] }).plan;
 
-type Opts = { width: number; host?: string; dark?: boolean; reduce?: boolean };
-async function open(result: unknown, name: string, { width, host, dark, reduce }: Opts) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: dark ? 'dark' : 'light', reducedMotion: reduce ? 'reduce' : 'no-preference' });
-  page.on('pageerror', e => errs.push(`${name}: ${e.message}`));
-  page.on('console', m => { if (m.type() === 'error' && !/ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION)/.test(m.text())) errs.push(`${name}: ${m.text()}`); });
-  await page.setContent('<!doctype html><body style="margin:0"></body>');
-  await page.addScriptTag({ content: harness });
-  const t0 = Date.now();
-  await page.evaluate(([html, r, w, h]) => window.startHost(html as string, r as Record<string, unknown>, w as number, h as string | undefined), [FORM_HTML, result, width, host] as const);
-  await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
-  return { page, frame: page.frames()[1], t0 };
-}
+const open = (result: unknown, name: string, opts: Opts) => openInHost(browser, FORM_HTML, result, name, errs, { height: 900, ...opts });
 
 // The page's own width against the frame's, and the frame made tall enough to screenshot whole.
 async function measure(page: Page, frame: Frame, where: string) {

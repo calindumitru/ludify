@@ -1,4 +1,4 @@
-// A stand-in MCP Apps host for scripts/player-check.ts and scripts/form-check.ts: puts a page in an
+// A stand-in MCP Apps host for the checks (scripts/stand-in.ts opens it): puts a page in an
 // iframe, answers its handshake with the official AppBridge under the given host name, then sends
 // it a tool result (ludify_render's or ludify_plan's). Runs in the browser (bundled by esbuild);
 // it is a test double, not a real host.

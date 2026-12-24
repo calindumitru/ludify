@@ -1,6 +1,6 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown } from './markdown.ts';
+import { markIds, renderMarkdown } from './markdown.ts';
 
 // Parse the renderer's HTML the way a browser would, inside a <div>.
 const parse = (s: string) => {
@@ -127,5 +127,27 @@ describe('renderMarkdown', () => {
     const t = performance.now();
     for (const s of ['**'.repeat(30000) + '*', '['.repeat(60000), '[a'.repeat(30000), '`'.repeat(60000)]) renderMarkdown(s);
     expect(performance.now() - t).toBeLessThan(1000);
+  });
+});
+
+describe('marks: {{id}} in a brief', () => {
+  const marks = (id: string) => (id === 'good' ? '<i>GOOD</i>' : null);
+
+  it('replaces a known mark, also inside bold and link text, and leaves an unknown one as text', () => {
+    expect(renderMarkdown('{{good}} **a {{good}}** [b {{good}}](https://x.org/) {{nope}}', marks))
+      .toBe('<i>GOOD</i> <strong>a <i>GOOD</i></strong> <a href="https://x.org/" target="_blank" rel="noopener noreferrer">b <i>GOOD</i></a> {{nope}}');
+  });
+
+  it('never touches code or a URL', () => {
+    expect(renderMarkdown('`{{good}}`', marks)).toBe('<code>{{good}}</code>');
+    expect(renderMarkdown('[a](https://x.org/{{good}})', marks)).not.toContain('<i>');
+  });
+
+  it('is text everywhere else: a deck has no marks', () => {
+    expect(renderMarkdown('{{good}}')).toBe('{{good}}');
+  });
+
+  it('lists the marks a text would draw', () => {
+    expect(markIds('{{a}} **{{b-2}}** `{{c}}` [{{d}}](https://x.org/{{e}}) {{ f }}')).toEqual(['a', 'b-2', 'd']);
   });
 });

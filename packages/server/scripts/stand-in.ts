@@ -1,0 +1,34 @@
+// Opens a page (the player or the form) in the stand-in host (scripts/fake-host.ts) in headless
+// Chromium and hands it a tool result, for player-check, brief-check and form-check. Page and
+// console errors go into the caller's list.
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import type { Browser, Frame } from 'playwright';
+
+const entry = fileURLToPath(new URL('fake-host.ts', import.meta.url));
+const harness = (await build({ entryPoints: [entry], bundle: true, format: 'iife', write: false, target: 'es2022' })).outputFiles[0].text;
+
+export type Opts = { width: number; height?: number; host?: string; dark?: boolean; reduce?: boolean };
+
+export async function openInHost(browser: Browser, html: string, result: unknown, name: string, errs: string[], { width, height = 780, host, dark, reduce }: Opts) {
+  const page = await browser.newPage({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: reduce ? 'reduce' : 'no-preference' });
+  page.on('pageerror', e => errs.push(`${name}: ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error' && !/ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION)/.test(m.text())) errs.push(`${name}: ${m.text()}`); });
+  await page.setContent('<!doctype html><body style="margin:0"></body>');
+  await page.addScriptTag({ content: harness });
+  const t0 = Date.now();
+  await page.evaluate(([p, r, w, h]) => window.startHost(p as string, r as Record<string, unknown>, w as number, h as string | undefined), [html, result, width, host] as const);
+  await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  return { page, frame: page.frames()[1], t0 };
+}
+
+/** The page's own width against the frame's, once main's slide-in animations end (a card enters from 18 px to the right). */
+export async function sideways(frame: Frame, where: string, errs: string[]) {
+  const [sw, vw] = await frame.evaluate(async () => {
+    const moving = document.getAnimations().filter(a => (a.effect as KeyframeEffect | null)?.target?.closest('main'));
+    await Promise.race([Promise.all(moving.map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 1000))]);
+    return [document.documentElement.scrollWidth, innerWidth];
+  });
+  if (sw > vw) errs.push(`${where}: scrolls sideways (${sw}px in ${vw}px)`);
+  return `${sw}/${vw}px`;
+}
