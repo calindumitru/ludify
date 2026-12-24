@@ -7,7 +7,7 @@
     "typecheck": "npm run build && tsc --noEmit",
     "test": "npm run build && vitest run",
     "dev": "npm run build && wrangler dev --port 8791",
-    "smoke": "npm run build && node scripts/smoke.ts && node scripts/player-check.ts && node scripts/form-check.ts"
+    "smoke": "npm run build && node scripts/smoke.ts && node scripts/player-check.ts && node scripts/brief-check.ts && node scripts/form-check.ts"
   },
   "dependencies": {
     "@ludify/deck": "*",

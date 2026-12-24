@@ -1,0 +1,55 @@
+/* The brief, calm: one column of plain text in the deck's fonts and colours, no cards and no boxes.
+   Each part sets --wc, its world colour. */
+body.brief main{font-size:1.02rem;line-height:1.6;padding-top:0;padding-bottom:3rem}
+.brief .b-hero{padding:1.4rem 0 .4rem}
+.brief .b-kicker{font-size:.85rem;color:var(--muted);margin:0}
+.brief h1{font:800 clamp(1.7rem,6vw,2.4rem)/1.08 var(--f-display);margin:.3rem 0 .6rem}
+.brief .b-facts{padding-left:1.1rem;margin:.6rem 0}
+.brief .b-facts li{margin:.35rem 0}
+.brief .b-disc{font-size:.88rem;color:var(--muted)}
+
+.brief .b-part{margin-top:2.4rem;border-top:3px solid var(--wc);padding-top:.6rem}
+.brief .b-part h2{font:800 1.35rem/1.1 var(--f-display);margin:0;color:var(--wc)}
+.brief .b-intro{color:var(--muted);margin:.2rem 0 0;font-size:.95rem}
+.brief .b-sec{padding:1.4rem 0 .4rem}
+.brief .b-sec h3{font:750 1.2rem/1.2 var(--f-display);margin:0 0 .2rem}
+.brief .b-sec h4{font:700 1.02rem/1.3 var(--f-body);margin:1.2rem 0 .3rem}
+.brief .b-lede{color:var(--muted);margin:0 0 .8rem}
+
+/* blocks */
+.brief .b-list{padding-left:1.3rem}
+.brief .b-list li{margin:.3rem 0}
+.brief .b-steps{padding-left:1.3rem}
+.brief .b-steps li{margin:.5rem 0}
+.brief .b-steps b{display:block}
+.brief .b-terms dt{font-weight:700;margin-top:.6rem}
+.brief .b-terms dd{margin:.1rem 0 0}
+/* A table too wide for the page scrolls inside its own box; whole words set how narrow a column gets. */
+.brief .b-table{overflow-x:auto;overflow-wrap:normal;margin:.8rem 0}
+.brief .b-table table{border-collapse:collapse;width:100%;font-size:.9rem}
+.brief .b-table :is(th,td){border-bottom:1px solid var(--line);padding:.4rem .8rem .4rem 0;text-align:left;vertical-align:top}
+.brief .b-table :is(th,td):last-child{padding-right:0}
+.brief .b-table th{font-weight:700;color:var(--muted);font-size:.82rem}
+.brief .b-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.brief .b-table tfoot td{font-weight:700;border-bottom:0}
+.brief .b-note{font-size:.85rem;color:var(--muted);margin-top:-.4rem}
+.brief .b-callout{border-left:3px solid var(--line);padding:.05rem 0 .05rem .8rem;margin:.9rem 0}
+.brief .b-callout p{margin:0}
+.brief .c-tip{border-color:var(--ok)}
+.brief .c-warn{border-color:var(--w2)}
+.brief .c-key{border-color:var(--w1)}
+.brief .c-stop{border-color:var(--bad)}
+.brief .b-src{font-size:.82rem;color:var(--muted);margin:.8rem 0 0}
+.brief .b-src summary{cursor:pointer;width:fit-content}
+.brief .b-src ul{margin:.3rem 0 0;padding-left:1.1rem}
+
+/* pills: a small word in its tone, with a dot; markers: a small grey label */
+.brief .pill{display:inline-block;font:700 .78em/1.2 var(--f-body)}
+.brief .pill::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:currentColor;margin-right:.3em;vertical-align:.05em}
+.brief .t-good{color:var(--ok)}
+/* The world's amber is too pale for words this small (3.3:1), so it leans towards the ink. */
+.brief .t-caution{color:color-mix(in srgb,var(--w2) 70%,var(--ink))}
+.brief .t-bad{color:var(--bad)}
+.brief .t-unknown{color:var(--muted)}
+.brief .t-you{color:var(--w1)}
+.brief .mark{display:inline-block;font:400 .72em/1.3 var(--f-body);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 .35em}

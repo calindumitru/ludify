@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import worker from './index.ts';
-import { checkDeckLevel, checkGuide, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkPartial, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
-import { plan, render } from './server.ts';
+import { checkBadBrief, checkBigBrief, checkBrief, checkDeckLevel, checkGuide, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
+import { plan, render, renderCall } from './server.ts';
 
 // The Worker's own fetch handler, called in-process: the same requests `wrangler dev` would get.
 const client = () => connect('http://ludify.test/mcp', (url, init) => worker.fetch(new Request(url, init)));
@@ -67,7 +67,7 @@ describe('ludify_guide over MCP', () => {
 describe('ludify_render over MCP', () => {
   it('lists a read-only tool that opens the deck player', async () => {
     const c = await client();
-    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v3.html');
+    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v4.html');
   });
 
   it('plays a valid deck: the deck goes to the player in _meta', async () => {
@@ -85,6 +85,31 @@ describe('ludify_render over MCP', () => {
 
   it('still returns errors for a deck-level problem on attempt 2', async () => {
     expect(await checkDeckLevel(await client())).toMatch(/^The deck was not shown because it has these problems:\n- /);
+  });
+
+  it('shows a brief on its own, quick, thorough and Romanian', async () => {
+    const c = await client();
+    for (const name of ['quick-brief.json', 'thorough-brief.json', 'ro-brief.json']) await checkBrief(c, name);
+  });
+
+  it('takes a 60 KB brief', async () => {
+    expect(await checkBigBrief(await client())).toBeGreaterThanOrEqual(60 * 1024);
+  });
+
+  it('returns a tool error listing each problem of a broken brief', async () => {
+    expect(await checkBadBrief(await client())).toMatch(/^The brief was not shown because it has these problems:\n- /);
+  });
+
+  it('returns a tool error for neither a deck nor a brief', async () => {
+    await checkNeither(await client());
+  });
+
+  it('does not advertise briefs in the tool yet', async () => {
+    const { tools } = await (await client()).listTools();
+    const { title, description, annotations, inputSchema } = tools.find(t => t.name === 'ludify_render')!;
+    const { brief, ...rest } = inputSchema.properties as Record<string, unknown>;
+    expect(brief).toEqual({});
+    expect(JSON.stringify([title, description, annotations, rest])).not.toMatch(/brief/i);
   });
 
   it('answers 404 off /mcp', async () => {
@@ -133,5 +158,27 @@ describe('render', () => {
       const out = await render(input);
       expect(out.isError).toBe(true);
     }
+  });
+});
+
+describe('renderCall', () => {
+  it('plays a deck sent without a brief exactly as render does, on any attempt', async () => {
+    for (const name of ['quick-deck.json', 'partial-deck.json']) for (const attempt of [undefined, 1, 2]) {
+      const deck = await loadDeck(name);
+      expect(await renderCall({ deck, attempt })).toEqual(await render(deck, attempt));
+      expect(await renderCall({ deck, brief: null, attempt })).toEqual(await render(deck, attempt));
+    }
+  });
+
+  it('plays the deck of a call that has both, and says the brief is not shown', async () => {
+    const deck = await loadDeck('quick-deck.json');
+    const out = await renderCall({ deck, brief: await loadDeck('quick-brief.json') });
+    expect(out._meta).toEqual({ deck });
+    expect((out.content[0] as { text: string }).text).toBe('The deck is playing inline: 8 cards in 2 worlds.');
+    expect((out.content[1] as { text: string }).text).toMatch(/^The brief was not shown: /);
+  });
+
+  it('turns input that is not a brief into a tool error, never a throw', async () => {
+    for (const brief of ['not json', 42, []]) expect((await renderCall({ brief })).isError).toBe(true);
   });
 });

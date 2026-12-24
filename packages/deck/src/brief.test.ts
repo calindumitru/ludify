@@ -1,0 +1,149 @@
+import { JSDOM } from 'jsdom';
+import { describe, expect, it } from 'vitest';
+import schema from '../brief.schema.json' with { type: 'json' };
+import hostile from '../fixtures/hostile-brief.json' with { type: 'json' };
+import quick from '../fixtures/quick-brief.json' with { type: 'json' };
+import ro from '../fixtures/ro-brief.json' with { type: 'json' };
+import thorough from '../fixtures/thorough-brief.json' with { type: 'json' };
+import { briefHtml } from './brief.ts';
+import { DEFAULT_BRIEF_UI } from './ui.ts';
+import { BLOCK_TYPES } from './validate-brief.ts';
+
+type Json = any;
+
+// The brief's HTML, parsed as a browser would.
+const page = (brief: Json): HTMLElement => {
+  const main = new JSDOM('<!doctype html><main id="m"></main>').window.document.getElementById('m')!;
+  main.innerHTML = briefHtml(brief);
+  return main;
+};
+// A one-section brief with the given blocks, drawn.
+const drawn = (blocks: Json[], more: Json = {}) =>
+  page({ lang: 'en', depth: 'quick', hero: { title: 'T' }, parts: [{ id: 'p', title: 'P', sections: [{ id: 's', title: 'S', short: 'S', blocks }] }], ...more }).querySelector('.b-sec')!;
+const texts = (box: Element, sel: string) => [...box.querySelectorAll(sel)].map(e => e.textContent!.trim());
+
+describe('the page', () => {
+  it('opens on the hero, the key facts as a plain list', () => {
+    const hero = page(quick).querySelector('header')!;
+    expect(hero.querySelector('h1')!.textContent).toBe(quick.hero.title);
+    expect(texts(hero, 'ul > li')).toEqual(quick.hero.facts.map(f => `${f.v} ${f.l}`));
+    expect(hero.textContent).toContain(quick.hero.disclaimer);
+  });
+
+  it('goes through the parts in order, their sections under them', () => {
+    const main = page(thorough);
+    expect(texts(main, 'h2')).toEqual(thorough.parts.map(p => p.title));
+    expect([...main.querySelectorAll('.b-sec')].map(e => e.id)).toEqual(thorough.parts.flatMap(p => p.sections.map(s => `sec-${s.id}`)));
+  });
+
+  it("gives the parts the deck's four world colours in order, again from the fifth part", () => {
+    const colours = [...page(thorough).querySelectorAll('.b-part')].map(e => e.getAttribute('style'));
+    expect(colours).toEqual(['--wc:var(--w1)', '--wc:var(--w2)', '--wc:var(--w3)', '--wc:var(--w4)', '--wc:var(--w1)', '--wc:var(--w2)']);
+  });
+
+  it('folds the sources of a section into one closed line, each with its type', () => {
+    const [install, , , , , decisions] = page(quick).querySelectorAll('.b-sec');
+    const src = install.querySelector('details')!;
+    expect(src.open).toBe(false);
+    expect(src.querySelector('summary')!.textContent).toBe('Sources (2)');
+    expect(texts(src, 'li')).toEqual(['National installer survey 2026 · Official source', 'Your quote from March · From your notes · unverified']);
+    expect(src.querySelector('a')!.href).toBe('https://example.org/installer-survey-2026');
+    expect(decisions.querySelector('details')).toBeNull();
+  });
+});
+
+describe('marks in the text', () => {
+  const pills = { ok: { label: 'holds up', tone: 'good' }, me: { label: 'your call', tone: 'you' } };
+
+  it('draws a pill as its label in its tone', () => {
+    const p = drawn([{ type: 'p', text: 'A {{ok}} and {{me}}' }], { pills }).querySelector('p')!;
+    expect([...p.children].map(e => [e.className, e.textContent])).toEqual([['pill t-good', 'holds up'], ['pill t-you', 'your call']]);
+  });
+
+  it('draws the two estimate markers as their own small label, in the brief\'s language', () => {
+    const text = [{ type: 'p', text: 'A {{judgment}} {{scenario}}' }];
+    expect(texts(drawn(text), '.mark')).toEqual(['judgment', 'scenario']);
+    expect(texts(drawn(text, { ui: { judgment: 'apreciere', scenario: 'ipoteză' } }), '.mark')).toEqual(['apreciere', 'ipoteză']);
+  });
+
+  it('leaves an id that is no pill as text', () => {
+    expect(drawn([{ type: 'p', text: '{{nope}} {{constructor}}' }], { pills }).querySelector('p')!.textContent).toBe('{{nope}} {{constructor}}');
+  });
+});
+
+describe('the blocks', () => {
+  it('has a renderer for every type the schema has', () => {
+    const b: Json = { text: 'words', title: 'words', tone: 'tip', items: [{ t: 'words', d: 'words' }], cols: ['words'], rows: [['words']] };
+    for (const type of BLOCK_TYPES) expect(drawn([{ ...b, type }]).children.length, type).toBeGreaterThan(1); // more than the section's title
+  });
+
+  it('p, h and list', () => {
+    const box = drawn([{ type: 'p', text: 'a **b**' }, { type: 'h', text: 'c' }, { type: 'list', items: ['d', 'e'] }, { type: 'list', ordered: true, items: ['f'] }]);
+    expect(box.querySelector('p')!.innerHTML).toBe('a <strong>b</strong>');
+    expect(texts(box, 'h4')).toEqual(['c']);
+    expect(texts(box, 'ul > li')).toEqual(['d', 'e']);
+    expect(texts(box, 'ol > li')).toEqual(['f']);
+  });
+
+  it('steps and terms', () => {
+    const items = [{ t: 'First', d: 'how' }, { t: 'Then', d: 'what' }];
+    expect([...drawn([{ type: 'steps', items }]).querySelectorAll('ol > li')].map(li => [...li.children].map(e => e.textContent))).toEqual([['First', 'how'], ['Then', 'what']]);
+    const terms = drawn([{ type: 'terms', items }]);
+    expect([texts(terms, 'dt'), texts(terms, 'dd')]).toEqual([['First', 'Then'], ['how', 'what']]);
+  });
+
+  it('a table with number columns, a total and a note', () => {
+    const box = drawn([{ type: 'table', cols: ['Item', 'Cost'], num: [1], rows: [['Pump', '€7'], ['', '€1']], total: ['Both', '€8'], note: 'A note' }]);
+    expect(texts(box, 'thead th')).toEqual(['Item', 'Cost']);
+    expect([...box.querySelectorAll('tbody tr')].map(r => texts(r, 'td'))).toEqual([['Pump', '€7'], ['', '€1']]);
+    expect(texts(box, 'tfoot td')).toEqual(['Both', '€8']);
+    expect([...box.querySelectorAll('.num')].map(e => e.textContent)).toEqual(['Cost', '€7', '€1', '€8']);
+    expect(box.querySelector('.b-note')!.textContent).toBe('A note');
+  });
+
+  it('a callout that always says its lead in words: its title, or its tone', () => {
+    const say = (b: Json, more?: Json) => drawn([{ type: 'callout', tone: 'warn', text: 'the text', ...b }], more).querySelector('.b-callout')!.textContent!.trim();
+    expect(say({ title: 'Radiators' })).toBe('Radiators. the text');
+    expect(say({ title: 'Ready?' })).toBe('Ready? the text');
+    expect(say({})).toBe('Watch out. the text');
+    expect(say({}, { ui: { callouts: { warn: 'Atenție' } } })).toBe('Atenție. the text');
+  });
+});
+
+describe('a hostile brief', () => {
+  it('comes out as text: no markup, no attribute and no link the renderer does not write itself', () => {
+    const main = page(hostile);
+    const tags = new Set(['HEADER', 'SECTION', 'ARTICLE', 'H1', 'H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'B', 'SPAN', 'DIV', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD',
+      'DL', 'DT', 'DD', 'DETAILS', 'SUMMARY', 'STRONG', 'CODE', 'A']);
+    for (const e of main.querySelectorAll('*')) {
+      expect(tags, e.outerHTML).toContain(e.tagName);
+      for (const a of e.attributes) expect(['class', 'id', 'style', 'scope', 'href', 'target', 'rel'], `${a.name} on ${e.outerHTML}`).toContain(a.name);
+      if (e.tagName === 'A') expect(e.getAttribute('href')).toMatch(/^https:\/\//);
+    }
+    expect(main.querySelector('h2')!.textContent).toBe('<img src=x onerror=window.pwned=1>');
+    expect(main.querySelector('.lead')!.textContent).toBe(hostile.hero.lead);
+  });
+
+  it('cannot take over a marker, a tone or a block type', () => {
+    const main = page(hostile);
+    expect(main.querySelector('header .mark')!.textContent).toBe('<svg onload=window.pwned=1>');
+    expect(main.querySelector('h1 .pill')!.className).toBe('pill');
+    expect(main.textContent).not.toContain('an unknown block draws nothing');
+  });
+});
+
+describe('the strings', () => {
+  type Props = { properties: Record<string, Props | object> };
+  const keys = (o: object, prefix = ''): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' && v !== null ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
+  const schemaKeys = (p: Props['properties'], prefix = ''): string[] => Object.entries(p).flatMap(([k, v]) => ('properties' in v ? schemaKeys((v as Props).properties, `${prefix}${k}.`) : [`${prefix}${k}`]));
+
+  it('are the ones the schema takes, no more and no fewer', () => {
+    expect(schemaKeys((schema.$defs.ui as unknown as Props).properties).sort()).toEqual(keys(DEFAULT_BRIEF_UI).sort());
+  });
+
+  it('are all translated in the Romanian fixture, which shows every one that can show', () => {
+    expect(keys(ro.ui).sort()).toEqual(keys(DEFAULT_BRIEF_UI).sort());
+    const text = page(ro).textContent!;
+    for (const s of ['Surse (1)', ...Object.values(ro.ui.sources), 'De reținut.', 'Oprește-te.', 'apreciere', 'ipoteză']) expect(text).toContain(s);
+  });
+});

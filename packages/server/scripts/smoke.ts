@@ -1,10 +1,11 @@
 // Smoke test: starts the Worker in `wrangler dev` (the real Workers runtime, locally) and calls
 // ludify_plan (a plan with extras, one in Romanian, then bad extras), ludify_guide, then ludify_render over MCP: the quick fixture deck; a broken copy on attempt 1 and,
-// with its deck-level problem, on attempt 2; and a deck with broken cards on attempt 2 (partial).
+// with its deck-level problem, on attempt 2; a deck with broken cards on attempt 2 (partial); then a brief
+// on its own, one of 60 KB, a broken one, and neither a deck nor a brief.
 // Usage: node scripts/smoke.ts [port]   (default 8791; run `npm run build` first)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkDeckLevel, checkGuide, checkInvalid, checkPlan, checkPlanErrors, checkPlanRo, checkPartial, checkTool, checkValid, connect } from './render-checks.ts';
+import { checkBadBrief, checkBigBrief, checkBrief, checkDeckLevel, checkGuide, checkInvalid, checkNeither, checkPlan, checkPlanErrors, checkPlanRo, checkPartial, checkTool, checkValid, connect } from './render-checks.ts';
 
 const port = Number(process.argv[2] ?? 8791);
 const base = `http://127.0.0.1:${port}`;
@@ -59,6 +60,16 @@ try {
   t = Date.now();
   const deckLevel = await checkDeckLevel(client);
   console.log(`ok: a deck-level problem on attempt 2 is still a tool error (${Date.now() - t} ms): ${deckLevel.split('\n').filter(l => l.startsWith('- ')).length} problems`);
+  t = Date.now();
+  const brief = await checkBrief(client);
+  console.log(`ok: a brief on its own (${Date.now() - t} ms): ${brief}`);
+  t = Date.now();
+  const big = await checkBigBrief(client);
+  console.log(`ok: a brief of ${big} bytes gets through (${Date.now() - t} ms)`);
+  t = Date.now();
+  const badBrief = await checkBadBrief(client);
+  console.log(`ok: a broken brief is a tool error (${Date.now() - t} ms):\n${badBrief.replace(/^/gm, '    ')}`);
+  console.log(`ok: neither is a tool error: ${await checkNeither(client)}`);
   await client.close();
 } catch (e) {
   failed = true;

@@ -1,9 +1,11 @@
 // The Ludify MCP server: one stateless McpServer per request, with `ludify_plan` and the narrowing
 // form it opens, `ludify_guide` (the deck-writing manual), `ludify_render` and the deck player it
-// opens. Nothing is stored; the plan and the deck travel to their pages inside the tool result.
+// opens, which also shows a brief on its own. Nothing is stored; the plan, the deck and the brief
+// travel to their pages inside the tool result.
 import { McpServer, createMcpHandler, type CallToolResult } from '@modelcontextprotocol/server';
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { partialDeck, validateDeck, type Deck } from '@ludify/deck/validate';
+import { validateBrief } from '@ludify/deck/validate-brief';
 import * as z from 'zod';
 import { FORM_HTML } from './form.gen.ts';
 import { GUIDE } from './guide.gen.ts';
@@ -11,7 +13,7 @@ import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
 // Hosts cache a UI resource by its URI, so a player change that old pages can't take bumps it.
-export const PLAYER_URI = 'ui://ludify/deck-player-v3.html';
+export const PLAYER_URI = 'ui://ludify/deck-player-v4.html';
 export const FORM_URI = 'ui://ludify/plan-form-v2.html';
 
 // The engine's stylesheet loads its fonts from Google Fonts; the host's sandbox allows only these.
@@ -60,6 +62,40 @@ export async function render(input: unknown, attempt = 1): Promise<CallToolResul
     // The player reads the deck from here; hosts pass `_meta` to the app and keep it out of the model's context.
     _meta: { deck },
   };
+}
+
+// A brief on its own, in the same player. A broken one comes back as the list to fix, whatever the
+// attempt; `format` tells the player which of the two it isn't showing.
+export function renderBrief(input: unknown): CallToolResult {
+  const { brief, errors } = validateBrief(input);
+  if (!brief) {
+    return {
+      isError: true,
+      content: [{
+        type: 'text',
+        text: 'The brief was not shown because it has these problems:\n'
+          + bullets(errors)
+          + '\nFix every one and call ludify_render again with the whole brief.',
+      }],
+      _meta: { format: 'brief' },
+    };
+  }
+  const sections = brief.parts.reduce((n, p) => n + p.sections.length, 0);
+  return {
+    content: [{ type: 'text', text: `The brief is showing inline: ${sections} sections in ${brief.parts.length} parts.` }],
+    _meta: { brief },
+  };
+}
+
+// ludify_render: a deck, or a brief on its own. The two together aren't built yet, so the deck plays
+// alone and the model is told.
+export async function renderCall({ deck, brief, attempt }: { deck?: unknown; brief?: unknown; attempt?: number }): Promise<CallToolResult> {
+  if (deck == null && brief == null)
+    return { isError: true, content: [{ type: 'text', text: 'Nothing was shown: ludify_render needs a `deck` or a `brief`. Call it again with one of them.' }] };
+  if (deck == null) return renderBrief(brief);
+  const played = await render(deck, attempt);
+  if (brief == null) return played;
+  return { ...played, content: [...played.content, { type: 'text', text: 'The brief was not shown: ludify_render takes a deck or a brief, not both in one call. Offer to show the brief in a message of its own.' }] };
 }
 
 // ludify_plan: checks the model's extras like a deck; valid ones go to the form in `_meta.plan`,
@@ -132,13 +168,14 @@ export function createServer(): McpServer {
       + 'Call it again with `attempt: 2` after fixing; from then on, cards that are still broken are left out with a note to the user. '
       + 'Call ludify_guide first and write the deck to its format.',
     inputSchema: z.object({
-      deck: z.unknown().describe('The deck: a JSON object with `lang`, `ui` and `worlds`, written to the format ludify_guide gives.'),
+      deck: z.unknown().optional().describe('The deck: a JSON object with `lang`, `ui` and `worlds`, written to the format ludify_guide gives.'),
+      brief: z.unknown().optional(), // no description until ludify_guide can teach the format
       attempt: z.number().int().min(1).optional().describe('Which try this is: leave it out the first time, then 2, 3 and so on as the error asks. '
         + 'From 2 on, a deck that still has broken cards plays without them.'),
     }),
     annotations: { title: 'Play a Ludify deck', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: PLAYER_URI } },
-  }, async ({ deck, attempt }) => render(deck, attempt));
+  }, async input => renderCall(input));
 
   return server;
 }

@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Client, StreamableHTTPClientTransport, type FetchLike } from '@modelcontextprotocol/client';
 import { partialDeck, validateDeck } from '@ludify/deck/validate';
+import { validateBrief } from '@ludify/deck/validate-brief';
 import { FIXED, validatePlan } from '../src/plan.ts';
 
 const fixture = (name: string) => new URL(`../../deck/fixtures/${name}`, import.meta.url);
+/** A deck or brief from packages/deck/fixtures/. */
 export const loadDeck = async (name: string) => JSON.parse(await readFile(fixture(name), 'utf8'));
 
 // A broken copy of the quick fixture: three problems, each in a different place.
@@ -112,6 +114,58 @@ export async function checkDeckLevel(client: Client) {
   assert.deepEqual(lines, validateDeck(deck).errors);
   assert.match(text, /`attempt: 3`/, 'the error asks for the next attempt');
   assert.equal(result._meta, undefined, 'no deck is sent to the player');
+  return text;
+}
+
+// A brief on its own goes to the same player, and its text says what is showing.
+export async function checkBrief(client: Client, name = 'thorough-brief.json') {
+  const brief = await loadDeck(name);
+  const result = await client.callTool({ name: 'ludify_render', arguments: { brief } });
+  const text = textOf(result.content);
+  assert.notEqual(result.isError, true, `a valid brief is not an error: ${text}`);
+  assert.deepEqual(result._meta, { brief }, 'the brief reaches the player in _meta, with no deck');
+  const sections = brief.parts.reduce((n: number, p: { sections: unknown[] }) => n + p.sections.length, 0);
+  assert.equal(text, `The brief is showing inline: ${sections} sections in ${brief.parts.length} parts.`);
+  return text;
+}
+
+// A brief near the size a model writes (60 KB) gets through the server.
+export async function checkBigBrief(client: Client) {
+  const brief = await loadDeck('thorough-brief.json');
+  const block = brief.parts[0].sections[0].blocks[0];
+  block.text += ` ${'More of the same evidence. '.repeat(Math.ceil((60 * 1024 - JSON.stringify(brief).length) / 27))}`;
+  const bytes = new TextEncoder().encode(JSON.stringify(brief)).length;
+  assert.ok(bytes >= 60 * 1024, `${bytes} bytes`);
+  const result = await client.callTool({ name: 'ludify_render', arguments: { brief } });
+  assert.notEqual(result.isError, true, textOf(result.content));
+  assert.deepEqual(result._meta, { brief });
+  return bytes;
+}
+
+// A broken brief: a tool error listing exactly what validateBrief found.
+export async function checkBadBrief(client: Client) {
+  const brief = await loadDeck('quick-brief.json');
+  delete brief.hero.disclaimer;
+  brief.parts[0].sections[0].src[0].url = 'http://example.org/';
+  brief.parts[1].sections[0].blocks[0].type = 'panels';
+  const result = await client.callTool({ name: 'ludify_render', arguments: { brief } });
+  const text = textOf(result.content);
+  assert.equal(result.isError, true, 'a broken brief is a tool error');
+  const lines = text.split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2));
+  assert.deepEqual(lines, validateBrief(brief).errors, 'the error text lists exactly what validateBrief found');
+  assert.equal(lines.length, 3, text);
+  assert.match(text, /call ludify_render again with the whole brief/);
+  assert.deepEqual(result._meta, { format: 'brief' }, 'the player learns only that it was a brief');
+  return text;
+}
+
+// Neither a deck nor a brief.
+export async function checkNeither(client: Client) {
+  const result = await client.callTool({ name: 'ludify_render', arguments: {} });
+  const text = textOf(result.content);
+  assert.equal(result.isError, true, 'neither a deck nor a brief is a tool error');
+  assert.match(text, /needs a `deck` or a `brief`/);
+  assert.equal(result._meta, undefined);
   return text;
 }
 

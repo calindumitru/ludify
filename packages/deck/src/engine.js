@@ -5,12 +5,14 @@
 // numbers checked with num() before they go into markup or attributes.
 import { formatValue } from './format.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown as md } from './markdown.ts';
+import { openLink } from './links.ts';
 import { picksLines, picksMessage } from './picks.ts';
 import { deckLang, fill, mergeUi } from './ui.ts';
 import { pickVoice } from './voice.ts';
 import { reward } from './xp.ts';
 
-(() => {
+// Plays the deck in the page's JSON block.
+export function playDeck() {
   const Q = JSON.parse(document.getElementById('deck').textContent);
   const U = mergeUi(Q.ui), W = Q.worlds;
   const LANG = deckLang(Q.lang);
@@ -260,17 +262,6 @@ import { reward } from './xp.ts';
     home();
   }
 
-  // ---------- links ----------
-  // Inside an MCP Apps host the host opens links (the page that embeds the deck sets
-  // window.ludifyHost.openLink); in a plain browser they open in a new tab.
-  function openLink(e, a) {
-    const host = window.ludifyHost;
-    if (a.protocol !== 'https:') { e.preventDefault(); return; }
-    if (!host || typeof host.openLink !== 'function') return;
-    e.preventDefault();
-    Promise.resolve().then(() => host.openLink(a.href)).catch(() => {});
-  }
-
   // ---------- moving ----------
   function go(d) {
     if (S.view !== 'card') return;
@@ -353,4 +344,4 @@ import { reward } from './xp.ts';
   });
 
   home();
-})();
+}
