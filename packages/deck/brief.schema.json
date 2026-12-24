@@ -42,6 +42,26 @@
       "minLength": 1,
       "pattern": "^(?![\\s\\S]*<[A-Za-z/!?])"
     },
+    "label": {
+      "description": "plain text without HTML tags, Markdown or {{…}}",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![\\s\\S]*(?:<[A-Za-z/!?]|\\{\\{|\\*\\*|\\]\\())"
+    },
+    "fmt": {
+      "description": "a number template with {v} or {v:N} (N decimals, 0 to 20), such as \"{v} min\" or \"g = {v:2}\"",
+      "type": "string",
+      "pattern": "\\{v(:([0-9]|1[0-9]|20))?\\}"
+    },
+    "number": { "description": "a number without its unit", "type": "number" },
+    "score": {
+      "description": "a score: [a whole number from 0 to 5, \"low\", \"medium\" or \"high\" for how sure it is]",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [{ "type": "integer", "minimum": 0, "maximum": 5 }, { "enum": ["low", "medium", "high"] }],
+      "items": {}
+    },
     "id": {
       "description": "a short id of lowercase letters, digits and dashes",
       "type": "string",
@@ -76,7 +96,20 @@
           "additionalProperties": false
         },
         "judgment": { "$ref": "#/$defs/plain" },
-        "scenario": { "$ref": "#/$defs/plain" }
+        "scenario": { "$ref": "#/$defs/plain" },
+        "showNumbers": { "$ref": "#/$defs/plain" },
+        "scoreNote": { "$ref": "#/$defs/plain" },
+        "confidence": {
+          "description": "how sure a score is, in words, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "low": { "$ref": "#/$defs/plain" },
+            "medium": { "$ref": "#/$defs/plain" },
+            "high": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        },
+        "source": { "$ref": "#/$defs/plain" }
       },
       "additionalProperties": false
     },
@@ -290,6 +323,119 @@
                 "type": "object",
                 "required": ["t", "d"],
                 "properties": { "t": { "$ref": "#/$defs/text" }, "d": { "$ref": "#/$defs/text" } },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "One measure across a few items, as bars from 0",
+          "type": "object",
+          "required": ["type", "title", "fmt", "items"],
+          "properties": {
+            "type": { "const": "bars" },
+            "title": { "$ref": "#/$defs/text" },
+            "fmt": { "$ref": "#/$defs/fmt" },
+            "max": { "description": "the number a full bar stands for, above 0, or left out for the largest value", "type": "number", "exclusiveMinimum": 0 },
+            "items": {
+              "description": "a list of bars, each {\"l\": what it is, \"v\": the number}",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["l", "v"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "v": { "description": "a number, 0 or more, without its unit", "type": "number", "minimum": 0 }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "A low-to-high span per item",
+          "type": "object",
+          "required": ["type", "title", "fmt", "ends", "items"],
+          "properties": {
+            "type": { "const": "range" },
+            "title": { "$ref": "#/$defs/text" },
+            "fmt": { "$ref": "#/$defs/fmt" },
+            "ends": {
+              "description": "a list of two names, for the low end and the high end",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "$ref": "#/$defs/label" }
+            },
+            "items": {
+              "description": "a list of ranges, each {\"l\": what it is, \"lo\": the low number, \"hi\": the high number}",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["l", "lo", "hi"],
+                "properties": { "l": { "$ref": "#/$defs/label" }, "lo": { "$ref": "#/$defs/number" }, "hi": { "$ref": "#/$defs/number" } },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Options weighed on scores",
+          "type": "object",
+          "required": ["type", "dims", "options"],
+          "properties": {
+            "type": { "const": "compare" },
+            "dims": {
+              "description": "a list of 2 to 6 dimensions, each {\"id\", \"label\"}",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "required": ["id", "label"],
+                "properties": { "id": { "$ref": "#/$defs/id" }, "label": { "$ref": "#/$defs/label" } },
+                "additionalProperties": false
+              }
+            },
+            "options": {
+              "description": "a list of 2 to 6 options, each {\"id\", \"name\", \"scores\", \"verdict\", \"why\", \"points\", \"src\"}",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "required": ["id", "name", "scores", "verdict", "why", "points", "src"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/id" },
+                  "name": { "$ref": "#/$defs/label" },
+                  "scores": {
+                    "description": "an object with a score for every dimension, under the dimension's id",
+                    "$comment": "validateBrief checks the ids against dims.",
+                    "type": "object",
+                    "additionalProperties": { "$ref": "#/$defs/score" }
+                  },
+                  "verdict": { "$ref": "#/$defs/text" },
+                  "why": { "$ref": "#/$defs/text" },
+                  "points": {
+                    "description": "a list of points, each [a pill id, text]",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string", "minLength": 1 } }
+                  },
+                  "src": {
+                    "description": "an https URL",
+                    "$comment": "The pattern of a source's url; validateBrief parses it.",
+                    "type": "string",
+                    "pattern": "^https://[^\\s/?#@]+(?:[/?#][^\\s]*)?$"
+                  }
+                },
                 "additionalProperties": false
               }
             }

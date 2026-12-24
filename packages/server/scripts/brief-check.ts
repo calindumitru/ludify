@@ -1,7 +1,9 @@
 // Shows ludify_render's briefs in the deck player inside a stand-in host (scripts/stand-in.ts), in
-// headless Chromium. The quick and the thorough fixture at phone and desktop width, light and dark:
+// headless Chromium. The quick, the thorough and the visuals fixture at phone and desktop width, light and dark:
 // every section shows, the deck's bar doesn't, sources open from the keyboard, links go through the
-// host, every word is readable (contrast) and nothing scrolls sideways. The Romanian fixture shows
+// host, every word is readable (contrast) and nothing scrolls sideways. In the visuals fixture, no two
+// texts of a bar chart, a range or a score grid overlap, and their buttons work by keyboard, by tap
+// and in the accessibility tree. The Romanian fixture shows
 // no English, a hostile brief shows as plain text, and a broken one shows a short note.
 // Screenshots: dist/shots/brief/.
 // Usage: node scripts/brief-check.ts   (run `npm run build` first)
@@ -58,7 +60,105 @@ const chrome = async (frame: Frame, name: string) => {
   for (const sel of ['.bar', '#nav']) if (await frame.locator(sel).isVisible()) errs.push(`${name}: the deck's ${sel} shows over a brief`);
 };
 
-for (const file of ['quick-brief', 'thorough-brief']) {
+// The boxes of every line of text a visual shows, and of every mark in it: how many there are, and
+// each pair of texts, or text and mark, that overlap by more than half a pixel, or text cut off by the page.
+const overlaps = (frame: Frame) => frame.evaluate(() => {
+  const hits: string[] = [];
+  let texts = 0;
+  for (const fig of document.querySelectorAll('.b-fig')) {
+    const boxes: { who: Node; what: string; mark: boolean; r: DOMRect }[] = [];
+    const seen = (e: Element | null): boolean => !e || e === fig || (getComputedStyle(e).clipPath === 'none' && seen(e.parentElement));
+    const add = (who: Node, what: string, mark: boolean, rects: Iterable<DOMRect>) => {
+      for (const r of rects) if (r.width > 0 && r.height > 0) boxes.push({ who, what, mark, r });
+    };
+    const walk = document.createTreeWalker(fig, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      if (!n.textContent!.trim() || !seen(n.parentElement)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      add(n, n.textContent!.trim().slice(0, 30), false, range.getClientRects());
+    }
+    for (const m of fig.querySelectorAll('.b-bar, .b-span, .pips i')) {
+      if (!m.getClientRects().length || !seen(m)) continue;
+      const b = m.getBoundingClientRect();
+      add(m, `(${m.className || 'pip'})`, true, [m.matches('.b-span') ? new DOMRect(b.x - 6, b.y - 5, b.width + 12, b.height + 10) : b]); // the dots stick out
+    }
+    texts += boxes.filter(b => !b.mark).length;
+    boxes.forEach((a, i) => {
+      if (a.r.left < 0 || a.r.right > innerWidth) hits.push(`"${a.what}" runs off the page`);
+      for (const b of boxes.slice(i + 1)) {
+        if (a.who === b.who || (a.mark && b.mark)) continue;
+        const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (w > 0.5 && h > 0.5) hits.push(`"${a.what}" and "${b.what}" by ${w.toFixed(1)}×${h.toFixed(1)}px`);
+      }
+    });
+  }
+  return { texts, hits };
+});
+
+// The visuals' buttons: by keyboard, by tap, and as a screen reader gets them.
+async function checkVisuals(page: Page, frame: Frame, name: string, shot: string) {
+  const bad = (what: string) => errs.push(`${name}: ${what}`);
+  const measure = async (state: string) => {
+    const { texts, hits } = await overlaps(frame);
+    if (!texts || hits.length) bad(`${state}: ${texts} texts, overlapping: ${hits.join('; ')}`);
+    const { low } = await contrast(frame);
+    if (low.length) bad(`${state}: hard to read: ${low.join(', ')}`);
+    await sideways(frame, `${name}, ${state}`, errs);
+    return `${state} ${texts} texts, ${hits.length} overlaps`;
+  };
+  const said = [await measure('as drawn')];
+  if (await frame.evaluate(() => document.querySelector('main')!.getAnimations({ subtree: true }).length)) bad('something moves');
+
+  // The numbers are in the accessibility tree while the charts show.
+  const bars = frame.locator('.b-fig').first(), grid = frame.locator('.b-cmp').first();
+  const barTree = await bars.ariaSnapshot(), gridTree = await grid.ariaSnapshot();
+  for (const s of ['table', 'rowheader "Bristles"', 'cell "51%"', 'button "Show numbers"']) if (!barTree.includes(s)) bad(`no ${s} for a screen reader in:\n${barTree}`);
+  for (const s of ['table', 'columnheader "Hair pickup"', 'button "Roller A"', 'cell "4/5 low confidence"']) if (!gridTree.includes(s)) bad(`no ${s} for a screen reader in:\n${gridTree}`);
+
+  // An option: Enter opens it, Enter on another swaps them, Space closes, and a tap on a row does the same.
+  const options = grid.locator('tbody button');
+  const open = async () => ({ on: await options.evaluateAll(x => x.flatMap((b, i) => (b.getAttribute('aria-expanded') === 'true' ? [i] : []))), shown: await grid.locator('.cmp-more:visible b').allInnerTexts() });
+  const expect = async (want: number[], after: string) => {
+    const names = await Promise.all(want.map(async i => `${(await options.nth(i).textContent())}:`)), got = await open();
+    if (JSON.stringify([got.on, got.shown]) !== JSON.stringify([want, names])) bad(`${after}: open are ${JSON.stringify(got)}, not ${want}`);
+  };
+  await expect([], 'at first');
+  await options.nth(0).focus();
+  await page.keyboard.press('Enter');
+  await expect([0], 'Enter on the first option');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect([1], 'Tab, then Enter');
+  said.push(await measure('an option open'));
+  await grid.screenshot({ path: `${shots}/${shot}-grid.png` });
+  await page.keyboard.press('Space');
+  await expect([], 'Space on the open option');
+  await grid.locator('tbody .pips').nth(13).click(); // the third option's row
+  await expect([2], "a tap on the third option's pips");
+  await options.nth(2).click();
+  await expect([], 'a second tap');
+
+  // "Show numbers" swaps every chart for its table, by keyboard.
+  const swaps = frame.locator('.b-swap'), n = await swaps.count();
+  for (let i = 0; i < n; i++) { await swaps.nth(i).focus(); await page.keyboard.press('Enter'); }
+  const state = () => frame.evaluate(() => ({
+    pressed: document.querySelectorAll('.b-swap[aria-pressed="true"]').length,
+    marks: [...document.querySelectorAll('.b-chart, .pips')].filter(e => e.getClientRects().length).length,
+    numbers: [...document.querySelectorAll('.b-nums, .cmp-n')].filter(e => getComputedStyle(e).clipPath === 'none').length,
+    all: document.querySelectorAll('.b-nums, .cmp-n').length,
+  }));
+  const on = await state();
+  if (on.pressed !== n || on.marks || on.numbers !== on.all) bad(`"Show numbers" left ${JSON.stringify(on)}`);
+  said.push(await measure('numbers'));
+  await shoot(page, frame, `${shot}-numbers`);
+  for (let i = 0; i < n; i++) { await swaps.nth(i).focus(); await page.keyboard.press('Space'); }
+  const off = await state();
+  if (off.pressed || !off.marks || off.numbers) bad(`"Show numbers" pressed again left ${JSON.stringify(off)}`);
+  console.log(`${name}: ${said.join('; ')}; ${n} toggles and ${await options.count()} options by keyboard`);
+}
+
+for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief']) {
   const brief = await loadDeck(`${file}.json`);
   const result = renderBrief(brief);
   const sections = brief.parts.flatMap((p: { sections: { title: string }[] }) => p.sections.map(s => s.title));
@@ -72,8 +172,9 @@ for (const file of ['quick-brief', 'thorough-brief']) {
     const w = await sideways(frame, name, errs);
     const { lowest, low } = await contrast(frame);
     if (low.length) errs.push(`${name}: hard to read: ${low.join(', ')}`);
-    const tables = await frame.$$eval('.b-table', x => x.map(t => `${t.scrollWidth}/${t.clientWidth}`));
+    const tables = await frame.$$eval('.b-table:not(.b-nums)', x => x.map(t => `${t.scrollWidth}/${t.clientWidth}`));
     const h = await shoot(page, frame, `${file}-${width}-${dark ? 'dark' : 'light'}`);
+    if (file === 'visuals-brief') await checkVisuals(page, frame, name, `${file}-${width}-${dark ? 'dark' : 'light'}`);
 
     // Sources open from the keyboard; a link goes through the host.
     const first = frame.locator('.b-src').first();
