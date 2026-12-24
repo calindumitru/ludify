@@ -370,7 +370,7 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
   - **The chat tip** (#61) comes once, after the first brief in a chat, whichever path; a deck alone
     doesn't get it.
   - **The deck's look:** a brief is drawn by the deck's player in the deck's theme (its fonts,
-    light and dark palettes, calm mode); part colours are the deck's world colours. Nothing in the
+    light and dark palettes); part colours are the deck's world colours. Nothing in the
     brief data sets a style. (Added at the Owner's request after a test brief drawn in a
     stand-in style didn't read as Ludify.)
   - **Side contents** (refines #64's one Contents menu, after the Owner tried a test brief): on a
@@ -417,6 +417,15 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
   - **"How deep should the research go?"** "Quick: a lighter search, the essentials" (preselected);
     "Thorough: a wider search, more primary sources", with "Takes longer and may hit usage limits
     on free plans." under it, whatever the format (#65).
+
+  **Decided** 2026-12-24 ([#76](https://github.com/calindumitru/ludify/issues/76)): **which deck
+  aids work in a brief,** wherever it shows.
+  - **Read-aloud:** a button on each section reads that section, visuals row by row (#79).
+  - **Calm mode:** no switch; a brief has no XP, pop-ups or motion to turn off.
+  - **Saved place:** reopening the chat returns to the section you were reading, with checklist
+    ticks and calculator values kept.
+  - **Cards and minutes left:** none; the reader chooses where to go.
+  - **Contents on a phone:** the slim top bar (#74, side contents).
 - Kept in view, not specified: a narrated story version ("tell me a story") as an alternative to
   read-aloud; progress that follows the user across chats in Claude (a fixed `ui.domain`); saving a
   brief outside the chat (a Claude artifact the user keeps, Notion or another notes app).
