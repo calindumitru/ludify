@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FIXED, MAX_EXTRAS, planMessage, planText, validatePlan } from './plan.ts';
+import { PLAN_RO } from '../scripts/render-checks.ts';
+import { checkWords, FIXED, MAX_EXTRAS, planMessage, planText, validatePlan } from './plan.ts';
 
 const choice = { type: 'choice' as const, q: 'Which country are you in?', opts: ['Romania', 'Italy', 'Elsewhere'] };
 const text = { type: 'text' as const, q: 'How big is the house, in m²?' };
@@ -67,6 +68,76 @@ describe('validatePlan', () => {
     expect(validatePlan('Heat pumps', [{ ...text, opts: ['a', 'b'] }]).errors).toEqual([
       'extra 1: `opts` is only for a choice; remove it or make `type` "choice".',
     ]);
+  });
+});
+
+describe('checkWords', () => {
+  it('takes a whole Romanian form, as an object or a JSON string', () => {
+    const want = { words: { lang: 'ro', ui: PLAN_RO.ui }, dropped: [] };
+    expect(checkWords('ro', PLAN_RO.ui)).toEqual(want);
+    expect(checkWords('RO', JSON.stringify(PLAN_RO.ui))).toEqual(want);
+  });
+
+  it('takes none: the form is in English', () => {
+    expect(checkWords(undefined, undefined)).toEqual({ words: {}, dropped: [] });
+  });
+
+  it('drops each bad string by name and keeps the good ones', () => {
+    const r = checkWords('ro', { know: ' Ce știi deja? ', deciding: 7, depth: 'a'.repeat(81), submit: '**Începe**', sent: 'a\nb', button: 'x', toString: 'y' });
+    expect(r).toEqual({
+      words: { lang: 'ro', ui: { know: 'Ce știi deja?' } },
+      dropped: [
+        '`ui.deciding` must be a string.',
+        '`ui.depth` must be one line of 1 to 80 characters.',
+        '`ui.submit` must be plain text, with no HTML or Markdown.',
+        '`ui.sent` must be one line of 1 to 80 characters.',
+        '`ui.button` isn\'t one of the form\'s strings.',
+        '`ui.toString` isn\'t one of the form\'s strings.',
+      ],
+    });
+  });
+
+  it('drops a `lang` that isn\'t a language tag and a `ui` that isn\'t an object', () => {
+    expect(checkWords('r o', ['x'])).toEqual({ words: {}, dropped: [
+      '`lang` must be a BCP 47 language tag, such as "ro" or "pt-BR".',
+      '`ui` must be a JSON object of the form\'s strings.',
+    ] });
+  });
+});
+
+describe('a plan in Romanian', () => {
+  const { words } = checkWords(PLAN_RO.lang, PLAN_RO.ui);
+
+  it('rejects an extra that repeats a translated question, or the English one', () => {
+    const r = validatePlan('Pompe', [{ type: 'text', q: 'ce știi deja' }, { type: 'text', q: 'What do you already know?' }, text], words);
+    expect(r.errors).toEqual([1, 2].map(n => `extra ${n}: \`q\` repeats a question the form always asks; ask something about the topic itself.`));
+    expect(validatePlan('Pompe', [{ type: 'text', q: 'Ce știi deja?' }]).ok).toBe(true);
+  });
+
+  it('posts the message in Romanian', () => {
+    const plan = validatePlan('Pompe de căldură', PLAN_RO.extras, words).plan!;
+    expect(planMessage(plan, { deciding: 'Dacă schimb centrala', depth: 'thorough', know: '', extras: ['120'] })).toBe([
+      'Planul meu Ludify: Pompe de căldură',
+      '- Ce vrei să decizi?: Dacă schimb centrala',
+      '- Cât de în profunzime să mergem?: amănunțit',
+      '- Ce știi deja?: (fără răspuns)',
+      '- Ce suprafață are casa, în m²?: 120',
+    ].join('\n'));
+  });
+
+  it('falls back to English for each missing string', () => {
+    const plan = { topic: 'Pompe', extras: [], ui: { know: 'Ce știi deja?' } };
+    expect(planMessage(plan, { deciding: 'x', know: 'y', extras: [] })).toBe(
+      'My Ludify plan: Pompe\n- What are you deciding?: x\n- How deep should it go?: quick\n- Ce știi deja?: y');
+  });
+
+  it('tells the model the exact intro, what the depth words mean and the questions in Romanian', () => {
+    const t = planText({ topic: 'Pompe', extras: [], ...words });
+    expect(t).toContain('a message that starts "Planul meu Ludify:"');
+    expect(t).not.toContain('My Ludify plan');
+    expect(t).toContain('In that message, "rapid" means quick and "amănunțit" means thorough');
+    for (const q of ['deciding', 'depth', 'know', 'quick', 'thorough'] as const) expect(t).toContain(PLAN_RO.ui[q]);
+    expect(t).not.toContain(FIXED.deciding);
   });
 });
 

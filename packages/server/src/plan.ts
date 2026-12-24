@@ -1,6 +1,7 @@
 // ludify_plan's logic: the narrowing form's questions, the check on the model's topic-specific
 // `extras`, the answers message the form posts to the chat, and the text fallback with the research
 // method. Plain functions, no host or server code, so the form's page bundles this file too.
+import { deckLang } from '@ludify/deck/ui';
 
 /** The three questions the narrowing form always asks. */
 export const FIXED = {
@@ -15,14 +16,39 @@ export const DEPTHS = {
 } as const;
 export type Depth = keyof typeof DEPTHS;
 
+/** Every string shown once a plan has arrived and every fixed word of the message the form posts, in
+ * English. ludify_plan's `ui` carries the same keys translated; its strings win, key by key. */
+export const FORM_UI = {
+  ...FIXED,
+  ...DEPTHS,
+  quickWord: 'quick',
+  thoroughWord: 'thorough',
+  kicker: 'Ludify · before the research',
+  lead: 'A few questions so the research fits your decision. Skip any you like.',
+  submit: 'Start the research',
+  composerNote: 'This puts your answers in your message box; press Enter there to send them.',
+  sent: 'Sent to the chat ✓',
+  sendEnter: "It's in your message box: press Enter to send. Claude may show a safety warning first; it's only your answers.",
+  sendFailed: "Couldn't send it. Try again, or copy this into the chat:",
+  badPlan: 'These questions had problems, so they are not shown. The assistant will fix them and try again.',
+  intro: 'My Ludify plan:',
+  noAnswer: '(no answer)',
+};
+export type FormUi = Record<keyof typeof FORM_UI, string>;
+/** The form's language and its translated strings; whatever is missing is English. */
+export type Words = { lang?: string; ui?: Partial<FormUi> };
+export const formUi = (words?: Words): FormUi => ({ ...FORM_UI, ...words?.ui });
+
 export const MAX_EXTRAS = 3;
 const MAX_TOPIC = 200;
 const MAX_Q = 120;
 const MAX_OPT = 60;
 const OPTS = [2, 6] as const;
+// A translated string may run to twice its English, and a short one to 80 characters.
+const maxUi = (key: keyof FormUi) => Math.max(80, 2 * FORM_UI[key].length);
 
 export type Extra = { type: 'choice'; q: string; opts: string[] } | { type: 'text'; q: string };
-export type Plan = { topic: string; extras: Extra[] };
+export type Plan = { topic: string; extras: Extra[] } & Words;
 export type PlanResult = { ok: boolean; errors: string[]; plan: Plan | null };
 export type Answers = { deciding: string; depth?: Depth; know: string; extras: string[] };
 
@@ -34,7 +60,40 @@ const marked = (s: string) => /<[a-z!/]|\*\*|`|\]\(/i.test(s);
 const fits = (v: unknown, max: number): v is string => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max && !/[\n\r]/.test(v);
 const same = (a: string, b: string) => a.trim().toLowerCase().replace(/[?.!]+$/, '') === b.toLowerCase().replace(/[?.!]+$/, '');
 
-function checkExtra(x: unknown, n: number, errors: string[]): Extra | null {
+/** ludify_plan's `lang` and `ui`: the good strings, and one sentence per bad one. A bad one is
+ * dropped and its English shows; it never stops the form. */
+export function checkWords(lang: unknown, ui: unknown): { words: Words; dropped: string[] } {
+  const words: Words = {};
+  const dropped: string[] = [];
+  if (lang != null) {
+    // deckLang answers "en" for anything that isn't a language tag.
+    const tag = deckLang(lang);
+    if (tag !== 'en' || String(lang).toLowerCase() === 'en') words.lang = tag;
+    else dropped.push('`lang` must be a BCP 47 language tag, such as "ro" or "pt-BR".');
+  }
+  let map: unknown = ui ?? {};
+  if (typeof map === 'string') {
+    try { map = JSON.parse(map); } catch { map = null; }
+  }
+  if (!isObject(map)) {
+    dropped.push("`ui` must be a JSON object of the form's strings.");
+    return { words, dropped };
+  }
+  const good: Partial<FormUi> = {};
+  for (const [k, v] of Object.entries(map)) {
+    const at = `\`ui.${k}\``;
+    if (!Object.hasOwn(FORM_UI, k)) { dropped.push(`${at} isn't one of the form's strings.`); continue; }
+    const key = k as keyof FormUi;
+    if (typeof v !== 'string') dropped.push(`${at} must be a string.`);
+    else if (!fits(v, maxUi(key))) dropped.push(`${at} must be one line of 1 to ${maxUi(key)} characters.`);
+    else if (marked(v)) dropped.push(`${at} must be plain text, with no HTML or Markdown.`);
+    else good[key] = v.trim();
+  }
+  if (Object.keys(good).length) words.ui = good;
+  return { words, dropped };
+}
+
+function checkExtra(x: unknown, n: number, fixed: string[], errors: string[]): Extra | null {
   const at = `extra ${n}`;
   if (!isObject(x)) { errors.push(`${at}: must be an object with \`type\` and \`q\`.`); return null; }
   const before = errors.length;
@@ -43,7 +102,7 @@ function checkExtra(x: unknown, n: number, errors: string[]): Extra | null {
   if (x.type !== 'choice' && x.type !== 'text') errors.push(`${at}: \`type\` must be "choice" or "text".`);
   if (!fits(x.q, MAX_Q)) errors.push(`${at}: \`q\` must be a question of 1 to ${MAX_Q} characters.`);
   else if (marked(x.q)) errors.push(`${at}: \`q\` must be plain text, with no HTML or Markdown.`);
-  else if (Object.values(FIXED).some(f => same(x.q as string, f))) errors.push(`${at}: \`q\` repeats a question the form always asks; ask something about the topic itself.`);
+  else if (fixed.some(f => same(x.q as string, f))) errors.push(`${at}: \`q\` repeats a question the form always asks; ask something about the topic itself.`);
   if (x.type === 'choice') {
     const opts = x.opts;
     if (!Array.isArray(opts) || opts.length < OPTS[0] || opts.length > OPTS[1]) errors.push(`${at}: \`opts\` must list ${OPTS[0]} to ${OPTS[1]} options.`);
@@ -60,8 +119,11 @@ function checkExtra(x: unknown, n: number, errors: string[]): Extra | null {
   return x.type === 'choice' ? { type: 'choice', q, opts: (x.opts as string[]).map(o => o.trim()) } : { type: 'text', q };
 }
 
-/** Checks ludify_plan's input like a deck: every problem as one sentence the model can act on. */
-export function validatePlan(topic: unknown, extras: unknown): PlanResult {
+/** Checks ludify_plan's input like a deck: every problem as one sentence the model can act on.
+ * An extra may repeat neither a fixed question as the form shows it nor its English. */
+export function validatePlan(topic: unknown, extras: unknown, words: Words = {}): PlanResult {
+  const ui = formUi(words);
+  const fixed = [ui.deciding, ui.depth, ui.know, ...Object.values(FIXED)];
   const errors: string[] = [];
   if (!fits(topic, MAX_TOPIC)) errors.push(`topic: give the topic in a few words (1 to ${MAX_TOPIC} characters).`);
   let list: unknown = extras ?? [];
@@ -71,22 +133,23 @@ export function validatePlan(topic: unknown, extras: unknown): PlanResult {
   const out: Extra[] = [];
   if (!Array.isArray(list)) errors.push(`extras: ${LIST_EXAMPLE}`);
   else if (list.length > MAX_EXTRAS) errors.push(`extras: give at most ${MAX_EXTRAS} questions; this has ${list.length}.`);
-  else list.forEach((x, i) => { const e = checkExtra(x, i + 1, errors); if (e) out.push(e); });
+  else list.forEach((x, i) => { const e = checkExtra(x, i + 1, fixed, errors); if (e) out.push(e); });
   return errors.length
     ? { ok: false, errors, plan: null }
-    : { ok: true, errors, plan: { topic: (topic as string).trim(), extras: out } };
+    : { ok: true, errors, plan: { topic: (topic as string).trim(), extras: out, ...words } };
 }
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** The message the form posts to the chat: the topic, then one line per question with its answer. */
 export function planMessage(plan: Plan, answers: Answers): string {
-  const a = (s: string | undefined) => oneLine(s ?? '') || '(no answer)';
+  const ui = formUi(plan);
+  const a = (s: string | undefined) => oneLine(s ?? '') || ui.noAnswer;
   return [
-    `My Ludify plan: ${plan.topic}`,
-    `- ${FIXED.deciding}: ${a(answers.deciding)}`,
-    `- ${FIXED.depth}: ${answers.depth ?? 'quick'}`,
-    `- ${FIXED.know}: ${a(answers.know)}`,
+    `${ui.intro} ${plan.topic}`,
+    `- ${ui.deciding}: ${a(answers.deciding)}`,
+    `- ${ui.depth}: ${answers.depth === 'thorough' ? ui.thoroughWord : ui.quickWord}`,
+    `- ${ui.know}: ${a(answers.know)}`,
     ...plan.extras.map((x, i) => `- ${x.q}: ${a(answers.extras[i])}`),
   ].join('\n');
 }
@@ -94,13 +157,16 @@ export function planMessage(plan: Plan, answers: Answers): string {
 /** What the model reads: how the form works, the same questions for a host that can't show it,
  * and the research method. */
 export function planText(plan: Plan): string {
+  const ui = formUi(plan);
+  const depthWords = ui.quickWord === FORM_UI.quickWord && ui.thoroughWord === FORM_UI.thoroughWord ? ''
+    : ` In that message, "${ui.quickWord}" means quick and "${ui.thoroughWord}" means thorough.`;
   const qs = [
-    `${FIXED.deciding} (a sentence)`,
-    `${FIXED.depth} ${DEPTHS.quick}; or ${DEPTHS.thorough}.`,
-    `${FIXED.know} (a sentence, or nothing)`,
+    `${ui.deciding} (a sentence)`,
+    `${ui.depth} ${ui.quick}; or ${ui.thorough}.`,
+    `${ui.know} (a sentence, or nothing)`,
     ...plan.extras.map(x => x.type === 'choice' ? `${x.q} (${x.opts.join(' / ')})` : x.q),
   ];
-  return `The narrowing form for "${plan.topic}" is showing. When the user submits it, their answers arrive as a message that starts "My Ludify plan:". Wait for it; don't research before the answers arrive.
+  return `The narrowing form for "${plan.topic}" is showing. When the user submits it, their answers arrive as a message that starts "${ui.intro}".${depthWords} Wait for it; don't research before the answers arrive.
 
 If the form doesn't show (some hosts, such as mobile apps, can't show it) or the user answers in the chat instead, ask these questions in one short message, in the user's language, and wait for the answers:
 ${qs.map((q, i) => `${i + 1}. ${q}`).join('\n')}
