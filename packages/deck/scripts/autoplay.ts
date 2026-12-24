@@ -20,7 +20,7 @@ if (shots) await mkdir(shots, { recursive: true });
 
 type Deck = { lang?: string; worlds: { cards: unknown[]; recap?: unknown }[]; ui?: Record<string, unknown>; skipped?: unknown[] };
 type Card = { type?: string; h?: string; short?: string; opts?: string[] };
-type Summary = Card & { from?: unknown[] };
+type Summary = Card & { from?: unknown[]; threads?: unknown[] };
 
 // The elements the engine itself writes, and the attributes they carry. Deck text may add only
 // strong, code and a[href^="https:"] (the Markdown-lite renderer); anything else is a leak.
@@ -29,7 +29,7 @@ const unsafeMarkup = (p: Page) => p.$$eval('body *', els => {
     'ARTICLE', 'OUTPUT', 'INPUT', 'SMALL', 'STRONG', 'CODE', 'A', 'MAIN', 'SCRIPT']);
   const attrs = new Set(['class', 'id', 'style', 'hidden', 'disabled', 'role', 'href', 'target', 'rel', 'type', 'min', 'max',
     'step', 'value', 'open', 'aria-label', 'aria-hidden', 'aria-live', 'aria-pressed', 'aria-valuemin', 'aria-valuemax',
-    'data-act', 'data-world', 'data-plan', 'data-quiz', 'data-order', 'data-multi', 'data-decide', 'data-open', 'data-close', 'data-armed']);
+    'data-act', 'data-world', 'data-plan', 'data-quiz', 'data-order', 'data-multi', 'data-decide', 'data-thread', 'data-open', 'data-close', 'data-armed']);
   const bad: string[] = [];
   for (const e of els) {
     const what = e.outerHTML.slice(0, 120);
@@ -107,6 +107,24 @@ async function run(scheme: 'light' | 'dark') {
   const all = deck.worlds.flatMap(x => x.cards as Card[]);
   const summaryCards = all.filter(c => c.type === 'summary').length;
   let summaries = 0;
+  // After a Check-yourself world the summary lists threads: outside a host as text; inside one, Send
+  // to chat stays off until a thread is ticked and posts only the ticked ones.
+  async function sendThreads(c: Summary) {
+    const threads = c.threads as string[];
+    const shown = await p.$$eval('main .threads li, main .threads .opt span:last-child', x => x.length);
+    if (shown !== threads.length) errs.push(`${scheme}: the summary lists ${shown} of ${threads.length} threads`);
+    await leaks('threads');
+    if (shots) await p.screenshot({ path: `${shots}/threads-${scheme}.png` });
+    if (scheme === 'light') { if (await p.$('main [data-act="send"], main [data-thread]')) errs.push('light: threads can be ticked or sent outside a host'); return; }
+    const off = () => p.$eval('main [data-act="send"]', el => (el as HTMLButtonElement).disabled);
+    if (!(await off())) errs.push('dark: Send to chat is on with no thread ticked');
+    await p.click('[data-thread="1"]');
+    await p.click('[data-thread="1"]');
+    if (!(await off())) errs.push('dark: Send to chat stays on after the last thread is unticked');
+    for (const i of [2, 0]) await p.click(`[data-thread="${i}"]`);
+    await check('threads ticked');
+    await posts([ui.threadsIntro, `- ${threads[0]}`, `- ${threads[2]}`].join('\n'));
+  }
   async function sendPicks(c: Summary) {
     const button = await p.$('main [data-act="send"]');
     if (scheme === 'light') { if (button) errs.push('light: a Send to chat button shows outside a host'); return; }
@@ -116,8 +134,12 @@ async function run(scheme: 'light' | 'dark') {
       const d = at >= 0 ? (deck.worlds[at].cards as Card[])[(ref as unknown[])[1] as number] : undefined;
       return d ? [`- ${d.short ?? d.h}: ${d.type === 'decide' ? d.opts?.[0] : ui.skipped}`] : [];
     });
-    const want = [ui.picksIntro, ...lines].join('\n');
-    await button.click();
+    await posts([ui.picksIntro, ...lines].join('\n'));
+  }
+  // Presses Send to chat, and checks the one message the host gets and the note under the button.
+  async function posts(want: string) {
+    await p.evaluate(() => { (window as unknown as { __sent: string[] }).__sent = []; });
+    await p.click('main [data-act="send"]');
     await p.waitForFunction(() => document.getElementById('sent')?.textContent, null, { timeout: 2000 }).catch(() => {});
     const sent = await p.evaluate(() => (window as unknown as { __sent: string[] }).__sent);
     const note = await p.textContent('#sent');
@@ -142,6 +164,7 @@ async function run(scheme: 'light' | 'dark') {
       await check(`world ${w + 1}, card ${i + 1}`);
       if (i === 0) await leaks(`world ${w + 1}`);
       if (shots && i === 1) await p.screenshot({ path: `${shots}/w${w}-card-${scheme}.png` });
+      if (await p.$('main .threads')) { await sendThreads(deck.worlds[w].cards[i] as Summary); summaries++; }
       if (await p.$('main .picks')) { await sendPicks(deck.worlds[w].cards[i] as Summary); summaries++; }
       cards++;
       if (await p.$eval('#next', (el: HTMLButtonElement) => el.disabled)) { errs.push(`${scheme}: stuck on world ${w + 1}, card ${i + 1}`); break; }

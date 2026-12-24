@@ -124,8 +124,8 @@ points at the code the owner saw and the build is checked against it.
     run smoke`, which is what CI (`.github/workflows/ci.yml`) runs on every
     pull request and on `main`, along with `npx wrangler deploy --dry-run
     --outdir dist/worker` from `packages/server/` (bundles the Worker, no
-    account needed). Autoplay builds four decks (the example, a
-    Romanian fixture, a hostile fixture and a partial deck) and plays every card, light and
+    account needed). Autoplay builds five decks (the example, a
+    Romanian fixture, one that ends on a Check-yourself world, a hostile fixture and a partial deck) and plays every card, light and
     dark, failing on unsafe markup or a page wider than the phone; its
     screenshots land in `packages/deck/dist/shots/<deck>/`. Smoke starts the
     MCP server in `wrangler dev` on port 8791, calls `ludify_plan` (with extras, in Romanian, then with bad

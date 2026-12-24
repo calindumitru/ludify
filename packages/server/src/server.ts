@@ -11,7 +11,7 @@ import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
 // Hosts cache a UI resource by its URI, so a player change that old pages can't take bumps it.
-export const PLAYER_URI = 'ui://ludify/deck-player-v3.html';
+export const PLAYER_URI = 'ui://ludify/deck-player-v5.html';
 export const FORM_URI = 'ui://ludify/plan-form-v2.html';
 
 // The engine's stylesheet loads its fonts from Google Fonts; the host's sandbox allows only these.
@@ -122,7 +122,7 @@ export function createServer(): McpServer {
     title: 'How to write a Ludify deck',
     description: 'Returns the manual for writing a Ludify deck: the card types, the writing and source rules, depth and structure, '
       + 'and the deck JSON Schema. Call it right before you write a deck, also when the research is already in the chat, '
-      + 'in an attached file or pasted in (then skip ludify_plan). It also says how to answer a "My Ludify picks" message.',
+      + 'in an attached file or pasted in (then skip ludify_plan). It also says how to answer a "My Ludify picks" or "My Ludify threads" message.',
     annotations: { title: 'How to write a Ludify deck', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async () => ({ content: [{ type: 'text', text: GUIDE }] }));
 

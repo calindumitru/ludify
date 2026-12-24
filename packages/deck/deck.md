@@ -19,7 +19,7 @@ Each of these maps to a row of `evidence.md`; keep them on.
   On phones it replaces the progress bar.
 - Progress saves to `localStorage` under `ui.key`, and the home screen offers "pick up where you
   stopped". Give each brief its own key.
-- Calm mode hides XP and its toasts. Each card has read-aloud. ← → and 1–4 work on the
+- Calm mode hides XP and its toasts. Each card has read-aloud. ← → and 1–6 work on the
   keyboard, and the reader can swipe on touch. Reduced motion turns off all animation.
 - A play must be answered before Next unlocks. Reading cards never block.
 - The page takes the deck's `lang`, and every string the engine shows comes from `ui` (the deck's,
@@ -33,7 +33,8 @@ Each of these maps to a row of `evidence.md`; keep them on.
   `reward()` in [src/xp.ts](src/xp.ts).
 - A world ends on its recap: its key points in three lines or fewer, then on to the next world.
   The map shows a plain ✓ on each finished world. The deck ends on the `summary` card, whose
-  Send to chat button posts the picks as the user's message (inside a host only); there are
+  Send to chat button posts the picks, or the threads the reader ticked, as the user's message (inside
+  a host only; it stays off until a thread is ticked). Recall answers are never totalled; there are
   no collectibles, no end-of-deck reward screen and no celebration effects (`evidence.md` rows 13,
   15 and 19).
 
@@ -67,7 +68,7 @@ show as the text they are.
 | `order` | `items` (in the right order), `shown` (the display order, as indices), `why` | Ranking a priority order or a sequence. |
 | `multi` | `opts`, `right` (an array of indices), `why` | "Which of these…": status checks and myth sorting. |
 | `decide` | `opts`, `lean` (index of the recommendation), `after` (one line per option), `short` | Decisions that belong to the reader. There's no right answer, and the pick is recorded. |
-| `summary` | `from: [[worldId, cardIndex], …]` | Collecting the `decide` picks into text, one line per decision. |
+| `summary` | `from: [[worldId, cardIndex], …]`, or `threads` (3–6 plain texts) | `from` collects the `decide` picks into text, one line per decision. `threads`, after a Check-yourself world, lists what to dig into; the reader ticks the ones to send. |
 
 `why` always explains: it names the number, the reason or the source. It never just says "correct".
 
@@ -107,7 +108,8 @@ What the schema adds to the tables above:
   remove it."
 
 Rules checked in code: 2 or 4 worlds; the last world is the decision world (`decide` cards, then one
-`summary`); exactly one limits card, the last card of the world before it; `summary.from` points at
+`summary` with `from`) or, for a reader who is only learning, the Check-yourself world (`quiz`,
+`order` and `guess` cards, then one `summary` with `threads`), never a mix; exactly one limits card, the last card of the world before it; `summary.from` points at
 `decide` cards; indexes inside a card exist (`right`, `lean`, `shown`) and a guess's `start` and
 `answer` sit between `min` and `max`; 64 KB at most.
 
@@ -115,7 +117,8 @@ The result is `{ ok, errors, deck, skipped }`. Each error is one sentence naming
 (`world 2, card 3`), the field and the fix. A broken card is left out of `deck` and listed in
 `skipped`; a broken `ui` string is left out and the engine's English fills in. `deck` is `null`
 when the deck can't be played: a deck-level error, a broken limits card or summary, no valid
-`decide` card left in the decision world (or none left that the summary collects), or a world with
+`decide` card left in the decision world (or none left that the summary collects), no valid recall
+card left in the Check-yourself world, or a world with
 no valid card left. When a `decide` card is dropped, `summary.from` is re-pointed at the cards that
 remain.
 

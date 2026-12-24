@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import schema from '../deck.schema.json' with { type: 'json' };
 import quick from '../fixtures/quick-deck.json' with { type: 'json' };
+import learn from '../fixtures/learn-deck.json' with { type: 'json' };
 import thorough from '../fixtures/thorough-deck.json' with { type: 'json' };
 import { MAX_DECK_BYTES, partialDeck, validateDeck } from './validate.ts';
 
@@ -36,6 +37,7 @@ describe('valid decks', () => {
     const check = ajv.compile(schema);
     expect(check(quick)).toBe(true);
     expect(check(thorough)).toBe(true);
+    expect(check(learn)).toBe(true);
     expect(check(broken(quick, d => { d.worlds[0].cards[1].right = 'one'; }))).toBe(false);
   });
 });
@@ -322,6 +324,86 @@ describe('card errors drop only that card', () => {
 
   it('names a card that is not an object', () => {
     expect(one(d => { d.worlds[0].cards[1] = 'quiz'; }).errors).toEqual(['world 1, card 2: the card must be an object with `type` and `h`.']);
+  });
+});
+
+describe('a deck that ends on a Check-yourself world', () => {
+  const THREADS = 'the threads the user can ask to go deeper on, in a Check-yourself world only: a list of 3 to 6 plain texts without HTML tags';
+  const one = (edit: (d: Json) => void) => validateDeck(broken(learn, edit));
+  const thread = 'Un subiect';
+
+  it('is accepted as it is, with 3 to 6 threads', () => {
+    expect(validateDeck(learn)).toEqual({ ok: true, errors: [], deck: learn, skipped: [] });
+    for (const n of [3, 6]) expect(one(d => { d.worlds[1].cards[3].threads = Array(n).fill(thread); }).ok, `${n} threads`).toBe(true);
+  });
+
+  it('is accepted on thorough depth too', () => {
+    expect(validateDeck(broken(thorough, d => { d.worlds[3].cards = structuredClone(learn.worlds[1].cards); })).errors).toEqual([]);
+  });
+
+  it('needs 3 to 6 threads, each plain text', () => {
+    for (const threads of [Array(2).fill(thread), Array(7).fill(thread), [thread, thread, '<b>x</b>'], [thread, thread, ''], [thread, thread, ' \n'], 'x']) {
+      const result = one(d => { d.worlds[1].cards[3].threads = threads; });
+      expect(result.deck).toBeNull();
+      expect(result.errors).toEqual([`world 2, card 4: \`threads\` must be ${THREADS}.`]);
+    }
+  });
+
+  it('is never mixed with the decision world', () => {
+    const decide = structuredClone(quick.worlds[1].cards[0]);
+    const mixed = one(d => { d.worlds[1].cards.unshift(decide); });
+    expect(mixed.deck).toBeNull();
+    expect(mixed.errors).toEqual([
+      'world 2, card 1: the Check-yourself world holds only `quiz`, `order` and `guess` cards and one `summary`; remove this `decide` card, or, if the user is deciding something, end on `decide` cards and a `summary` with `from` instead.',
+    ]);
+    expect(one(d => { d.worlds[1].cards[3].from = [['verifica', 0]]; }).errors).toEqual([
+      'world 2, card 4: the `summary` has both `from` and `threads`; keep only `from` after `decide` cards, or only `threads` after recall cards.',
+    ]);
+    expect(errorsOf(broken(quick, d => { d.worlds[1].cards.splice(1, 0, structuredClone(d.worlds[0].cards[1])); d.worlds[1].cards[3].from = [['decide', 0], ['decide', 2]]; }))).toEqual([
+      'world 2, card 2: the decision world holds only `decide` cards and one `summary`; move this `quiz` card to an earlier world.',
+    ]);
+  });
+
+  it('turns away other cards, and needs a recall card', () => {
+    expect(one(d => { d.worlds[1].cards.unshift(structuredClone(d.worlds[0].cards[0])); }).errors).toEqual([
+      'world 2, card 1: the Check-yourself world holds only `quiz`, `order` and `guess` cards and one `summary`; move this `info` card to an earlier world.',
+    ]);
+    expect(one(d => { d.worlds[1].cards.splice(0, 3); }).errors).toEqual([
+      'world 2: the Check-yourself world needs at least one recall card (`quiz`, `order` or `guess`) before its `summary`.',
+    ]);
+  });
+
+  it('needs the limits card right before it', () => {
+    expect(one(d => { d.worlds[0].cards.pop(); }).errors).toEqual([
+      'The deck has no limits card; add an `info` card with `kind: "limits"` as the last card of world 1, right before the Check-yourself world.',
+    ]);
+  });
+
+  it('needs a summary with threads at the end', () => {
+    expect(one(d => { d.worlds[1].cards.pop(); }).errors).toEqual([
+      'world 2: the Check-yourself world must end with one `summary` card; add it after the recall cards.',
+    ]);
+    expect(one(d => { delete d.worlds[1].cards[3].threads; }).errors).toEqual([
+      `world 2, card 4: \`threads\` is missing; add ${THREADS}.`,
+    ]);
+    expect(errorsOf(broken(quick, d => { delete d.worlds[1].cards[2].from; }))).toEqual([
+      'world 2, card 3: `from` is missing; add the decide cards to collect, as [world id, card index counting from 0] pairs.',
+    ]);
+  });
+
+  it('leaves a broken recall card out and keeps the rest', () => {
+    const result = one(d => { d.worlds[1].cards[0].right = 9; });
+    expect(result.errors).toEqual(['world 2, card 1: `right` is 9, but the card has 2 options; use an index from 0 to 1.']);
+    expect(partialDeck(result)).toEqual({
+      ...broken(learn, d => { d.worlds[1].cards.splice(0, 1); }),
+      skipped: [{ world: 2, card: 1, type: 'quiz', h: learn.worlds[1].cards[0].h }],
+    });
+  });
+
+  it('leaves no deck when every recall card is broken', () => {
+    const result = one(d => { for (const c of d.worlds[1].cards.slice(0, 3)) delete c.why; });
+    expect(result.deck).toBeNull();
+    expect(result.errors.at(-1)).toBe('world 2 has no valid recall card (`quiz`, `order` or `guess`) left; fix its recall cards.');
   });
 });
 

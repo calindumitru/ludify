@@ -1,7 +1,8 @@
 // Plays ludify_render's result in the deck player inside a stand-in host (scripts/fake-host.ts),
 // in headless Chromium at phone width: the deck shows, a link goes through the host, Send to chat
 // on the summary card posts the picks to the host as the user's message, a broken deck
-// shows a short note, a partial deck (attempt 2) names its cards left out at the top, and nothing
+// shows a short note, a partial deck (attempt 2) names its cards left out at the top, a deck that ends
+// on a Check-yourself world posts the ticked threads, and nothing
 // errors or scrolls sideways. Screenshots: dist/shots/player/.
 // Usage: node scripts/player-check.ts   (run `npm run build` first)
 import { mkdir } from 'node:fs/promises';
@@ -133,6 +134,38 @@ const ok = await render(deck);
   const width = await sideways(frame, 'partial home');
   await page.screenshot({ path: `${shots}/partial.png` });
   console.log(`partial: note at the top names ${noted} cards left out, in the deck's language ("${lead}" / ${items.map(t => `"${t}"`).join(' / ')}); width ${width}`);
+  await page.close();
+}
+
+// A deck that ends on a Check-yourself world, one recall card broken on attempt 2: the rest plays,
+// and Send to chat posts only the ticked threads.
+{
+  const input = await loadDeck('learn-deck.json');
+  input.worlds[1].cards[0].right = 9;
+  const { page, frame } = await open(await render(input, 2), 'learn');
+  await frame.waitForSelector('.world', { timeout: 10_000 });
+  const noted = await frame.locator('main .left-out li').count();
+  if (noted !== 1) errs.push(`learn: the note names ${noted} cards, 1 was left out`);
+  await frame.locator('.world[data-world="1"]').click();
+  for (let i = 0; i < 3; i++) await frame.locator(`[data-order="${i}"]`).click();
+  await frame.locator('#next').click();
+  await frame.locator('[data-act="lock"]').click();
+  await frame.locator('#next').click();
+  const send = frame.locator('[data-act="send"]');
+  if (!(await send.isDisabled())) errs.push('learn: Send to chat is on with no thread ticked');
+  const { threads } = input.worlds[1].cards[3];
+  // By keyboard: a ticked thread keeps the focus, so Tab goes on to the next one.
+  await frame.locator('[data-thread="0"]').focus();
+  for (const key of ['Space', 'Tab', 'Tab', 'Space']) await page.keyboard.press(key);
+  await send.click();
+  await page.waitForFunction(() => window.messages.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const messages = await page.evaluate(() => window.messages);
+  const text = [input.ui.threadsIntro, `- ${threads[0]}`, `- ${threads[2]}`].join('\n');
+  const expected = [{ role: 'user', content: [{ type: 'text', text }] }];
+  if (JSON.stringify(messages) !== JSON.stringify(expected)) errs.push(`learn: Send to chat gave the host ${JSON.stringify(messages)}, expected ${JSON.stringify(expected)}`);
+  const width = await sideways(frame, 'learn summary');
+  await page.screenshot({ path: `${shots}/threads.png` });
+  console.log(`learn: ${noted} broken recall card left out, the rest plays; Send to chat gave the host ${JSON.stringify(messages[0])}; width ${width}`);
   await page.close();
 }
 

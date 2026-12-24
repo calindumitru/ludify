@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/calindumitru/ludify/main/packages/deck/deck.schema.json",
   "title": "Ludify deck",
-  "description": "A deck is data, never code. Rules this schema can't express (2 or 4 worlds, the decision world, the limits card, where summary.from points, indexes inside a card, 64 KB at most) are checked by validateDeck in src/validate.ts.",
+  "description": "A deck is data, never code. Rules this schema can't express (2 or 4 worlds, the last world and its summary, the limits card, where summary.from points, indexes inside a card, 64 KB at most) are checked by validateDeck in src/validate.ts.",
   "type": "object",
   "required": ["lang", "worlds"],
   "properties": {
@@ -181,6 +181,9 @@
         "sendEnter": { "$ref": "#/$defs/plain" },
         "sendFailed": { "$ref": "#/$defs/plain" },
         "picksIntro": { "$ref": "#/$defs/plain" },
+        "threadsTag": { "$ref": "#/$defs/plain" },
+        "threadsHint": { "$ref": "#/$defs/plain" },
+        "threadsIntro": { "$ref": "#/$defs/plain" },
         "whyRight": { "$ref": "#/$defs/plain" },
         "whyTried": { "$ref": "#/$defs/plain" },
         "whyClose": { "$ref": "#/$defs/plain" },
@@ -404,7 +407,7 @@
       "unevaluatedProperties": false
     },
     "summary": {
-      "description": "Collects the decide picks; the last card of the decision world.",
+      "description": "The last card of the deck: `from` collects the decide picks of a decision world, `threads` lists what to dig into after a Check-yourself world. Exactly one of the two.",
       "$ref": "#/$defs/cardBase",
       "properties": {
         "type": { "const": "summary" },
@@ -419,9 +422,16 @@
             "minItems": 2,
             "maxItems": 2
           }
+        },
+        "threads": {
+          "description": "the threads the user can ask to go deeper on, in a Check-yourself world only: a list of 3 to 6 plain texts without HTML tags",
+          "$comment": "One line each: a thread becomes a line of the message Send to chat posts.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 6,
+          "items": { "type": "string", "pattern": "^(?!.*<[A-Za-z/!?])[^\\n\\r]*[^\\s][^\\n\\r]*$" }
         }
       },
-      "required": ["from"],
       "unevaluatedProperties": false
     }
   }

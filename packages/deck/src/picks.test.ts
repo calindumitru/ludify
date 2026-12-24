@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { picksLines, picksMessage } from './picks.ts';
+import { picksLines, picksMessage, threadsMessage } from './picks.ts';
 
 const worlds = [
   { id: 'facts', cards: [{ type: 'info', h: 'A fact' }] },
@@ -39,5 +39,21 @@ describe('picksMessage', () => {
 describe('picksLines', () => {
   it('gives the same lines without the intro, for the summary card', () => {
     expect(picksLines(worlds, from, { 'decide:0': 0 }, words)).toEqual(['Quotes: This month', 'Which type?: (skipped)']);
+  });
+});
+
+describe('threadsMessage', () => {
+  const threads = ['Why **sleep** helps', 'Naps', 'Learning while asleep'];
+
+  it("lists only the ticked threads, in the card's order, under the intro line", () => {
+    expect(threadsMessage(threads, [2, 0], 'My Ludify threads to dig into:'))
+      .toBe('My Ludify threads to dig into:\n- Why sleep helps\n- Learning while asleep');
+  });
+
+  it('is nothing when no thread is ticked', () => {
+    expect(threadsMessage(threads, [], 'Intro')).toBeNull();
+    expect(threadsMessage(threads, undefined, 'Intro')).toBeNull();
+    expect(threadsMessage(threads, [9, -1, '0'], 'Intro')).toBeNull();
+    expect(threadsMessage('x', [0], 'Intro')).toBeNull();
   });
 });

@@ -5,7 +5,7 @@
 // numbers checked with num() before they go into markup or attributes.
 import { formatValue } from './format.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown as md } from './markdown.ts';
-import { picksLines, picksMessage } from './picks.ts';
+import { picksLines, picksMessage, plain, threadsMessage } from './picks.ts';
 import { deckLang, fill, mergeUi } from './ui.ts';
 import { pickVoice } from './voice.ts';
 import { reward } from './xp.ts';
@@ -145,7 +145,7 @@ import { reward } from './xp.ts';
       const text = [from, t.grade == null ? '' : label(U.grades, t.grade)].filter(Boolean).join(' · ');
       if (text) return text;
     }
-    return typeof c.tag === 'string' && c.tag ? c.tag : label(U.tags, c.type);
+    return typeof c.tag === 'string' && c.tag ? c.tag : hasThreads(c) ? U.threadsTag : label(U.tags, c.type);
   }
   // The source line under a card: a bare https URL shows as a link named by its site; a notes
   // source says it is unverified (on info cards the tag already does); older decks' Markdown renders.
@@ -216,18 +216,28 @@ import { reward } from './xp.ts';
   // messages, one button sends them to the chat; outside one (the built file) the text is all.
   const picksWords = () => ({ intro: U.picksIntro, skipped: U.skipped });
   const canSend = () => typeof window.ludifyHost?.sendMessage === 'function';
-  P.summary = c => {
-    const lines = picksLines(W, c.from, S.ans, picksWords()).join('\n');
-    const send = canSend() ? `<button class="go" data-act="send">${T('send')}</button><p class="sent" id="sent" aria-live="polite"></p>` : '';
-    return head(c) + body(c) + `<div class="picks" id="picks">${esc(lines)}</div>` + send + more(c);
+  // After a Check-yourself world it lists threads instead: the user ticks the ones to go deeper on,
+  // and the button sends those, so it waits for the first tick. Recall answers never show here.
+  const hasThreads = c => c.type === 'summary' && Array.isArray(c.threads);
+  const summaryMessage = (c, k) => (hasThreads(c) ? threadsMessage(c.threads, S.ans[k], U.threadsIntro) : picksMessage(W, c.from, S.ans, picksWords()));
+  const threadList = (c, k) => {
+    if (!canSend()) return `<ul class="threads">${c.threads.map(t => `<li>${esc(plain(t))}</li>`).join('')}</ul>`;
+    const on = list(S.ans[k]);
+    return `<p>${T('threadsHint')}</p><div class="opts threads">${c.threads.map((t, i) =>
+      `<button class="opt" data-thread="${i}" aria-pressed="${on.includes(i)}"><span class="k">${on.includes(i) ? '✓' : ''}</span><span>${esc(plain(t))}</span></button>`).join('')}</div>`;
   };
-  // Posts the picks as a user message through the host. Claude puts it in the message box rather
+  P.summary = (c, k) => {
+    const what = hasThreads(c) ? threadList(c, k) : `<div class="picks" id="picks">${esc(picksLines(W, c.from, S.ans, picksWords()).join('\n'))}</div>`;
+    const send = canSend() ? `<button class="go" data-act="send" ${summaryMessage(c, k) == null ? 'disabled' : ''}>${T('send')}</button><p class="sent" id="sent" aria-live="polite"></p>` : '';
+    return head(c) + body(c) + what + send + more(c);
+  };
+  // Posts the picks, or the ticked threads, as a user message through the host. Claude puts it in the message box rather
   // than sending it (ludifyHost.composer), so the note under the button says to press Enter there.
-  function sendPicks(el, c) {
+  function sendSummary(el, message) {
     const host = window.ludifyHost, say = t => { const s = document.getElementById('sent'); if (s) s.textContent = t; };
     el.disabled = true; say('');
     Promise.resolve()
-      .then(() => host.sendMessage(picksMessage(W, c.from, S.ans, picksWords())))
+      .then(() => host.sendMessage(message))
       .then(r => say(isMap(r) && r.isError ? U.sendFailed : host.composer ? U.sendEnter : U.sent), () => say(U.sendFailed))
       .finally(() => { el.disabled = false; });
   }
@@ -326,7 +336,13 @@ import { reward } from './xp.ts';
     if (d.multi != null && !S.ans[k]) { const sel = S.tmp.sel || (S.tmp.sel = []); const i = +d.multi; sel.includes(i) ? sel.splice(sel.indexOf(i), 1) : sel.push(i); return redraw(); }
     if (d.act === 'lock-multi') { S.ans[k] = S.tmp.sel.slice(); complete(S.w, S.c, reward(c, S.ans[k])); return redraw(); }
     if (d.decide != null) { const first = S.ans[k] == null; S.ans[k] = +d.decide; if (first) complete(S.w, S.c, reward(c, S.ans[k])); else save(); return redraw(); }
-    if (d.act === 'send' && c && canSend()) return sendPicks(el, c);
+    if (d.act === 'send' && c && canSend()) return sendSummary(el, summaryMessage(c, k));
+    if (d.thread != null) {
+      const on = list(S.ans[k]), i = +d.thread;
+      S.ans[k] = on.includes(i) ? on.filter(x => x !== i) : [...on, i];
+      redraw();
+      return document.querySelector(`[data-thread="${i}"]`).focus();
+    }
   });
   function redraw() {
     const c = W[S.w].cards[S.c], k = id(S.w, S.c);
@@ -341,7 +357,7 @@ import { reward } from './xp.ts';
     if (S.view !== 'card' || e.target.tagName === 'INPUT') return;
     if (e.key === 'ArrowRight') go(1);
     if (e.key === 'ArrowLeft') go(-1);
-    const n = '1234'.indexOf(e.key);
+    const n = '123456'.indexOf(e.key);
     if (n >= 0) document.querySelectorAll('#card .opt')[n]?.click();
   });
   // swipe between cards
