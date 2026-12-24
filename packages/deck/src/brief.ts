@@ -66,7 +66,8 @@ const sectionHtml = (s: Section, draw: Draw) => `<article class="b-sec" id="sec-
   + `${sourcesHtml(list(s.src), draw.ui)}</article>`;
 
 // A part's colour is its place in the brief: the deck's four world colours in order, then again.
-const partHtml = (p: Part, i: number, draw: Draw) => `<section class="b-part" style="--wc:var(--w${i % 4 + 1})"><h2>${draw.md(p.title)}</h2>`
+const partColour = (i: number) => `--wc:var(--w${i % 4 + 1})`;
+const partHtml = (p: Part, i: number, draw: Draw) => `<section class="b-part" style="${partColour(i)}"><h2>${draw.md(p.title)}</h2>`
   + (p.intro ? `<p class="b-intro">${draw.md(p.intro)}</p>` : '')
   + `${list<Section>(p.sections).map(s => sectionHtml(s, draw)).join('')}</section>`;
 
@@ -77,14 +78,27 @@ function heroHtml({ hero: h }: Brief, { md }: Draw): string {
     + `<p class="b-disc">${md(h.disclaimer)}</p></header>`;
 }
 
-/** The whole brief as HTML for the page's main element. */
-export function briefHtml(brief: Brief): string {
+function drawing(brief: Brief): Draw {
   const ui = mergeBriefUi(brief.ui);
   const marks: Marks = id => {
     if (id === 'judgment' || id === 'scenario') return `<span class="mark">${esc(ui[id])}</span>`;
     const pill = own(brief.pills, id);
     return pill ? `<span class="pill${TONES.has(pill.tone) ? ` t-${pill.tone}` : ''}">${esc(pill.label)}</span>` : null;
   };
-  const draw: Draw = { ui, md: s => renderMarkdown(s, marks) };
+  return { ui, md: s => renderMarkdown(s, marks) };
+}
+
+/** The side contents: the slim bar's button (phone), then every section's short name under its part. */
+export function contentsHtml(brief: Brief): string {
+  const { ui, md } = drawing(brief);
+  const part = (p: Part, i: number) => `<li style="${partColour(i)}"><span>${md(p.title)}</span><ul>`
+    + `${list<Section>(p.sections).map(s => `<li><button type="button" data-sec="sec-${esc(s.id)}">${esc(s.short)}</button></li>`).join('')}</ul></li>`;
+  return `<button type="button" class="b-open" aria-expanded="false" aria-controls="b-list"><span>${esc(ui.contents)}</span> <b></b></button>`
+    + `<ul class="b-toc" id="b-list">${list<Part>(brief.parts).map(part).join('')}</ul>`;
+}
+
+/** The whole brief as HTML for the page's main element. */
+export function briefHtml(brief: Brief): string {
+  const draw = drawing(brief);
   return heroHtml(brief, draw) + list<Part>(brief.parts).map((p, i) => partHtml(p, i, draw)).join('');
 }

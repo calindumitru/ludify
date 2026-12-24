@@ -51,6 +51,7 @@
       "description": "the brief's own strings in its language; every key is optional and English fills the rest",
       "type": "object",
       "properties": {
+        "contents": { "$ref": "#/$defs/plain" },
         "sourcesTitle": { "$ref": "#/$defs/plain" },
         "sources": {
           "description": "the label for each source type, as plain text without HTML tags",

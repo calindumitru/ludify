@@ -45,6 +45,10 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
   names the place ("part 2, section 1, block 3") and the fix.
 - `src/brief.ts` draws it, `src/brief.css` styles it, and its English strings are
   `DEFAULT_BRIEF_UI` in `src/ui.ts`.
+- `src/brief-page.ts` puts the side contents beside it. The brief scrolls inside a fixed height
+  (600 px, or 520 px under 640 px wide), because a chat grows a message to fit and nothing would stay
+  in view. `src/contents.ts` decides which entry is marked and keeps the reader's place in
+  `localStorage`, as an object under `ludify:brief:<hash of the parts>`.
 
 A new block type is one entry in the schema's `block`, one renderer in `BLOCKS` (`src/brief.ts`) and,
 when its schema entry can't say everything, one check in `BLOCK_RULES` (`src/validate-brief.ts`).

@@ -5,7 +5,7 @@ import hostile from '../fixtures/hostile-brief.json' with { type: 'json' };
 import quick from '../fixtures/quick-brief.json' with { type: 'json' };
 import ro from '../fixtures/ro-brief.json' with { type: 'json' };
 import thorough from '../fixtures/thorough-brief.json' with { type: 'json' };
-import { briefHtml } from './brief.ts';
+import { briefHtml, contentsHtml } from './brief.ts';
 import { DEFAULT_BRIEF_UI } from './ui.ts';
 import { BLOCK_TYPES } from './validate-brief.ts';
 
@@ -49,6 +49,27 @@ describe('the page', () => {
     expect(texts(src, 'li')).toEqual(['National installer survey 2026 · Official source', 'Your quote from March · From your notes · unverified']);
     expect(src.querySelector('a')!.href).toBe('https://example.org/installer-survey-2026');
     expect(decisions.querySelector('details')).toBeNull();
+  });
+});
+
+describe('the contents', () => {
+  const contents = (brief: Json) => new JSDOM(`<nav>${contentsHtml(brief)}</nav>`).window.document.querySelector('nav')!;
+
+  it("lists every section's short name under its part, in the part's colour", () => {
+    const parts = [...contents(thorough).querySelectorAll('.b-toc > li')];
+    expect(parts.map(p => [p.querySelector('span')!.textContent, texts(p, 'button')])).toEqual(thorough.parts.map(p => [p.title, p.sections.map(s => s.short)]));
+    expect(parts.map(p => p.getAttribute('style'))).toEqual([...page(thorough).querySelectorAll('.b-part')].map(p => p.getAttribute('style')));
+  });
+
+  it('points each entry at its section', () => {
+    const ids = [...contents(quick).querySelectorAll<HTMLElement>('[data-sec]')].map(b => b.dataset.sec);
+    expect(ids).toEqual([...page(quick).querySelectorAll('.b-sec')].map(s => s.id));
+  });
+
+  it('shows hostile text as text', () => {
+    const nav = contents(hostile);
+    expect(new Set([...nav.querySelectorAll('*')].map(e => e.tagName))).toEqual(new Set(['BUTTON', 'SPAN', 'B', 'UL', 'LI']));
+    expect(nav.querySelector('.b-open')!.textContent).toContain('<img src=x onerror=window.pwned=1>');
   });
 });
 
@@ -143,7 +164,7 @@ describe('the strings', () => {
 
   it('are all translated in the Romanian fixture, which shows every one that can show', () => {
     expect(keys(ro.ui).sort()).toEqual(keys(DEFAULT_BRIEF_UI).sort());
-    const text = page(ro).textContent!;
-    for (const s of ['Surse (1)', ...Object.values(ro.ui.sources), 'De reținut.', 'Oprește-te.', 'apreciere', 'ipoteză']) expect(text).toContain(s);
+    const text = page(ro).textContent! + contentsHtml(ro as Json);
+    for (const s of ['Cuprins', 'Surse (1)', ...Object.values(ro.ui.sources), 'De reținut.', 'Oprește-te.', 'apreciere', 'ipoteză']) expect(text).toContain(s);
   });
 });

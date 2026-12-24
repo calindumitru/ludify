@@ -82,6 +82,7 @@ export type Ui = typeof DEFAULT_UI & Record<string, unknown>;
 
 // A brief's own words, in English; its `ui` block overrides them the same way.
 export const DEFAULT_BRIEF_UI = {
+  contents: 'Contents',
   sourcesTitle: 'Sources ({n})',
   sources: DEFAULT_UI.sources,
   callouts: { tip: 'Tip', warn: 'Watch out', key: 'Key point', stop: 'Stop' },
