@@ -7,44 +7,22 @@
 // Usage: node scripts/player-check.ts   (run `npm run build` first)
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 import { chromium, type Frame } from 'playwright';
 import { brokenDeck, loadDeck } from './render-checks.ts';
+import { openInHost, sideways as measured } from './stand-in.ts';
 import { render } from '../src/server.ts';
 import { PLAYER_HTML } from '../src/player.gen.ts';
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const shots = here('../dist/shots/player');
 await mkdir(shots, { recursive: true });
-const harness = (await build({ entryPoints: [here('fake-host.ts')], bundle: true, format: 'iife', write: false, target: 'es2022' })).outputFiles[0].text;
 
 const WIDTH = 375;
 const errs: string[] = [];
 const browser = await chromium.launch();
 
-async function open(result: unknown, name: string) {
-  const page = await browser.newPage({ viewport: { width: WIDTH, height: 780 } });
-  page.on('pageerror', e => errs.push(`${name}: ${e.message}`));
-  page.on('console', m => { if (m.type() === 'error' && !/ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION)/.test(m.text())) errs.push(`${name}: ${m.text()}`); });
-  await page.setContent('<!doctype html><body style="margin:0"></body>');
-  await page.addScriptTag({ content: harness });
-  const t0 = Date.now();
-  await page.evaluate(([html, r, w]) => window.startHost(html as string, r as Record<string, unknown>, w as number), [PLAYER_HTML, result, WIDTH] as const);
-  await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
-  const frame = page.frames()[1];
-  return { page, frame, t0 };
-}
-
-const sideways = async (frame: Frame, where: string) => {
-  // Measured once main's slide-in animations end (a card enters from 18 px to the right), as autoplay does.
-  const [sw, vw] = await frame.evaluate(async () => {
-    const moving = document.getAnimations().filter(a => (a.effect as KeyframeEffect | null)?.target?.closest('main'));
-    await Promise.race([Promise.all(moving.map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, 1000))]);
-    return [document.documentElement.scrollWidth, innerWidth];
-  });
-  if (sw > vw) errs.push(`${where}: scrolls sideways (${sw}px in ${vw}px)`);
-  return `${sw}/${vw}px`;
-};
+const open = (result: unknown, name: string) => openInHost(browser, PLAYER_HTML, result, name, errs, { width: WIDTH });
+const sideways = (frame: Frame, where: string) => measured(frame, where, errs);
 
 // A valid deck plays.
 const deck = await loadDeck('quick-deck.json');

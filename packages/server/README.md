@@ -26,7 +26,7 @@ as is.
   a Check-yourself world, and the deck JSON Schema. The model calls it right before writing a deck. `scripts/build-guide.ts`
   writes it into `src/guide.gen.ts` (not committed), and `src/guide.test.ts` fails when the schema,
   the English strings or the example deck in it drift from `@ludify/deck`.
-- `ludify_render(deck, attempt?)`: checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
+- `ludify_render({deck?, brief?, attempt?})`: with a `deck`, checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
   comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v5.html`),
   which plays it inline. On attempt 1 (the default), an invalid deck comes back as a tool error listing
   every problem, one per line, pointing to `ludify_guide` and asking for `attempt: 2`. The server
@@ -37,6 +37,10 @@ as is.
   the model. A deck-level problem still comes back as a tool error, asking for the next attempt. A deck
   without `ui.key` gets one made from its content, so two decks on one host origin don't share
   saved progress.
+  With a `brief` alone, checks it with `validateBrief` and shows it in the same player
+  (`_meta.brief`); a broken brief is a tool error listing every problem, on any attempt. Neither is
+  a tool error. With both, only the deck plays, and the text tells the model so. The tool's
+  descriptions don't mention briefs yet, because `ludify_guide` can't teach the format yet.
 
 ## The narrowing form
 
@@ -50,8 +54,8 @@ Bump the version in `FORM_URI` when a change can't work with an old page.
 
 `scripts/build-player.ts` takes the page `buildDeck` writes, leaves its deck block empty, adds the
 host bridge (`src/player/bridge.ts`) before the engine and wraps the engine in `window.ludifyBoot`.
-The bridge connects to the host, waits for `ludify_render`'s result, writes the deck into the JSON
-block, routes links through the host's `openLink`, and starts the engine. The page goes into
+The bridge connects to the host, waits for `ludify_render`'s result, writes the deck or the brief
+into its JSON block, routes links through the host's `openLink`, and starts the engine. The page goes into
 `src/player.gen.ts` (not committed), because a Worker can't read files or run esbuild. Hosts cache
 the page by its URI: bump the `v1` in `PLAYER_URI` when a change can't work with an old page.
 
@@ -64,9 +68,14 @@ From the repo root:
 - `npm run smoke`: `scripts/smoke.ts` (the Worker in `wrangler dev`, called over MCP: `ludify_plan`
   with two extras, in Romanian, and with bad ones, `ludify_guide`,
   then `ludify_render` with `packages/deck/fixtures/quick-deck.json`, a broken copy on attempts 1 and 2, and
-  `partial-deck.json` on attempt 2) and `scripts/player-check.ts` (the
+  `partial-deck.json` on attempt 2, then briefs: the thorough fixture, one of 60 KB, a broken one,
+  and neither a deck nor a brief) and `scripts/player-check.ts` (the
   results, the partial deck too, played in a stand-in host at 375 px, with Send to chat posting
-  the picks to the host, and `learn-deck.json` with a broken recall card, posting the ticked threads; screenshots in `packages/server/dist/shots/player/`), then
+  the picks to the host, and `learn-deck.json` with a broken recall card, posting the ticked
+  threads; screenshots in `packages/server/dist/shots/player/`), then
+  `scripts/brief-check.ts` (the brief fixtures in the stand-in host at 375 and 1024 px, light and
+  dark: sideways scroll, contrast, sources and links by keyboard, no English in the Romanian one,
+  the hostile one as plain text; screenshots in `packages/server/dist/shots/brief/`), then
   `scripts/form-check.ts` (the narrowing form in the stand-in host, filled by keyboard alone at
   375 px, as Claude and as a host that sends at once, and at 1024 px dark with reduced motion, and in Romanian;
   screenshots in `packages/server/dist/shots/form/`).

@@ -33,9 +33,27 @@ Changed since, for model-written decks:
   `ludifyHost.sendMessage` instead of copying them (the clipboard is blocked in Claude); outside a
   host it shows them as text only. After a Check-yourself world it sends the threads the user ticked.
 
+## The brief
+
+The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the brief when the page's
+`<script type="application/json" id="brief">` block has one, and plays the deck otherwise.
+
+- `brief.schema.json` is the format, with one `oneOf` entry per block type (`p`, `h`, `list`,
+  `steps`, `table`, `callout`, `terms`).
+- `src/validate-brief.ts` checks a brief against it and against the rules a schema can't express
+  (parts, the closing part, ceilings for the depth, ids, sources, pills, 96 KB at most). Each error
+  names the place ("part 2, section 1, block 3") and the fix.
+- `src/brief.ts` draws it, `src/brief.css` styles it, and its English strings are
+  `DEFAULT_BRIEF_UI` in `src/ui.ts`.
+
+A new block type is one entry in the schema's `block`, one renderer in `BLOCKS` (`src/brief.ts`) and,
+when its schema entry can't say everything, one check in `BLOCK_RULES` (`src/validate-brief.ts`).
+`fixtures/` has a quick, a thorough, a Romanian and a hostile brief; `packages/server`'s
+`scripts/brief-check.ts` shows them in a browser.
+
 ## Inside a host
 
-Links open in a new tab. A page that embeds the deck in an MCP Apps host sets
+Links open in a new tab (`src/links.ts`). A page that embeds the deck or a brief in an MCP Apps host sets
 `window.ludifyHost = { openLink(url) }` before the engine runs, and the engine then sends every link
 click there instead (only `https:` links exist).
 

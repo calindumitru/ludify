@@ -1,0 +1,140 @@
+{
+  "lang": "en",
+  "depth": "quick",
+  "pills": {
+    "good": { "label": "holds up", "tone": "good" },
+    "depends": { "label": "depends", "tone": "caution" },
+    "you": { "label": "your call", "tone": "you" }
+  },
+  "hero": {
+    "kicker": "Heat pumps · an older house · 24 Dec 2026",
+    "title": "Is a heat pump worth it for your house?",
+    "lead": "What it costs, what it saves and what has to be true of the house first. Written for someone replacing a gas boiler in the next two years.",
+    "facts": [
+      { "v": "€12,000", "l": "is the median price of an air-source heat pump, installed" },
+      { "v": "3.2", "l": "units of heat come out for every unit of electricity over a year, in field trials" },
+      { "v": "Insulation first", "l": "changes the size you need, so it changes the price" }
+    ],
+    "disclaimer": "General information from public sources, not a survey of your house. An installer has to measure the heat loss before any of these numbers is yours."
+  },
+  "parts": [
+    {
+      "id": "costs",
+      "title": "What it costs",
+      "intro": "The price on the quote, and what moves it.",
+      "sections": [
+        {
+          "id": "install",
+          "title": "The price of the installation",
+          "short": "Install price",
+          "lede": "Quotes for the same house can differ by a factor of two.",
+          "blocks": [
+            { "type": "p", "text": "An air-source heat pump costs about **€12,000** installed. That's the median in the [installer survey](https://example.org/installer-survey-2026), and half of the quotes fall between €9,000 and €16,000. {{good}}" },
+            { "type": "table", "cols": ["", "Air-source", "Ground-source"], "num": [1, 2],
+              "rows": [["Heat pump", "€7,500", "€11,000"], ["Labour", "€3,000", "€4,500"], ["Drilling or trench", "none", "€9,000"], ["Radiators", "€1,500", "€1,500"]],
+              "total": ["Together", "€12,000", "€26,000"],
+              "note": "Median quotes for a house of 120 m². Subsidies are not taken off." },
+            { "type": "callout", "tone": "warn", "title": "Watch the radiators", "text": "Old radiators are the part most often left out of a first quote. Ask for them by name." }
+          ],
+          "src": [
+            { "label": "National installer survey 2026", "url": "https://example.org/installer-survey-2026", "type": "official" },
+            { "label": "Your quote from March", "type": "notes" }
+          ]
+        },
+        {
+          "id": "running",
+          "title": "What it costs to run",
+          "short": "Running cost",
+          "lede": "The electricity price decides most of it.",
+          "blocks": [
+            { "type": "p", "text": "At today's prices the yearly bill drops by about €300 for a house of 120 m². {{scenario}} If electricity rises and gas doesn't, that saving is gone. {{depends}}" },
+            { "type": "h", "text": "What moves the bill" },
+            { "type": "list", "items": ["The **electricity price** against the gas price.", "The water temperature: every 5 °C less saves about a tenth. {{judgment}}", "How well the house keeps its heat."] }
+          ],
+          "src": [{ "label": "Running costs compared", "url": "https://example.org/running-costs", "type": "study" }]
+        }
+      ]
+    },
+    {
+      "id": "house",
+      "title": "What the house needs",
+      "intro": "Three things to check before asking for a quote.",
+      "sections": [
+        {
+          "id": "insulation",
+          "title": "Insulation comes first",
+          "short": "Insulation",
+          "lede": "A smaller heat loss means a smaller, cheaper machine.",
+          "blocks": [
+            { "type": "steps", "items": [
+              { "t": "Get the heat loss measured", "d": "An energy adviser does it in about two hours." },
+              { "t": "Insulate the roof and the walls you can reach", "d": "It is the cheapest saving, whatever you heat with." },
+              { "t": "Size the heat pump after that", "d": "Sizing it before leaves you with a machine that is too big and switches on and off all day." }
+            ] },
+            { "type": "callout", "tone": "key", "text": "A house that holds at 50 °C water through a cold week is ready as it is." }
+          ],
+          "src": [{ "label": "Field trial of 300 homes", "url": "https://example.org/field-trial", "type": "test" }]
+        },
+        {
+          "id": "words",
+          "title": "The words on the quote",
+          "short": "Words",
+          "blocks": [
+            { "type": "terms", "items": [
+              { "t": "COP", "d": "Units of heat per unit of electricity at one outdoor temperature, measured in a lab." },
+              { "t": "SCOP", "d": "The same over a whole heating season. Compare this one." },
+              { "t": "Flow temperature", "d": "How hot the water to the radiators is. Lower is cheaper." }
+            ] }
+          ],
+          "src": [{ "label": "Glossary of heating terms", "url": "https://example.org/glossary", "type": "official" }]
+        }
+      ]
+    },
+    {
+      "id": "choices",
+      "title": "Which kind",
+      "sections": [
+        {
+          "id": "kinds",
+          "title": "Air-source or ground-source",
+          "short": "Air or ground",
+          "lede": "Ground-source is better on paper and needs land.",
+          "blocks": [
+            { "type": "p", "text": "Ground-source reaches a SCOP of about 4 against 3.2 for air-source. The extra €14,000 takes over 25 years to come back at today's prices. {{judgment}}" },
+            { "type": "list", "ordered": true, "items": ["Check whether a rig can reach the garden.", "Ask the town about a drilling permit.", "Only then ask for a ground-source quote."] }
+          ],
+          "src": [
+            { "label": "Field trial of 300 homes", "url": "https://example.org/field-trial", "type": "test" },
+            { "label": "A maker's own efficiency figures", "url": "https://example.org/maker", "type": "vendor" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "title": "Before you decide",
+      "sections": [
+        {
+          "id": "decisions",
+          "title": "Decisions for you",
+          "short": "Decisions",
+          "blocks": [
+            { "type": "table", "cols": ["Decision", "Your options", "What changes it"],
+              "rows": [
+                ["When to ask for quotes {{you}}", "This month, or after insulating", "How old the boiler is"],
+                ["Which kind {{you}}", "Air-source or ground-source", "Whether a rig can reach the garden"]
+              ] }
+          ]
+        },
+        {
+          "id": "limits",
+          "title": "What this can't tell you",
+          "short": "Limits",
+          "blocks": [
+            { "type": "list", "items": ["What installers in your street charge.", "Next year's electricity price.", "Whether your walls can take insulation: nobody has looked at them."] }
+          ]
+        }
+      ]
+    }
+  ]
+}

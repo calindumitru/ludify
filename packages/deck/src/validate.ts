@@ -1,8 +1,9 @@
 // validateDeck checks a model-written deck against deck.schema.json and the rules a schema can't
 // express, and says what's wrong in plain sentences the model can act on. It never runs deck text.
 // The schema validator interprets the schema (no generated code), so this also runs in a Worker.
-import { Validator, type OutputUnit } from '@cfworker/json-schema';
+import { Validator } from '@cfworker/json-schema';
 import schema from '../deck.schema.json' with { type: 'json' };
+import { bytes, describer, isHttpsUrl, isObject, langRepeats, pointer, sentences, type Node, type Place } from './schema-errors.ts';
 
 export const MAX_DECK_BYTES = 64 * 1024;
 
@@ -17,8 +18,8 @@ export type Deck = { lang: string; ui?: Record<string, unknown>; worlds: World[]
 // note: the note says only `ui.skippedWhy`, in the deck's language.
 export type LeftOut = { world: number; card: number; type?: string; h?: string };
 
-type Node = { description?: string; $ref?: string; properties?: Record<string, Node>; [k: string]: unknown };
 const defs = schema.$defs as unknown as Record<string, Node>;
+const describe = describer(defs);
 
 // The deck, world and ui shapes come from a copy of the schema whose cards are left open; each
 // card is then checked on its own, so a broken card is named and dropped instead of failing all.
@@ -28,17 +29,6 @@ outline.$defs.world.properties!.cards = { type: 'array', minItems: 1, items: {} 
 const deckValidator = new Validator(outline as never, '2020-12', false);
 const cardValidator = new Validator({ $ref: `${schema.$id}#/$defs/card` }, '2020-12', false);
 cardValidator.addSchema(schema as never);
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-const describe = (node: Node | undefined): string | undefined => {
-  if (!node) return undefined;
-  if (node.description) return node.description;
-  return node.$ref ? describe(defs[node.$ref.replace('#/$defs/', '')]) : undefined;
-};
-
-// Where a schema error points, in words: the place ("world 2, card 3"), the field, what it must be.
-type Place = { where: string; field: string; desc?: string; depth: number; unknown: string };
 
 function placeInDeck(path: string[]): Place | { world: number; rest: string[] } {
   const [head, key, sub] = path;
@@ -61,50 +51,7 @@ const placeInCard = (where: string, type: string, path: string[]): Place => {
   return { where, field, desc: describe(node), depth: 1, unknown: `isn't a field of a ${type} card` };
 };
 
-const pointer = (location: string) =>
-  location.replace(/^#\/?/, '').split('/').filter(Boolean).map(s => decodeURIComponent(s).replace(/~1/g, '/').replace(/~0/g, '~'));
-
-// Turns schema errors into one sentence per field. Errors that only say "a subschema failed"
-// are skipped; the leaf errors under them say which field and why.
-function sentences(errors: OutputUnit[], place: (path: string[]) => Place | null, whole: string): string[] {
-  const out = new Set<string>();
-  for (const e of errors) {
-    const path = pointer(e.instanceLocation);
-    if (e.keyword === 'required') {
-      const missing = /required property "(.+)"/.exec(e.error)?.[1];
-      const p = missing && place([...path, missing]);
-      if (p) out.add(`${p.where}: \`${p.field}\` is missing; add ${p.desc}.`);
-    } else if (e.keyword === 'false') {
-      const p = place(path);
-      if (!p) continue;
-      if (path.length > p.depth && p.desc) out.add(`${p.where}: \`${p.field}\` must be ${p.desc}.`);
-      else if (!p.desc) out.add(`${p.where}: \`${p.field}\` ${p.unknown}; remove it.`);
-    } else if (!['$ref', 'allOf', 'anyOf', 'if', 'then', 'else', 'properties', 'items', 'prefixItems', 'unevaluatedProperties', 'additionalProperties'].includes(e.keyword)) {
-      if (path.length === 0) { out.add(whole); continue; }
-      const p = place(path);
-      if (p) out.add(p.desc ? `${p.where}: \`${p.field}\` must be ${p.desc}.` : `${p.where}: \`${p.field}\` ${p.unknown}; remove it.`);
-    }
-  }
-  return [...out];
-}
-
 const list = (n: number) => (n === 1 ? '0' : `0 to ${n - 1}`);
-
-// The schema's pattern only shapes a URL; this parses it.
-const isHttpsUrl = (s: string) => {
-  try { const u = new URL(s); return u.protocol === 'https:' && u.hostname !== ''; } catch { return false; }
-};
-
-// What the lang pattern can't see: a variant or an extension singleton used twice (RFC 5646 §2.2.5).
-const langRepeats = (tag: string) => {
-  const parts = tag.toLowerCase().split('-');
-  const end = parts.indexOf('x');
-  const subtags = parts.slice(1, end < 0 ? undefined : end);
-  const firstSingleton = subtags.findIndex(p => p.length === 1);
-  const variants = (firstSingleton < 0 ? subtags : subtags.slice(0, firstSingleton)).filter(p => p.length >= 5 || /^\d.{3}$/.test(p));
-  const singletons = subtags.filter(p => p.length === 1);
-  return new Set(variants).size < variants.length || new Set(singletons).size < singletons.length;
-};
 
 // Rules inside one card that the schema can't express: indexes that must exist, ranges that
 // must hold. Only run on a card that already matches the schema.
@@ -223,8 +170,6 @@ function structureRules(worlds: { id?: unknown; cards: Record<string, unknown>[]
   }
   return errors;
 }
-
-const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 const fail = (error: string): DeckResult => ({ ok: false, errors: [error], deck: null, skipped: [] });
 

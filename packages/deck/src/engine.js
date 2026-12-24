@@ -5,12 +5,14 @@
 // numbers checked with num() before they go into markup or attributes.
 import { formatValue } from './format.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown as md } from './markdown.ts';
+import { openLink } from './links.ts';
 import { picksLines, picksMessage, plain, threadsMessage } from './picks.ts';
 import { deckLang, fill, mergeUi } from './ui.ts';
 import { pickVoice } from './voice.ts';
 import { reward } from './xp.ts';
 
-(() => {
+// Plays the deck in the page's JSON block.
+export function playDeck() {
   const Q = JSON.parse(document.getElementById('deck').textContent);
   const U = mergeUi(Q.ui), W = Q.worlds;
   const LANG = deckLang(Q.lang);
@@ -231,8 +233,9 @@ import { reward } from './xp.ts';
     const send = canSend() ? `<button class="go" data-act="send" ${summaryMessage(c, k) == null ? 'disabled' : ''}>${T('send')}</button><p class="sent" id="sent" aria-live="polite"></p>` : '';
     return head(c) + body(c) + what + send + more(c);
   };
-  // Posts the picks, or the ticked threads, as a user message through the host. Claude puts it in the message box rather
-  // than sending it (ludifyHost.composer), so the note under the button says to press Enter there.
+  // Posts the picks, or the ticked threads, as a user message through the host. Claude puts it in the
+  // message box rather than sending it (ludifyHost.composer), so the note under the button says to
+  // press Enter there.
   function sendSummary(el, message) {
     const host = window.ludifyHost, say = t => { const s = document.getElementById('sent'); if (s) s.textContent = t; };
     el.disabled = true; say('');
@@ -268,17 +271,6 @@ import { reward } from './xp.ts';
     try { localStorage.removeItem(KEY); } catch {}
     saved = {}; Object.assign(S, fresh({}));
     home();
-  }
-
-  // ---------- links ----------
-  // Inside an MCP Apps host the host opens links (the page that embeds the deck sets
-  // window.ludifyHost.openLink); in a plain browser they open in a new tab.
-  function openLink(e, a) {
-    const host = window.ludifyHost;
-    if (a.protocol !== 'https:') { e.preventDefault(); return; }
-    if (!host || typeof host.openLink !== 'function') return;
-    e.preventDefault();
-    Promise.resolve().then(() => host.openLink(a.href)).catch(() => {});
   }
 
   // ---------- moving ----------
@@ -369,4 +361,4 @@ import { reward } from './xp.ts';
   });
 
   home();
-})();
+}

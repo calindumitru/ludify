@@ -1,0 +1,288 @@
+{
+  "lang": "en",
+  "depth": "thorough",
+  "pills": {
+    "strong": { "label": "strong", "tone": "good" },
+    "some": { "label": "moderate or weak", "tone": "caution" },
+    "against": { "label": "evidence against", "tone": "bad" },
+    "none": { "label": "untested", "tone": "unknown" },
+    "you": { "label": "your call", "tone": "you" }
+  },
+  "hero": {
+    "kicker": "Reading and learning with ADHD · evidence review · October 2026",
+    "title": "How to set up your reading so it holds your attention",
+    "lead": "What the research supports, what it rules out and what nobody has tested, for an adult who reads long documents alone. Each part stands on its own: go straight to the one you need.",
+    "facts": [
+      { "v": "d = 0.43", "l": "is how much more steeply people with ADHD discount a delayed reward, adults as much as children" },
+      { "v": "g = -0.33", "l": "is what interesting but irrelevant extras cost learning, in general" },
+      { "v": "No study", "l": "has tested adults with ADHD reading documents" }
+    ],
+    "disclaimer": "Designed from the evidence on attention and learning. It isn't a treatment, it doesn't replace a clinician, and nothing here is proven for ADHD."
+  },
+  "parts": [
+    {
+      "id": "why",
+      "title": "Why long reading slips away",
+      "intro": "The mechanism the rest of the brief leans on.",
+      "sections": [
+        {
+          "id": "near-payoff",
+          "title": "A reward now beats a bigger one later",
+          "short": "Near payoff",
+          "lede": "The gap is about timing, not about willpower.",
+          "blocks": [
+            { "type": "p", "text": "People with ADHD discount delayed rewards more steeply than others (d = 0.43), and adults do it as much as children ([Jackson & MacKillop 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5049699/)). A long document puts its reward at the end, which is the worst place for it. {{strong}}" },
+            { "type": "p", "text": "What follows for reading is a step the studies didn't take: a short section that ends on something you can use should hold better than a long one that doesn't. {{judgment}}" },
+            { "type": "callout", "tone": "key", "title": "The lever", "text": "Bring the payoff closer. Shorter text alone doesn't do it." }
+          ],
+          "src": [
+            { "label": "Jackson & MacKillop 2016, delay discounting in ADHD", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5049699/", "type": "study" },
+            { "label": "Luman et al. 2005, reinforcement in ADHD", "url": "https://pubmed.ncbi.nlm.nih.gov/15642646/", "type": "study" }
+          ]
+        },
+        {
+          "id": "steady-gap",
+          "title": "The attention gap is there from minute one",
+          "short": "Steady gap",
+          "lede": "Attention doesn't collapse after a fixed number of minutes.",
+          "blocks": [
+            { "type": "p", "text": "The usual advice assumes attention starts full and drains. The deficit is mostly constant over time, so a timer that splits an hour into slots answers a question the data doesn't raise." },
+            { "type": "h", "text": "What does change over time" },
+            { "type": "list", "items": ["Boredom comes sooner and feels harder (r = 0.40).", "Less fits in working memory, so a long sentence costs more than it looks.", "Judging how much time has passed is harder ([Marx et al. 2022](https://pubmed.ncbi.nlm.nih.gov/34923055/))."] }
+          ],
+          "src": [
+            { "label": "Marx et al. 2022, time perception in ADHD", "url": "https://pubmed.ncbi.nlm.nih.gov/34923055/", "type": "study" },
+            { "label": "Kasper et al. 2012, working memory in ADHD", "url": "https://pubmed.ncbi.nlm.nih.gov/22917740/", "type": "study" }
+          ]
+        },
+        {
+          "id": "words",
+          "title": "The words this brief uses",
+          "short": "Words",
+          "blocks": [
+            { "type": "terms", "items": [
+              { "t": "Delay discounting", "d": "How fast a reward loses its pull as it moves into the future." },
+              { "t": "Effect size (d or g)", "d": "The gap between two groups in standard deviations. Around 0.2 is small, 0.5 medium and 0.8 large." },
+              { "t": "Seductive detail", "d": "An interesting extra that doesn't help you understand the point." },
+              { "t": "If-then plan", "d": "A plan tied to a moment: “if it is nine and the coffee is made, then I open chapter two”." }
+            ] }
+          ],
+          "src": [{ "label": "Engagement evidence, Ludify's own table", "url": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md", "type": "official" }]
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "title": "How the text should look",
+      "intro": "The page itself: what to keep, what to cut, and the fonts that don't help.",
+      "sections": [
+        {
+          "id": "structure",
+          "title": "Short segments with clear headings",
+          "short": "Segments",
+          "lede": "One idea at a time, at your own pace.",
+          "blocks": [
+            { "type": "p", "text": "Splitting material into segments the reader moves through at their own pace helps learning in general ([Rey et al. 2019](https://doi.org/10.1007/s10648-018-9456-4)). Headings, summaries and bold key terms help too, by a smaller amount ([Richter et al. 2016](https://doi.org/10.1016/j.edurev.2015.12.003)). {{some}}" },
+            { "type": "callout", "tone": "tip", "title": "When you can't change the text", "text": "Read the headings first and write the question each one answers. It takes two minutes and gives the section an end." }
+          ],
+          "src": [
+            { "label": "Rey et al. 2019, segmenting meta-analysis", "url": "https://doi.org/10.1007/s10648-018-9456-4", "type": "study" },
+            { "label": "Richter et al. 2016, signalling meta-analysis", "url": "https://doi.org/10.1016/j.edurev.2015.12.003", "type": "study" }
+          ]
+        },
+        {
+          "id": "decoration",
+          "title": "Cut what doesn't carry the point",
+          "short": "Decoration",
+          "blocks": [
+            { "type": "p", "text": "Fun facts, stock photos and side stories lower what people remember (g = -0.33). For someone who is easily pulled away the cost is probably higher, though no study measured that on adults reading. {{strong}} {{judgment}}" }
+          ],
+          "src": [{ "label": "Sundararajan & Adesope 2020, seductive details", "url": "https://doi.org/10.1007/s10648-020-09522-4", "type": "study" }]
+        },
+        {
+          "id": "fonts",
+          "title": "Special fonts and tints don't help",
+          "short": "Fonts and tints",
+          "lede": "Three popular fixes, tested and turned down.",
+          "blocks": [
+            { "type": "table", "cols": ["Fix", "What was tested", "Result"],
+              "rows": [
+                ["Bold word starts", "Reading speed and understanding", "No gain; one study found a cost {{against}}"],
+                ["Dyslexia fonts", "Children with and without dyslexia", "No gain over a plain font {{against}}"],
+                ["Coloured overlays", "A review of the trials", "No reliable benefit {{against}}"]
+              ],
+              "note": "A plain font at a size you like, on a calm background, is as good as it gets." },
+            { "type": "p", "text": "If one of them feels nicer to you, nothing here says to stop. It just won't make the text go in better." }
+          ],
+          "src": [
+            { "label": "Snell 2024, bold word starts", "url": "https://doi.org/10.1016/j.actpsy.2024.104304", "type": "study" },
+            { "label": "Spear 2025, bold word starts", "url": "https://doi.org/10.3758/s13414-025-03067-w", "type": "study" },
+            { "label": "Kuster et al. 2018, a dyslexia font", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5934461/", "type": "study" },
+            { "label": "Griffiths et al. 2016, coloured overlays", "url": "https://pubmed.ncbi.nlm.nih.gov/27580753/", "type": "study" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "practice",
+      "title": "What to do while you read",
+      "intro": "The habits with the best support, in the order to try them.",
+      "sections": [
+        {
+          "id": "questions",
+          "title": "Test yourself with small questions",
+          "short": "Questions",
+          "lede": "The best-supported habit on this list.",
+          "blocks": [
+            { "type": "p", "text": "Answering a question about what you've just read beats reading it again, and the effect holds in students with ADHD when the question carries a cue or gives options ([Minear 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10397724/)). {{some}}" },
+            { "type": "steps", "items": [
+              { "t": "Stop at the end of a section", "d": "Not at the end of a page: a section has a point, a page doesn't." },
+              { "t": "Answer one question from memory", "d": "What was the claim, and what was the reason?" },
+              { "t": "Check, and say why you were wrong", "d": "The explanation does the work. A tick or a cross on its own does little." }
+            ] }
+          ],
+          "src": [
+            { "label": "Minear et al. 2023, retrieval practice in ADHD", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10397724/", "type": "study" },
+            { "label": "Adesope et al. 2017, practice testing", "url": "https://doi.org/10.3102/0034654316689306", "type": "study" }
+          ]
+        },
+        {
+          "id": "if-then",
+          "title": "Tie the start to a moment",
+          "short": "If-then plans",
+          "blocks": [
+            { "type": "p", "text": "An if-then plan names the moment and the first action. It helps children, including children with ADHD ([Gawrilow & Gollwitzer 2008](https://www.socmot.uni-konstanz.de/sites/default/files/08_Gawrilow_Gollwitzer_Implementation_intentions_facilit.pdf)). Nobody has tried it on adults with ADHD. {{some}} {{none}}" },
+            { "type": "list", "ordered": true, "items": ["Pick a moment that already happens every day.", "Name the smallest first action: open the file, not read the chapter.", "Say it out loud once."] }
+          ],
+          "src": [
+            { "label": "Breitwieser & Reinelt 2026, if-then plans in children", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13655945/", "type": "study" },
+            { "label": "Gawrilow & Gollwitzer 2008", "url": "https://www.socmot.uni-konstanz.de/sites/default/files/08_Gawrilow_Gollwitzer_Implementation_intentions_facilit.pdf", "type": "study" }
+          ]
+        },
+        {
+          "id": "aloud",
+          "title": "Listening while you read",
+          "short": "Read-aloud",
+          "blocks": [
+            { "type": "p", "text": "Read-aloud helps people with reading difficulties ([Wood et al. 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5494021/)). For ADHD without them the evidence is thin. Try it on one long section and keep it if you remember more. {{some}}" }
+          ],
+          "src": [{ "label": "Wood et al. 2018, read-aloud tools", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5494021/", "type": "study" }]
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "title": "How to run a session",
+      "sections": [
+        {
+          "id": "stopping",
+          "title": "Make stopping and coming back easy",
+          "short": "Stop and resume",
+          "lede": "A break you planned is cheaper than one that happens to you.",
+          "blocks": [
+            { "type": "p", "text": "Students who took planned breaks felt less tired and got as much done as those who chose their own ([Biwer et al. 2023](https://doi.org/10.1111/bjep.12593)). The [NICE guideline](https://www.nice.org.uk/guidance/ng87) suggests breaks as an adjustment. No trial tested either in adults with ADHD reading. {{some}}" },
+            { "type": "p", "text": "Before you stop, write the next action in one line. Coming back then starts with doing, not with finding your place. {{judgment}}" }
+          ],
+          "src": [
+            { "label": "Biwer et al. 2023, planned breaks", "url": "https://doi.org/10.1111/bjep.12593", "type": "study" },
+            { "label": "NICE guideline NG87", "url": "https://www.nice.org.uk/guidance/ng87", "type": "official" }
+          ]
+        },
+        {
+          "id": "units",
+          "title": "Count what's left in things, not percent",
+          "short": "What's left",
+          "blocks": [
+            { "type": "p", "text": "Progress bars don't reduce drop-off when they move steadily, and they increase it when they start slowly ([Villar et al. 2013](https://doi.org/10.1177/0894439313497468)). “Three sections left, about ten minutes” says more, and it helps with the trouble of judging time. {{some}}" },
+            { "type": "table", "cols": ["Session", "Sections", "Minutes"], "num": [1, 2],
+              "rows": [["Morning", "2", "20"], ["Lunch", "1", "10"], ["Evening", "3", "30"]],
+              "total": ["The day", "6", "60"],
+              "note": "An example day at ten minutes a section, not a target. {{scenario}}" }
+          ],
+          "src": [{ "label": "Villar et al. 2013, progress bars", "url": "https://doi.org/10.1177/0894439313497468", "type": "study" }]
+        },
+        {
+          "id": "moving",
+          "title": "Move if you want to",
+          "short": "Movement",
+          "blocks": [
+            { "type": "p", "text": "In lab studies, children with ADHD did better on working memory when they moved more ([Sarver 2015](https://doi.org/10.1007/s10802-015-0011-1)). That's a correlation, not a prescription, but it's a good reason to drop the rule about sitting still. Fidget spinners are different: they pulled attention away in class ([Graziano 2020](https://pubmed.ncbi.nlm.nih.gov/29676193/)). {{some}}" }
+          ],
+          "src": [
+            { "label": "Sarver et al. 2015, movement and working memory", "url": "https://doi.org/10.1007/s10802-015-0011-1", "type": "study" },
+            { "label": "Hartanto et al. 2016, movement and attention", "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4675699/", "type": "study" },
+            { "label": "Graziano et al. 2020, fidget spinners", "url": "https://pubmed.ncbi.nlm.nih.gov/29676193/", "type": "study" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "avoid",
+      "title": "What to leave out",
+      "intro": "Popular ideas that the evidence doesn't back.",
+      "sections": [
+        {
+          "id": "points",
+          "title": "Points and leaderboards",
+          "short": "Points",
+          "lede": "They work for a while, then they cost you.",
+          "blocks": [
+            { "type": "p", "text": "Games raise learning on average (g = 0.49), but a course that ran on points and rankings for 16 weeks lowered both motivation and exam scores ([Hanus & Fox 2015](https://doi.org/10.1016/j.compedu.2014.08.008)). A reward you expect for finishing makes you want the task less afterwards; feedback that tells you something raises it ([Deci et al. 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/)). {{against}}" },
+            { "type": "callout", "tone": "warn", "title": "The month-one trap", "text": "Novelty fades after about four weeks. Judge an app by week six." }
+          ],
+          "src": [
+            { "label": "Hanus & Fox 2015, a gamified course", "url": "https://doi.org/10.1016/j.compedu.2014.08.008", "type": "study" },
+            { "label": "Deci et al. 1999, rewards and interest", "url": "https://pubmed.ncbi.nlm.nih.gov/10589297/", "type": "study" }
+          ]
+        },
+        {
+          "id": "streaks",
+          "title": "Streak counters",
+          "short": "Streaks",
+          "blocks": [
+            { "type": "p", "text": "A broken streak that the app shows you makes people stop more often than no streak at all ([Silverman & Barasch 2023](https://doi.org/10.1093/jcr/ucac029)). If you're going to miss days, and everyone does, don't build on one. {{against}}" }
+          ],
+          "src": [{ "label": "Silverman & Barasch 2023, broken streaks", "url": "https://doi.org/10.1093/jcr/ucac029", "type": "study" }]
+        },
+        {
+          "id": "together",
+          "title": "Working next to someone",
+          "short": "Body doubling",
+          "blocks": [
+            { "type": "p", "text": "Many people with ADHD say that company helps them start. There's no trial, only reports ([a 2025 preprint](https://arxiv.org/abs/2509.12153)). It costs nothing to try. {{none}}" }
+          ],
+          "src": [{ "label": "Body doubling, 2025 preprint", "url": "https://arxiv.org/abs/2509.12153", "type": "study" }]
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "title": "Before you set it up",
+      "sections": [
+        {
+          "id": "decisions",
+          "title": "Decisions for you",
+          "short": "Decisions",
+          "lede": "Three choices the research leaves with you.",
+          "blocks": [
+            { "type": "table", "cols": ["Decision", "Your options", "What changes it"],
+              "rows": [
+                ["When you read {{you}}", "One long slot, or two or three short ones", "Whether your day already has fixed moments"],
+                ["How you check yourself {{you}}", "Questions you write, or ones an app gives you", "How much of the material is yours to choose"],
+                ["Sound {{you}}", "Silence, read-aloud, or steady noise", "Whether noise calms you or pulls you away"]
+              ] }
+          ]
+        },
+        {
+          "id": "limits",
+          "title": "What this can't tell you",
+          "short": "Limits",
+          "blocks": [
+            { "type": "list", "items": ["No controlled study has tested adults with ADHD reading documents, so every tip here joins two bodies of research.", "Most ADHD studies are on children, in labs, for minutes at a time.", "It says nothing about medication, or about reading difficulties you may have as well.", "What works for you may differ: try one change for two weeks before adding another. {{judgment}}"] },
+            { "type": "callout", "tone": "stop", "title": "Not a treatment", "text": "If reading trouble is hurting your work or your health, a clinician is the next step, not a layout." }
+          ]
+        }
+      ]
+    }
+  ]
+}

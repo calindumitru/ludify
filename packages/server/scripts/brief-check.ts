@@ -1,0 +1,152 @@
+// Shows ludify_render's briefs in the deck player inside a stand-in host (scripts/stand-in.ts), in
+// headless Chromium. The quick and the thorough fixture at phone and desktop width, light and dark:
+// every section shows, the deck's bar doesn't, sources open from the keyboard, links go through the
+// host, every word is readable (contrast) and nothing scrolls sideways. The Romanian fixture shows
+// no English, a hostile brief shows as plain text, and a broken one shows a short note.
+// Screenshots: dist/shots/brief/.
+// Usage: node scripts/brief-check.ts   (run `npm run build` first)
+import { mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { DEFAULT_BRIEF_UI, DEFAULT_UI } from '@ludify/deck/ui';
+import { chromium, type Frame, type Page } from 'playwright';
+import { loadDeck } from './render-checks.ts';
+import { openInHost, sideways } from './stand-in.ts';
+import { renderBrief } from '../src/server.ts';
+import { PLAYER_HTML } from '../src/player.gen.ts';
+
+const shots = fileURLToPath(new URL('../dist/shots/brief', import.meta.url));
+await mkdir(shots, { recursive: true });
+const errs: string[] = [];
+const browser = await chromium.launch();
+const PHONE = 375, DESKTOP = 1024;
+
+async function open(result: unknown, name: string, width: number, dark = false) {
+  const opened = await openInHost(browser, PLAYER_HTML, result, name, errs, { width, dark });
+  await opened.frame.waitForSelector('.b-hero', { timeout: 10_000 }).catch(() => errs.push(`${name}: no brief shown`));
+  return { ...opened, ms: Date.now() - opened.t0 };
+}
+
+// The frame made as tall as its content, as a host does, and the whole of it in one picture.
+async function shoot(page: Page, frame: Frame, file: string) {
+  const h = await frame.evaluate(() => document.documentElement.scrollHeight);
+  await page.evaluate(px => { document.querySelector('iframe')!.style.height = `${px}px`; }, h);
+  await page.screenshot({ path: `${shots}/${file}.png`, fullPage: true });
+  return h;
+}
+
+// Every element with text of its own, its contrast against the page: 4.5 to 1, or 3 to 1 for large text.
+const contrast = (frame: Frame) => frame.evaluate(() => {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const lum = (colour: string) => {
+    ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = colour; ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map(v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const bg = lum(getComputedStyle(document.body).backgroundColor);
+  let lowest = 99; const low = new Set<string>();
+  for (const e of document.querySelectorAll('main *')) {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim())) continue;
+    const s = getComputedStyle(e), fg = lum(s.color), ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    const px = parseFloat(s.fontSize), large = px >= 24 || (px >= 18.66 && +s.fontWeight >= 700);
+    if (!large) lowest = Math.min(lowest, ratio);
+    if (ratio < (large ? 3 : 4.5)) low.add(`${e.tagName.toLowerCase()}.${e.className} ${ratio.toFixed(2)}`);
+  }
+  return { lowest: lowest.toFixed(2), low: [...low] };
+});
+
+const chrome = async (frame: Frame, name: string) => {
+  for (const sel of ['.bar', '#nav']) if (await frame.locator(sel).isVisible()) errs.push(`${name}: the deck's ${sel} shows over a brief`);
+};
+
+for (const file of ['quick-brief', 'thorough-brief']) {
+  const brief = await loadDeck(`${file}.json`);
+  const result = renderBrief(brief);
+  const sections = brief.parts.flatMap((p: { sections: { title: string }[] }) => p.sections.map(s => s.title));
+  for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
+    const name = `${file} ${width}px ${dark ? 'dark' : 'light'}`;
+    const { page, frame, ms } = await open(result, name, width, dark);
+    const shown = await frame.locator('.b-sec h3').allInnerTexts();
+    if (JSON.stringify(shown) !== JSON.stringify(sections)) errs.push(`${name}: shows ${shown.length} sections of ${sections.length}`);
+    if (await frame.title() !== brief.hero.title) errs.push(`${name}: the page's title is "${await frame.title()}"`);
+    await chrome(frame, name);
+    const w = await sideways(frame, name, errs);
+    const { lowest, low } = await contrast(frame);
+    if (low.length) errs.push(`${name}: hard to read: ${low.join(', ')}`);
+    const tables = await frame.$$eval('.b-table', x => x.map(t => `${t.scrollWidth}/${t.clientWidth}`));
+    const h = await shoot(page, frame, `${file}-${width}-${dark ? 'dark' : 'light'}`);
+
+    // Sources open from the keyboard; a link goes through the host.
+    const first = frame.locator('.b-src').first();
+    if (await first.evaluate((d: HTMLDetailsElement) => d.open)) errs.push(`${name}: the sources start open`);
+    await first.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    const link = first.locator('a').first();
+    await link.waitFor({ timeout: 2000 }).catch(() => errs.push(`${name}: Enter on the sources line didn't open it`));
+    const href = await link.getAttribute('href');
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.opened.length > 0, null, { timeout: 5000 }).catch(() => {});
+    const opened = await page.evaluate(() => window.opened);
+    if (JSON.stringify(opened) !== JSON.stringify([href])) errs.push(`${name}: link ${href} did not go through the host (opened: ${JSON.stringify(opened)})`);
+    await frame.$$eval('.b-src', x => x.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+    await sideways(frame, `${name}, sources open`, errs);
+    console.log(`${name}: ${shown.length} sections in ${ms} ms; width ${w}, ${h}px tall; lowest contrast of small text ${lowest}; tables ${tables.join(' ')}; link through host: ${opened[0] === href}`);
+    await page.close();
+  }
+}
+
+// Romanian, with a full `ui`: none of the engine's English anywhere, folded sources included.
+{
+  const { page, frame } = await open(renderBrief(await loadDeck('ro-brief.json')), 'ro', PHONE);
+  if (await frame.$eval('html', el => el.lang) !== 'ro') errs.push('ro: the page is not marked as Romanian');
+  await frame.$$eval('.b-src', x => x.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+  const strings = (o: object): string[] => Object.values(o).flatMap(v => (typeof v === 'string' ? [v.replace(/\s*\(?\{.*/, '')] : strings(v)));
+  const text = await frame.evaluate(() => `${document.title}\n${document.body.innerText}\n${[...document.querySelectorAll('body *:not([hidden], [hidden] *)')].map(e => e.getAttribute('aria-label') ?? '').join('\n')}`);
+  const english = [...new Set([...strings(DEFAULT_BRIEF_UI), ...strings(DEFAULT_UI)])].filter(s => s.length > 3 && new RegExp(`(?<!\\p{L})${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').test(text));
+  if (english.length) errs.push(`ro: English shows: ${english.map(s => `"${s}"`).join(', ')}`);
+  await chrome(frame, 'ro');
+  const w = await sideways(frame, 'ro', errs);
+  await shoot(page, frame, 'ro');
+  console.log(`ro: ${text.length} characters shown, English strings among them: ${english.length}; width ${w}`);
+  await page.close();
+}
+
+// Hostile text in every field, past the validator, so what's tested is the page itself.
+for (const width of [PHONE, DESKTOP]) {
+  const name = `hostile ${width}px`, brief = await loadDeck('hostile-brief.json');
+  if (!renderBrief(brief).isError) errs.push('hostile: the validator let it through');
+  const { page, frame } = await open({ content: [], _meta: { brief } }, name, width);
+  await frame.$$eval('.b-src', x => x.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+  await page.waitForTimeout(300);
+  const found = await frame.evaluate(() => ({
+    ran: 'pwned' in window,
+    markup: [...document.querySelectorAll('main *')].filter(e => /^(IMG|SCRIPT|IFRAME|SVG|STYLE)$/i.test(e.tagName) || [...e.attributes].some(a => a.name.startsWith('on'))
+      || (e.tagName === 'A' && !e.getAttribute('href')!.startsWith('https://'))).map(e => e.outerHTML.slice(0, 100)),
+    text: document.querySelector('main')!.textContent!,
+  }));
+  if (found.ran) errs.push(`${name}: the brief's text ran code (window.pwned is set)`);
+  if (found.markup.length) errs.push(`${name}: the brief's text became markup: ${found.markup.join(' | ')}`);
+  for (const s of ['<img src=x onerror=window.pwned=1>', '<script>window.pwned=1</script>', '[x](javascript:window.pwned=1)', '[x](http://example.org/)'])
+    if (!found.text.includes(s)) errs.push(`${name}: ${s} doesn't show as text`);
+  const w = await sideways(frame, name, errs);
+  await shoot(page, frame, `hostile-${width}`);
+  console.log(`${name}: ran code: ${found.ran}; markup from text: ${found.markup.length}; width ${w}`);
+  await page.close();
+}
+
+// A broken brief shows a short note, not a brief.
+{
+  const { page, frame } = await openInHost(browser, PLAYER_HTML, renderBrief({ lang: 'en' }), 'broken', errs, { width: PHONE });
+  await frame.waitForFunction(() => /had problems/.test(document.getElementById('main')?.textContent ?? ''), null, { timeout: 10_000 }).catch(() => {});
+  const note = (await frame.locator('#main').innerText()).trim();
+  if (!/^This brief had problems/.test(note)) errs.push(`broken: the note reads "${note}"`);
+  console.log(`broken: note "${note}"`);
+  await page.close();
+}
+
+await browser.close();
+if (errs.length) {
+  console.error(`brief check failed:\n- ${errs.join('\n- ')}`);
+  process.exit(1);
+}
+console.log(`brief check passed; screenshots in ${shots}`);

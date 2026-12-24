@@ -131,11 +131,12 @@ points at the code the owner saw and the build is checked against it.
     MCP server in `wrangler dev` on port 8791, calls `ludify_plan` (with extras, in Romanian, then with bad
     ones), `ludify_guide` and `ludify_render` over MCP
     with `packages/deck/fixtures/quick-deck.json`, a broken copy of it on attempts 1 and 2, and
-    `partial-deck.json` on attempt 2,
+    `partial-deck.json` on attempt 2, and with briefs (a whole one, one of 60 KB, a broken one),
     then plays the result in the deck player inside a stand-in host at
-    375 px, up to Send to chat on the summary card, and fills the narrowing form there by
-    keyboard alone; its screenshots land in `packages/server/dist/shots/player/` and
-    `packages/server/dist/shots/form/`.
+    375 px, up to Send to chat on the summary card, shows the brief fixtures there at 375 and
+    1024 px, light and dark, and fills the narrowing form there by
+    keyboard alone; its screenshots land in `packages/server/dist/shots/player/`,
+    `packages/server/dist/shots/brief/` and `packages/server/dist/shots/form/`.
 - **Run the app locally:** `npm run build:example -w @ludify/deck`, then open
   `packages/deck/dist/adhd-learning-deck.html` in a browser (a file, no
   server). Build any deck with
