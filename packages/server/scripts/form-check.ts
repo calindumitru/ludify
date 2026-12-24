@@ -1,14 +1,14 @@
 // Fills ludify_plan's narrowing form inside a stand-in host (scripts/fake-host.ts), in headless
 // Chromium, by keyboard alone: Tab, typing, arrow keys, Space and Enter. Checks the answers reach the
 // host as the user's message, the note under the button in Claude, the focus ring, reduced motion,
-// a rejected plan's note, and that nothing scrolls sideways at phone width or on a desktop.
+// a rejected plan's note, the form and its message in Romanian, and that nothing scrolls sideways at phone width or on a desktop.
 // Screenshots: dist/shots/form/.
 // Usage: node scripts/form-check.ts   (run `npm run build` first)
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium, type Frame, type Page } from 'playwright';
-import { PLAN_INPUT } from './render-checks.ts';
+import { PLAN_INPUT, PLAN_RO } from './render-checks.ts';
 import { plan } from '../src/server.ts';
 import { FIXED, planMessage } from '../src/plan.ts';
 import { FORM_HTML } from '../src/form.gen.ts';
@@ -137,6 +137,55 @@ const active = (frame: Frame) => frame.evaluate(() => {
   if (await frame.locator('#form').count()) errs.push('rejected: a rejected plan showed the form');
   console.log(`rejected: note "${(await frame.locator('#main').innerText()).trim()}"`);
   await page.close();
+}
+
+// In Romanian: every string on the page and in the message, the note after sending in Claude and a
+// rejected plan's note; and with one string bad and one missing, whose English shows.
+{
+  const ro = PLAN_RO.ui;
+  const roPlan = (ui: unknown, extras: unknown = PLAN_RO.extras) => plan(PLAN_RO.topic, extras, PLAN_RO.lang, ui);
+  const { page, frame } = await open(roPlan(ro), 'romanian', { width: 375, host: 'Claude' });
+  await frame.waitForSelector('#form', { timeout: 10_000 });
+  const want = [ro.kicker, PLAN_RO.topic, ro.lead, ro.deciding, ro.depth, ro.quick, ro.thorough, ro.know, PLAN_RO.extras[0].q, ro.submit, ro.composerNote];
+  const strings = async (f: Frame) => (await f.locator('.kicker, h1, .lead, label[for], legend, .opt span, .go, #note').allTextContents()).map(t => t.trim());
+  const shown = await strings(frame);
+  if (JSON.stringify(shown) !== JSON.stringify(want)) errs.push(`romanian: the form shows ${JSON.stringify(shown)}, expected ${JSON.stringify(want)}`);
+  const lang = await frame.evaluate(() => document.documentElement.lang);
+  if (lang !== 'ro') errs.push(`romanian: the page's language is "${lang}"`);
+  await frame.locator('#deciding').fill('Dacă schimb centrala pe gaz');
+  await frame.locator('input[value=thorough]').check();
+  await frame.locator('.go').click();
+  await page.waitForFunction(() => window.messages.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const text = [
+    'Planul meu Ludify: Pompe de căldură pentru o casă veche',
+    '- Ce vrei să decizi?: Dacă schimb centrala pe gaz',
+    '- Cât de în profunzime să mergem?: amănunțit',
+    '- Ce știi deja?: (fără răspuns)',
+    '- Ce suprafață are casa, în m²?: (fără răspuns)',
+  ].join('\n');
+  const messages = await page.evaluate(() => window.messages);
+  if (JSON.stringify(messages) !== JSON.stringify([{ role: 'user', content: [{ type: 'text', text }] }])) errs.push(`romanian: the host got ${JSON.stringify(messages)}`);
+  await frame.waitForFunction(() => document.getElementById('sent')?.textContent, null, { timeout: 5000 }).catch(() => {});
+  const status = await frame.locator('#sent').innerText();
+  if (status !== ro.sendEnter) errs.push(`romanian: the note after sending reads "${status}"`);
+  const width = await measure(page, frame, 'romanian phone');
+  await page.screenshot({ path: `${shots}/romanian.png`, fullPage: true });
+  console.log(`romanian: ${shown.length} strings shown, page language "${lang}", width ${width}; the host got:\n${text.replace(/^/gm, '    ')}\n  status "${status}"`);
+  await page.close();
+
+  const { know: _, ...gaps } = { ...ro, submit: '<b>Începe</b>' };
+  const mixed = await open(roPlan(gaps), 'gaps', { width: 375 });
+  await mixed.frame.waitForSelector('#form', { timeout: 10_000 });
+  const mixedWant = want.slice(0, -1).map(s => (s === ro.know ? FIXED.know : s === ro.submit ? 'Start the research' : s));
+  const mixedShown = await strings(mixed.frame);
+  if (JSON.stringify(mixedShown) !== JSON.stringify(mixedWant)) errs.push(`gaps: the form shows ${JSON.stringify(mixedShown)}, expected ${JSON.stringify(mixedWant)}`);
+  await mixed.page.close();
+
+  const bad = await open(roPlan(ro, [{ type: 'slider', q: 'x' }]), 'romanian rejected', { width: 375 });
+  await bad.frame.waitForFunction(t => document.getElementById('main')?.textContent === t, ro.badPlan, { timeout: 10_000 })
+    .catch(() => errs.push('romanian: the rejected plan\'s note is not in Romanian'));
+  console.log(`romanian: a bad and a missing string show in English; rejected note "${(await bad.frame.locator('#main').innerText()).trim()}"`);
+  await bad.page.close();
 }
 
 await browser.close();

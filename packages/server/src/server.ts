@@ -7,12 +7,12 @@ import { partialDeck, validateDeck, type Deck } from '@ludify/deck/validate';
 import * as z from 'zod';
 import { FORM_HTML } from './form.gen.ts';
 import { GUIDE } from './guide.gen.ts';
-import { planText, validatePlan } from './plan.ts';
+import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
 // Hosts cache a UI resource by its URI, so a player change that old pages can't take bumps it.
 export const PLAYER_URI = 'ui://ludify/deck-player-v3.html';
-export const FORM_URI = 'ui://ludify/plan-form-v1.html';
+export const FORM_URI = 'ui://ludify/plan-form-v2.html';
 
 // The engine's stylesheet loads its fonts from Google Fonts; the host's sandbox allows only these.
 const FONT_ORIGINS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
@@ -63,9 +63,11 @@ export async function render(input: unknown, attempt = 1): Promise<CallToolResul
 }
 
 // ludify_plan: checks the model's extras like a deck; valid ones go to the form in `_meta.plan`,
-// with the questions and the research method as text for the model.
-export function plan(topic: unknown, extras: unknown): CallToolResult {
-  const result = validatePlan(topic, extras);
+// with the questions and the research method as text for the model. A bad `lang` or `ui` string is
+// only named in the text: the form shows, with the English in its place.
+export function plan(topic: unknown, extras: unknown, lang?: unknown, ui?: unknown): CallToolResult {
+  const { words, dropped } = checkWords(lang, ui);
+  const result = validatePlan(topic, extras, words);
   if (!result.plan) {
     return {
       isError: true,
@@ -73,11 +75,16 @@ export function plan(topic: unknown, extras: unknown): CallToolResult {
         type: 'text',
         text: 'The narrowing form was not shown because of these problems:\n'
           + bullets(result.errors)
-          + '\nFix every one and call ludify_plan again, or leave `extras` out to ask only the three fixed questions.',
+          + '\nFix every one and call ludify_plan again, or leave `extras` out to ask only the three fixed questions.'
+          + (dropped.length ? `\nFix these too; until then the form uses English in their place:\n${bullets(dropped)}` : ''),
       }],
+      ...(Object.keys(words).length > 0 && { _meta: { words } }),
     };
   }
-  return { content: [{ type: 'text', text: planText(result.plan) }], _meta: { plan: result.plan } };
+  const note = dropped.length
+    ? `\n\nThese form strings had problems, so the form shows its English in their place:\n${bullets(dropped)}\nThe form is showing all the same: don't call ludify_plan again for them, and write them right next time.`
+    : '';
+  return { content: [{ type: 'text', text: planText(result.plan) + note }], _meta: { plan: result.plan } };
 }
 
 export function createServer(): McpServer {
@@ -95,17 +102,21 @@ export function createServer(): McpServer {
     title: 'Plan a Ludify deck',
     description: 'Call it first when the user asks for a Ludify deck on a topic that still needs researching. '
       + 'Shows the narrowing form (what they are deciding, how deep to go, what they already know, and up to three questions you add for this topic), '
-      + 'whose answers come back as a "My Ludify plan" message; returns the same questions as text for hosts that can\'t show the form, and the research method. '
+      + 'whose answers come back as a "My Ludify plan" message (in the user\'s language, with `lang` and `ui`); returns the same questions as text for hosts that can\'t show the form, and the research method. '
       + 'Skip it when the research is already in the chat, attached or pasted: go to ludify_guide.',
     inputSchema: z.object({
       topic: z.string().describe('The topic in a few words, in the user\'s language.'),
       extras: z.unknown().optional().describe('Up to three questions about this topic that would change the research (e.g. country, budget, house size), '
         + 'in the user\'s language, plain text: a JSON list of {"type": "choice", "q": "...", "opts": ["...", "..."]} (2 to 6 options) '
         + 'or {"type": "text", "q": "..."}. Leave it out when the three fixed questions are enough.'),
+      lang: z.unknown().optional().describe('The user\'s language as a BCP 47 tag, such as "ro" or "pt-BR". Give it whenever that isn\'t English.'),
+      ui: z.unknown().optional().describe('The form\'s own words. When the user\'s language isn\'t English, translate every string below into it and send them as a JSON object under the same keys: '
+        + 'plain text, each at most twice as long as its English (a short one up to 80 characters). `intro` starts the message the form posts, and `quickWord` and `thoroughWord` are the depth in it. '
+        + `A string you leave out shows in English. Leave \`ui\` out for a user who writes in English. The strings: ${JSON.stringify(FORM_UI)}`),
     }),
     annotations: { title: 'Plan a Ludify deck', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: FORM_URI } },
-  }, async ({ topic, extras }) => plan(topic, extras));
+  }, async ({ topic, extras, lang, ui }) => plan(topic, extras, lang, ui));
 
   server.registerTool('ludify_guide', {
     title: 'How to write a Ludify deck',
