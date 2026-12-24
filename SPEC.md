@@ -426,6 +426,16 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     ticks and calculator values kept.
   - **Cards and minutes left:** none; the reader chooses where to go.
   - **Contents on a phone:** the slim top bar (#74, side contents).
+
+  **Decided** 2026-12-24 ([#77](https://github.com/calindumitru/ludify/issues/77)): **how the
+  landing page explains the deck and the brief,** from when briefs ship.
+  - **One path, two steps:** play the deck (ten minutes, one idea at a time, mark what you want
+    more on), then read the brief (the full picture, deepest where you marked). One line under it:
+    already know the topic? Ask for the brief straight away.
+  - **The example shows it:** the playable example deck ends on Write the brief, which opens a
+    matching example brief, written ahead of time.
+  - The pitch still leads with finishing the research you started (§2). "Both at once" isn't
+    mentioned; the form offers it.
 - Kept in view, not specified: a narrated story version ("tell me a story") as an alternative to
   read-aloud; progress that follows the user across chats in Claude (a fixed `ui.domain`); saving a
   brief outside the chat (a Claude artifact the user keeps, Notion or another notes app).
