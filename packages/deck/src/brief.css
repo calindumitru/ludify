@@ -88,6 +88,8 @@ body.brief main{font-size:1.02rem;line-height:1.6;padding-top:0;padding-bottom:3
 .brief .pips i{width:.65rem;height:.85rem;border:1px solid color-mix(in srgb,var(--muted) 60%,var(--bg));border-radius:2px}
 .brief .pips .on{background:var(--wc);border-color:var(--wc)}
 .brief .pips.low .on,.brief .k-low::before{background:repeating-linear-gradient(135deg,var(--wc) 0 1.5px,var(--bg) 1.5px 4px)}
+/* A low-confidence 0 has no filled pip to hatch, so the hatch runs along the foot of the empty ones. */
+.brief .pips.low:not(:has(.on)) i{background:repeating-linear-gradient(135deg,var(--wc) 0 1.5px,var(--bg) 1.5px 4px) bottom/100% 40% no-repeat}
 .brief .k-low::before{content:"";box-sizing:border-box;width:.65rem;height:.85rem;border:1px solid var(--wc);border-radius:2px}
 .brief .nums .pips{display:none}
 .brief .cmp-n{font-size:.95rem;font-weight:700;line-height:1.25}
