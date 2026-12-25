@@ -15,6 +15,7 @@
     "judgment": "apreciere",
     "scenario": "ipoteză",
     "showNumbers": "Arată cifrele",
+    "stack": { "total": "Suma totală", "missing": "Lipsesc încă" },
     "scoreNote": "Note de la 0 la 5 și verdicte",
     "confidence": { "low": "încredere mică", "medium": "încredere medie", "high": "încredere mare" },
     "source": "Sursa",
@@ -114,6 +115,7 @@
             { "type": "list", "items": ["Cafeaua de după-amiază {{sigur}}", "Ecranul în pat {{slab}}", "Ceaiul de tei, ca remediu {{contra}}", "Muzica în surdină {{necunoscut}}"] },
             {"type": "bars", "title": "Minute până adormi", "fmt": "{v} min", "items": [{"l": "Fără ecran", "v": 15}, {"l": "Cu ecran", "v": 25}, {"l": "După cafea", "v": 40}]},
             {"type": "range", "title": "Ora de culcare", "fmt": "ora {v}", "ends": ["cel mai devreme", "cel mai târziu"], "items": [{"l": "În timpul săptămânii", "lo": 22, "hi": 23}, {"l": "În weekend", "lo": 22, "hi": 24}]},
+            {"type": "stack", "title": "Orele tale de somn într-o zi", "fmt": "{v} h", "items": [{"l": "Noaptea", "v": 6.1}, {"l": "După-amiaza", "v": 0.5}], "target": {"l": "Cât îți trebuie", "v": 7.5}},
             {"type": "compare", "dims": [{"id": "efect", "label": "Efect"}, {"id": "efort", "label": "Efort"}], "options": [{"id": "lumina", "name": "Lumină stinsă devreme", "scores": {"efect": [4, "high"], "efort": [2, "medium"]}, "verdict": "Primul lucru de încercat.", "why": "Nu costă nimic și se simte în câteva zile.", "points": [["sigur", "Adormi mai repede."]], "src": "https://example.org/lumina"}, {"id": "ceai", "name": "Ceai de tei", "scores": {"efect": [1, "low"], "efort": [4, "high"]}, "verdict": "Plăcut, dar nu un remediu.", "why": "Studiile sunt puține și mici.", "points": [["slab", "Ajută mai ales ritualul."]], "src": "https://example.org/ceai"}]},
             { "type": "terms", "items": [{ "t": "Igiena somnului", "d": "Obiceiurile care te ajută să adormi la timp." }] }
           ],

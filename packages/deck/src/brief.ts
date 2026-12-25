@@ -22,7 +22,7 @@ const TONES = new Set(['good', 'caution', 'bad', 'unknown', 'you']);
 const CALLOUTS = new Set(['tip', 'warn', 'key', 'stop']);
 
 // ---------- visuals ----------
-// Bars, ranges and the score grid, drawn from plain numbers in the part's colour. Their numbers are
+// Bars, ranges, stacked bars and the score grid, drawn from plain numbers in the part's colour. Their numbers are
 // a real table; "Show numbers" (src/brief-page.ts) puts the class `nums` on the figure, which swaps
 // what CSS shows: the marks or the table.
 const num = (x: unknown): number => (Number.isFinite(x) ? x as number : 0);
@@ -31,14 +31,22 @@ const percent = (x: number) => `${Math.round(Math.min(1, Math.max(0, x)) * 1e4) 
 const numbersButton = (ui: BriefUi) => `<button type="button" class="b-swap" aria-pressed="false">${esc(ui.showNumbers)}</button>`;
 
 // Each row's words and values sit on a line of their own above its mark, so no value can make two
-// of them collide.
-function chartHtml(b: Block, { md, ui }: Draw, key: string, rows: { l: unknown; v: string; mark: string }[], table: string): string {
-  return `<figure class="b-fig"><figcaption>${md(b.title)}</figcaption><div class="b-chart" aria-hidden="true">${key}`
-    + rows.map(r => `<div class="b-row"><span>${esc(r.l)}</span> <b>${r.v}</b></div>${r.mark}`).join('')
+// of them collide. `top` goes above the rows; a row's `swatch` is its place in that key.
+function chartHtml(b: Block, { md, ui }: Draw, top: string, rows: { l: unknown; v: string; mark?: string; swatch?: string }[], table: string): string {
+  return `<figure class="b-fig"><figcaption>${md(b.title)}</figcaption><div class="b-chart" aria-hidden="true">${top}`
+    + rows.map(r => `<div class="b-row">${r.swatch ? `<i class="${r.swatch}"></i> ` : ''}<span>${esc(r.l)}</span> <b>${r.v}</b></div>${r.mark ?? ''}`).join('')
     + `</div><div class="b-table b-nums"><table>${table}</table></div>`
     + `${b.note ? `<p class="b-note">${md(b.note)}</p>` : ''}${numbersButton(ui)}</figure>`;
 }
 const rowHtml = (l: unknown, cells: string[]) => `<tr><th scope="row">${esc(l)}</th>${cells.map(c => `<td class="num">${c}</td>`).join('')}</tr>`;
+
+/** Decimals in a number as JSON writes it: 2 for 0.25, 7 for 1e-7. */
+function decimals(x: number): number {
+  const [, frac = '', exp = '0'] = /^-?\d+(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(x)) ?? [];
+  return Math.min(100, Math.max(0, frac.length - Number(exp)));
+}
+/** A sum to as many decimals as its numbers have, so 0.1 + 0.2 is 0.3. */
+const add = (xs: number[]) => Number(xs.reduce((a, b) => a + b, 0).toFixed(Math.max(0, ...xs.map(decimals))));
 
 type Option = { name: string; scores: Record<string, [number, string]>; verdict: string; why: string; points: [string, string][]; src: string };
 
@@ -150,6 +158,22 @@ const BLOCKS: Record<string, (b: Block, draw: Draw) => string> = {
         mark: `<div class="b-span"><i style="inset-inline:${inset(num(x.lo) - min)} ${inset(max - num(x.hi))}"></i></div>` })),
       `<thead><tr><td></td>${[low, high].map(e => `<th scope="col" class="num">${esc(e)}</th>`).join('')}</tr></thead>`
       + `<tbody>${items.map(x => rowHtml(x.l, [shown(b.fmt, x.lo), shown(b.fmt, x.hi)])).join('')}</tbody>`);
+  },
+  // The bar is as long as the total or the target, whichever is more. The line marks the target; what's
+  // short of it is an empty stretch.
+  stack(b, draw) {
+    const { ui } = draw, items = list<{ l: string; v: number }>(b.items), target = b.target as { l: string; v: number } | undefined;
+    const parts = items.map(x => num(x?.v)), total = add(parts), goal = num(target?.v), missing = target ? Math.max(0, add([goal, -total])) : 0;
+    const full = Math.max(total, goal) || 1, width = (x: number) => `style="width:${percent(x)}"`;
+    const bar = `<div class="b-stack"><div class="st-all" ${width(total / full)}>${parts.map((v, i) => `<i class="st-${i + 1}" ${width(v / (total || 1))}></i>`).join('')}</div>`
+      + `${missing ? `<i class="st-miss" ${width(missing / full)}></i>` : ''}${target ? `<i class="st-goal" style="inset-inline-start:${percent(goal / full)}"></i>` : ''}</div>`;
+    const sums = [
+      { l: ui.stack.total, v: shown(b.fmt, total), swatch: 'st-sum' },
+      ...(target ? [{ l: target.l, v: shown(b.fmt, goal), swatch: 'st-goal' }, { l: ui.stack.missing, v: shown(b.fmt, missing), swatch: 'st-miss' }] : []),
+    ];
+    const rows = (of: { l: string; v: string }[]) => of.map(r => rowHtml(r.l, [r.v])).join('');
+    const each = items.map((x, i) => ({ l: x?.l, v: shown(b.fmt, x?.v), swatch: `st-${i + 1}` }));
+    return chartHtml(b, draw, bar, [...each, ...sums], `<tbody>${rows(each)}</tbody><tfoot>${rows(sums)}</tfoot>`);
   },
   // One table for the pips and the numbers. CSS lays it out as a grid, which can cost a table its
   // meaning in a screen reader, so the roles are written out.

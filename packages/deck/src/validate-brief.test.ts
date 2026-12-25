@@ -266,7 +266,7 @@ describe('pills', () => {
 
 describe('blocks', () => {
   it('are one of the known types', () => {
-    const types = 'p, h, list, steps, table, callout, terms, bars, range, compare, calc, checklist, tabs, plan';
+    const types = 'p, h, list, steps, table, callout, terms, bars, range, stack, compare, calc, checklist, tabs, plan';
     expect(block({ type: 'panels', items: [] })).toEqual([`part 1, section 1, block 1: \`type\` is "panels", which isn't a block type; use one of ${types}.`]);
     expect(block({ text: 'x' })).toEqual([`part 1, section 1, block 1: \`type\` is missing; add one of ${types}.`]);
     expect(block('text')).toEqual([`part 1, section 1, block 1: a block must be an object with a \`type\`, one of ${types}.`]);
@@ -326,6 +326,21 @@ describe('visual blocks', () => {
     expect(range({ l: 'b', lo: '€4', hi: 5 })).toEqual([`${at}, item 2: \`lo\` must be a number without its unit.`]);
     expect(range({ l: 'b {{good}}', lo: 4, hi: 5 })).toEqual([`${at}, item 2: \`l\` must be ${LABEL}.`]);
     expect(range({ l: 'b', lo: 4, hi: 5 }, { ends: ['sale'] })).toEqual([`${at}: \`ends\` must be a list of two names, for the low end and the high end.`]);
+  });
+
+  it('a stacked bar has 2 to 5 parts above 0 and an optional target above 0', () => {
+    const stack = (values: Json[], more: Json = {}) => block({ type: 'stack', title: 'T', fmt: '€{v}', items: values.map((v, i) => ({ l: `p${i}`, v })), ...more });
+    const items = `${at}: \`items\` must be a list of 2 to 5 parts of one total, each {"l": what it is, "v": the number}.`;
+    const target = (v: Json) => stack([1, 2], { target: { l: 'Goal', v } });
+    expect(stack([1, 0.5])).toEqual([]);
+    expect(stack([1, 2, 3, 4, 5], { target: { l: 'Goal', v: 20 }, note: 'n' })).toEqual([]);
+    expect(stack([1])).toEqual([items]);
+    expect(stack([1, 2, 3, 4, 5, 6])).toEqual([items]);
+    for (const v of [0, -1, '5', null]) {
+      expect(stack([1, v]), String(v)).toEqual([`${at}, item 2: \`v\` must be a number above 0, without its unit.`]);
+      expect(target(v), String(v)).toEqual([`${at}: \`target.v\` must be a number above 0, without its unit.`]);
+    }
+    expect(stack([1, 2], { target: 9 })).toEqual([`${at}: \`target\` must be the number the parts should reach, {"l": what it is, "v": the number}.`]);
   });
 
   const compare = (edit: (b: Json) => void) => {
@@ -470,7 +485,7 @@ describe('tabs', () => {
   it('hold any block but more tabs', () => {
     expect(tabs(p, { type: 'checklist', items: ['x'] })).toEqual([]);
     expect(tabs(p, { type: 'tabs', tabs: [] })).toEqual([`${at}, tab 1, block 2: a tab can't hold more tabs; put these blocks straight in the tab, or make each of these a tab of the outer block.`]);
-    expect(tabs({ type: 'panels' })).toEqual([`${at}, tab 1, block 1: \`type\` is "panels", which isn't a block type; use one of p, h, list, steps, table, callout, terms, bars, range, compare, calc, checklist.`]);
+    expect(tabs({ type: 'panels' })).toEqual([`${at}, tab 1, block 1: \`type\` is "panels", which isn't a block type; use one of p, h, list, steps, table, callout, terms, bars, range, stack, compare, calc, checklist.`]);
   });
 
   it('name the tab and block of an error inside them', () => {

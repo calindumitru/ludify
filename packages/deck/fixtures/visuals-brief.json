@@ -4,7 +4,7 @@
   "pills": {"good": {"label": "holds up", "tone": "good"}, "depends": {"label": "depends", "tone": "caution"}},
   "hero": {
     "title": "Every visual, at its limits",
-    "lead": "Made-up numbers that push the bars, the ranges and the score grid to their edges.",
+    "lead": "Made-up numbers that push the bars, the ranges, the stacked bars and the score grid to their edges.",
     "answer": {
       "text": "Nothing to choose here: every number is invented.",
       "sure": "low"
@@ -232,6 +232,25 @@
             }
           ],
           "src": [{"label": "Example test bench", "url": "https://example.org/two", "type": "test"}]
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "title": "Stacked bars",
+      "sections": [
+        {
+          "id": "totals",
+          "title": "Parts of one total",
+          "short": "Totals",
+          "blocks": [
+            {"type": "stack", "title": "Deposit for the workshop, below the target", "fmt": "€{v}", "items": [{"l": "Savings account", "v": 4200}, {"l": "Gift from an aunt", "v": 1500}, {"l": "Sale of the old van", "v": 900}], "target": {"l": "Deposit the landlord asks", "v": 9000}, "note": "Invented accounts, rounded to €100. {{judgment}}"},
+            {"type": "stack", "title": "Water used in a day, no target", "fmt": "{v} L", "items": [{"l": "Shower", "v": 52}, {"l": "Toilet", "v": 31}, {"l": "Washing machine", "v": 17}, {"l": "Kitchen", "v": 14}, {"l": "Garden", "v": 9}]},
+            {"type": "stack", "title": "Study hours, exactly on the target", "fmt": "{v:1} h", "items": [{"l": "Lectures", "v": 0.1}, {"l": "Reading", "v": 0.2}], "target": {"l": "Hours the course asks", "v": 0.3}},
+            {"type": "stack", "title": "Volunteer hours, above the target", "fmt": "{v} hours with travel and every meeting counted", "items": [{"l": "Saturday repairs with an unusually long name that has to wrap on a phone", "v": 46}, {"l": "Front desk", "v": 30}, {"l": "Fundraising", "v": 24}, {"l": "Newsletter", "v": 20}], "target": {"l": "Hours the grant asks for in its first year", "v": 80}},
+            {"type": "stack", "title": "Where the budget goes, with a part under 2%", "fmt": "€{v}", "items": [{"l": "Rent", "v": 11800}, {"l": "Stamps", "v": 40}, {"l": "Heating", "v": 2600}, {"l": "Insurance", "v": 150}, {"l": "Repairs", "v": 1900}], "target": {"l": "Budget for the year", "v": 18000}}
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/totals", "type": "test"}]
         }
       ]
     },

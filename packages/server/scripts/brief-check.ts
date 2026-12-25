@@ -2,8 +2,8 @@
 // headless Chromium. The quick, the thorough, the visuals and the interactive fixture at phone and desktop width, light and dark:
 // every section shows, the deck's bar doesn't, sources open from the keyboard, links go through the
 // host, every word is readable (contrast) and nothing scrolls sideways. In the visuals fixture, no two
-// texts of a bar chart, a range or a score grid overlap, and their buttons work by keyboard, by tap
-// and in the accessibility tree. In the interactive fixture, the sliders, presets, ticks and tabs work
+// texts of a bar chart, a range, a stacked bar or a score grid overlap, and their buttons work by keyboard, by tap
+// and in the accessibility tree; each stacked bar is filled and marked where its numbers say. In the interactive fixture, the sliders, presets, ticks and tabs work
 // by keyboard, the visuals work inside a tab, a tab that shortens the text leaves the marked section
 // alone, and ticks and numbers come back. The quick fixture's action plan is ticked, opened and copied from by
 // keyboard, with the clipboard working and blocked, and its ticks come back. The contents stays in view to the end, marks the section being read,
@@ -102,10 +102,10 @@ const overlaps = (frame: Frame) => frame.evaluate(() => {
       range.selectNodeContents(n);
       add(n, n.textContent!.trim().slice(0, 30), false, range.getClientRects());
     }
-    for (const m of fig.querySelectorAll('.b-bar, .b-span, .pips i, input')) {
+    for (const m of fig.querySelectorAll('.b-bar, .b-span, .b-stack, .b-row > i, .pips i, input')) {
       if (!m.getClientRects().length || !seen(m)) continue;
       const b = m.getBoundingClientRect();
-      add(m, `(${m.className || 'pip'})`, true, [m.matches('.b-span') ? new DOMRect(b.x - 6, b.y - 5, b.width + 12, b.height + 10) : b]); // the dots stick out
+      add(m, `(${m.className || 'pip'})`, true, [m.matches('.b-span') ? new DOMRect(b.x - 6, b.y - 5, b.width + 12, b.height + 10) : m.matches('.b-stack') ? new DOMRect(b.x, b.y - 7, b.width, b.height + 14) : b]); // the dots and the target line stick out
     }
     texts += boxes.filter(b => !b.mark).length;
     boxes.forEach((a, i) => {
@@ -139,6 +139,23 @@ async function checkVisuals(page: Page, frame: Frame, name: string, shot: string
   const barTree = await bars.ariaSnapshot(), gridTree = await grid.ariaSnapshot();
   for (const s of ['table', 'rowheader "Bristles"', 'cell "51%"', 'button "Show numbers"']) if (!barTree.includes(s)) bad(`no ${s} for a screen reader in:\n${barTree}`);
   for (const s of ['table', 'columnheader "Hair pickup"', 'button "Roller A"', 'cell "4/5 low confidence"']) if (!gridTree.includes(s)) bad(`no ${s} for a screen reader in:\n${gridTree}`);
+
+  // The stacked bars: how much of each is filled, where the target line is, and the thinnest part.
+  const stacks = await frame.$$eval('.b-stack', x => x.map(s => {
+    const box = s.getBoundingClientRect(), at = (e: Element | null, edge: 'left' | 'right') => (e ? Math.round((e.getBoundingClientRect()[edge] - box.left) / box.width * 1000) / 10 : null);
+    const goal = s.querySelector('.st-goal'), parts = [...s.querySelectorAll('.st-all i')].map(i => i.getBoundingClientRect());
+    return { filled: at(s.querySelector('.st-all'), 'right')!, line: goal && at(goal, 'left')! + 150 / box.width, thinnest: Math.min(...parts.map(r => r.width)), looks: new Set([...s.querySelectorAll('.st-all i')].map(i => getComputedStyle(i).background)).size === parts.length };
+  }));
+  const wanted = [[73.3, 100], [100, null], [100, 100], [100, 66.7], [91.6, 100]]; // below, no target, exactly on it, above, a part under 2%
+  stacks.forEach(({ filled, line, thinnest, looks }, i) => {
+    const [f, l] = wanted[i] as [number, number | null];
+    if (Math.abs(filled - f) > 0.3 || (l === null ? line !== null : line === null || Math.abs(line - l) > 0.3) || thinnest < 4.9 || !looks) bad(`stacked bar ${i + 1}: ${JSON.stringify(stacks[i])}, not filled to ${f}% with the line at ${l}%`);
+  });
+  if (stacks.length !== wanted.length) bad(`${stacks.length} stacked bars, not ${wanted.length}`);
+  const stackTree = await frame.locator('.b-fig:has(.b-stack)').first().ariaSnapshot();
+  for (const s of ['row "Savings account €4200"', 'row "Total €6600"', 'row "Deposit the landlord asks €9000"', 'row "Still missing €2400"', 'button "Show numbers"']) if (!stackTree.includes(s)) bad(`no ${s} for a screen reader in:\n${stackTree}`);
+  said.push(`stacked bars filled to ${stacks.map(s => `${s.filled}%`).join(', ')}, thinnest part ${Math.min(...stacks.map(s => s.thinnest))}px`);
+  await frame.locator('.b-sec:has(.b-stack)').screenshot({ path: `${shots}/${shot}-stack.png` });
 
   // An option: Enter opens it, Enter on another swaps them, Space closes, and a tap on a row does the same.
   const options = grid.locator('tbody button');
