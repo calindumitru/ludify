@@ -1,10 +1,11 @@
 // validateBrief checks a model-written brief against brief.schema.json and the rules a schema can't
 // express, and says what's wrong in plain sentences the model can act on. Like validateDeck, it
-// never runs the brief's text and needs no generated code.
+// never runs the brief's text and needs no generated code. A partly broken brief comes back without
+// its broken blocks, with `skipped` naming what is missing; a broken frame gives no brief.
 import { Validator, type OutputUnit } from '@cfworker/json-schema';
 import schema from '../brief.schema.json' with { type: 'json' };
 import { markIds } from './markdown.ts';
-import { bytes, describer, isHttpsUrl, isObject, langRepeats, pointer, sentences, type Node, type Place } from './schema-errors.ts';
+import { bytes, describer, isHttpsUrl, isObject, langRepeats, missingKey, pointer, sentences, type Node, type Place } from './schema-errors.ts';
 
 export const MAX_BRIEF_BYTES = 96 * 1024;
 export const MAX_PILLS = 5;
@@ -12,6 +13,7 @@ export const TOPIC_PARTS = { min: 3, max: 6 };
 /** The most a brief holds at each depth. */
 export const CEILINGS = { quick: { sections: 12, callouts: 3 }, thorough: { sections: 30, callouts: 6 } };
 
+// `brief` is what can be shown, so it's there with `ok: false` too, unless the frame is broken.
 export type BriefResult = { ok: boolean; errors: string[]; brief: Brief | null };
 
 // The shape after validation; the schema is the full contract.
@@ -20,9 +22,14 @@ export type Source = { label: string; url?: string; type: string };
 export type Section = { id: string; title: string; short: string; lede?: string; blocks: Block[]; src?: Source[] };
 export type Part = { id: string; title: string; intro?: string; sections: Section[] };
 export type Hero = { kicker?: string; title: string; lead: string; facts?: { v: string; l: string }[]; disclaimer: string };
+// A section that is missing, or is missing something: its place in the brief as written, and its name
+// if it has one. Why goes to the model, never to the page.
+export type LeftOut = { part: number; section: number; name?: string; missing: ('section' | 'content' | 'sources')[] };
 export type Brief = {
   lang: string; depth: keyof typeof CEILINGS; ui?: Record<string, unknown>;
   pills?: Record<string, { label: string; tone: string }>; hero: Hero; parts: Part[];
+  /** Only on a partly broken brief; not a field a model can send. */
+  skipped?: LeftOut[];
 };
 
 type Obj = Record<string, unknown>;
@@ -148,18 +155,23 @@ function structureRules(parts: { sections: unknown[] }[], all: At[]): string[] {
       errors.push(`part ${i + 1}: \`decisions\` and \`limits\` need a closing part of their own; move the other sections to an earlier part.`);
   });
 
-  const seen = new Map<unknown, string>();
-  for (const { section: { id }, where } of all) {
-    if (typeof id !== 'string') continue;
-    if (seen.has(id)) errors.push(`${where}: \`id\` "${id}" is already used by ${seen.get(id)}; give each section its own id.`);
-    else seen.set(id, where);
-  }
-
   const at = (id: string) => all.findIndex(x => x.section.id === id);
   const limits = at('limits'), decisions = at('decisions'), last = all.length - 1;
   if (limits < 0) errors.push("The brief has no limits section; end it with a closing part whose last section has `id: \"limits\"` and says what the research can't tell the reader.");
   else if (limits !== last) errors.push(`${all[limits].where}: \`limits\` must be the brief's last section; move it to the end.`);
   else if (decisions >= 0 && decisions !== last - 1) errors.push(`${all[decisions].where}: \`decisions\` must come right before \`limits\`; move it there.`);
+  return errors;
+}
+
+// The sections whose id an earlier one already has, each with its error.
+function repeatedIds(all: At[]): Map<Obj, string> {
+  const errors = new Map<Obj, string>(), seen = new Map<string, string>();
+  for (const { section, where } of all) {
+    const { id } = section;
+    if (typeof id !== 'string') continue;
+    if (seen.has(id)) errors.set(section, `${where}: \`id\` "${id}" is already used by ${seen.get(id)}; give each section its own id.`);
+    else seen.set(id, where);
+  }
   return errors;
 }
 
@@ -171,19 +183,35 @@ function ceilingRules(depth: unknown, sections: number, callouts: number): strin
   return errors;
 }
 
-function sourceRules({ section, where }: At): string[] {
-  const src = items(section.src), errors: string[] = [];
-  if (!isClosing(section) && (section.src === undefined || (Array.isArray(section.src) && src.length === 0)))
-    errors.push(`${where}: \`src\` is missing; add ${describe(defs.section.properties!.src)}.`);
-  src.forEach((s, i) => {
-    if (!isObject(s)) return;
-    const at = `${where}, source ${i + 1}`, shape = new RegExp(defs.source.properties!.url.pattern as string);
-    if (s.url === undefined && s.type !== undefined && s.type !== 'notes') errors.push(`${at}: \`url\` is missing; add an https URL, or use type "notes" for a fact from the user's notes.`);
-    // A URL that fails the schema's pattern is already reported.
-    else if (typeof s.url === 'string' && shape.test(s.url) && !isHttpsUrl(s.url)) errors.push(`${at}: \`url\` must be an https URL.`);
-  });
-  return errors;
+const needsSource = ({ section }: At) => !isClosing(section) && (section.src === undefined || (Array.isArray(section.src) && section.src.length === 0));
+
+function sourceErrors(s: unknown, at: string): string[] {
+  if (!isObject(s)) return [];
+  const shape = new RegExp(defs.source.properties!.url.pattern as string);
+  if (s.url === undefined && s.type !== undefined && s.type !== 'notes') return [`${at}: \`url\` is missing; add an https URL, or use type "notes" for a fact from the user's notes.`];
+  // A URL that fails the schema's pattern is already reported.
+  return typeof s.url === 'string' && shape.test(s.url) && !isHttpsUrl(s.url) ? [`${at}: \`url\` must be an https URL.`] : [];
 }
+
+// ---------- repairs ----------
+
+/** `ui` without the strings that are wrong, so the English fills in; `bad` holds their paths. */
+function goodUi(ui: unknown, bad: string[][]): Obj | undefined {
+  if (!isObject(ui)) return undefined;
+  const out = structuredClone(ui);
+  for (const path of bad) {
+    const map = path.slice(0, -1).reduce<unknown>((o, k) => (isObject(o) ? o[k] : undefined), out);
+    if (isObject(map)) delete map[path.at(-1)!];
+  }
+  return out;
+}
+
+/** The pills, each broken one kept readable: its id stands in for a label, no colour for a tone. */
+const goodPills = (pills: Obj, bad: Set<string>) => Object.fromEntries(Object.entries(pills).map(([id, p]) => {
+  if (!bad.has(id)) return [id, p];
+  const { label, tone } = isObject(p) ? p : {};
+  return [id, { label: typeof label === 'string' && label ? label : id, tone: (defs.pill.properties!.tone.enum as unknown[]).includes(tone) ? tone : 'unknown' }];
+})) as Brief['pills'];
 
 // ---------- the check ----------
 
@@ -212,41 +240,96 @@ function check(json: unknown): BriefResult {
   // The frame's errors, kept by the part and section they belong to, so the list reads in the
   // brief's order.
   const whole: string[] = [], byPlace = new Map<string, string[]>();
+  // What those errors cost: the whole brief (the hero or a part), or a field of a section or `ui`,
+  // or a pill. `faults` holds a section's broken fields, a source as "src.<index>".
+  let broken = false;
+  const faults = new Map<string, Set<string>>(), badUi: string[][] = [], badPills = new Set<string>();
   for (const e of frame.validate(input).errors) {
-    const [head, p, key, s] = pointer(e.instanceLocation);
+    const path = pointer(e.instanceLocation), missing = missingKey(e);
+    const [head, p, key, s] = path;
     const place = head === 'parts' && p !== undefined ? (key === 'sections' && s !== undefined ? `${p}.${s}` : p) : null;
     const errs = says([e], schema as unknown as Node, 'brief', `The brief must be ${SHAPE}.`);
     if (place === null) whole.push(...errs);
     else byPlace.set(place, [...(byPlace.get(place) ?? []), ...errs]);
+
+    const at = missing ? [...path, missing] : path;
+    if (errs.length === 0) continue; // it only says that something under it failed
+    if (head === 'ui') badUi.push(path.slice(1));
+    else if (head === 'pills') badPills.add(p);
+    else if (['false', 'maxItems'].includes(e.keyword)) continue; // an unknown field is never drawn; a key fact too many still is
+    else if (place?.includes('.')) faults.set(place, (faults.get(place) ?? new Set()).add(at[4] === 'src' && at[5] ? `src.${at[5]}` : at[4] ?? 'section'));
+    else if (at[0] === 'hero' || at[0] === 'parts') broken = true;
   }
   if (typeof input.lang === 'string' && langRepeats(input.lang))
     whole.push(`brief: \`lang\` must be ${describe(schema.properties.lang as Node)}, with no variant or extension used twice.`);
   const pills = isObject(input.pills) ? input.pills : {};
   whole.push(...pillRules(pills));
   const known = [...Object.keys(pills), ...MARKERS];
-  whole.push(...markErrors(input.hero, known, 'hero'));
+  const heroMarks = markErrors(input.hero, known, 'hero');
+  whole.push(...heroMarks);
 
   const parts = items(input.parts).map(p => (isObject(p) ? { ...p, sections: items(p.sections) } : { sections: [] }) as Obj & { sections: unknown[] });
-  const inside: string[] = [], all: At[] = [];
-  let callouts = 0;
+  const inside: string[] = [], all: At[] = parts.flatMap((part, pi) => part.sections.map((s, si) => ({ section: isObject(s) ? s : {}, where: `part ${pi + 1}, section ${si + 1}` })));
+  const repeated = repeatedIds(all);
+  const kept: Part[] = [], skipped: LeftOut[] = [];
+  let callouts = 0, next = 0;
   parts.forEach((part, pi) => {
-    inside.push(...(byPlace.get(String(pi)) ?? []), ...markErrors([part.title, part.intro], known, `part ${pi + 1}`));
+    const partMarks = markErrors([part.title, part.intro], known, `part ${pi + 1}`), sections: Section[] = [];
+    if (partMarks.length) broken = true;
+    inside.push(...(byPlace.get(String(pi)) ?? []), ...partMarks);
     part.sections.forEach((s, si) => {
-      const section = isObject(s) ? s : {}, where = `part ${pi + 1}, section ${si + 1}`, at = { section, where };
-      all.push(at);
-      inside.push(...(byPlace.get(`${pi}.${si}`) ?? []), ...markErrors([section.title, section.lede], known, where));
-      items(section.blocks).forEach((b, bi) => {
+      const at = all[next++], { section, where } = at, bad = faults.get(`${pi}.${si}`) ?? new Set();
+      inside.push(...(byPlace.get(`${pi}.${si}`) ?? []));
+      for (const field of ['title', 'lede']) {
+        const errs = markErrors(section[field], known, where);
+        if (errs.length) bad.add(field);
+        inside.push(...errs);
+      }
+      const blocks = items(section.blocks).filter((b, bi) => {
         const here = `${where}, block ${bi + 1}`;
         if (isObject(b) && b.type === 'callout') callouts++;
         const errs = blockErrors(b, here);
-        inside.push(...(errs.length ? errs : markErrors(b, known, here)));
+        if (!errs.length) errs.push(...markErrors(b, known, here));
+        inside.push(...errs);
+        return errs.length === 0;
       });
-      if (isObject(s)) inside.push(...sourceRules(at));
+      if (isObject(s) && needsSource(at)) {
+        inside.push(`${where}: \`src\` is missing; add ${describe(defs.section.properties!.src)}.`);
+        bad.add('src');
+      }
+      const src = items(section.src).filter((x, i) => {
+        const errs = sourceErrors(x, `${where}, source ${i + 1}`);
+        inside.push(...errs);
+        return errs.length === 0 && !bad.has(`src.${i}`);
+      });
+
+      const gone = blocks.length === 0 || repeated.has(section) || ['section', 'id', 'title', 'short'].some(f => bad.has(f));
+      const missing: LeftOut['missing'] = gone ? ['section'] : [
+        ...(bad.has('lede') || blocks.length < items(section.blocks).length ? ['content' as const] : []),
+        ...(bad.has('src') || src.length < items(section.src).length ? ['sources' as const] : []),
+      ];
+      if (missing.length) {
+        const name = [bad.has('title') ? '' : section.title, section.short].find(x => typeof x === 'string' && x) as string | undefined;
+        skipped.push({ part: pi + 1, section: si + 1, ...(name && { name }), missing });
+      }
+      if (gone && section.id === 'limits') broken = true;
+      const { lede, src: _, ...rest } = section;
+      if (!gone) sections.push({ ...rest, ...(lede !== undefined && !bad.has('lede') && { lede }), blocks, ...(section.src !== undefined && { src }) } as Section);
     });
+    if (sections.length) kept.push({ ...part, sections } as unknown as Part);
   });
 
   // With no list of parts there is no structure to speak of; the frame already says so.
-  const structure = Array.isArray(input.parts) ? [...structureRules(parts, all), ...ceilingRules(input.depth, all.length, callouts)] : [];
-  const errors = [...new Set([...whole, ...structure, ...inside])];
-  return errors.length ? { ok: false, errors, brief: null } : { ok: true, errors, brief: input as unknown as Brief };
+  const structure = Array.isArray(input.parts) ? structureRules(parts, all) : [];
+  const ceilings = Array.isArray(input.parts) ? ceilingRules(input.depth, all.length, callouts) : [];
+  const errors = [...new Set([...whole, ...structure, ...repeated.values(), ...ceilings, ...inside])];
+  if (!errors.length) return { ok: true, errors, brief: input as unknown as Brief };
+  if (broken || heroMarks.length || structure.length) return { ok: false, errors, brief: null };
+  if (kept.every(p => p.sections.every(isClosing))) return { ok: false, errors: [...errors, 'The brief has no valid section before the closing part; fix the sections above.'], brief: null };
+  const ui = goodUi(input.ui, badUi);
+  const brief = {
+    lang: input.lang, depth: input.depth, ...(ui && { ui }), pills: goodPills(pills, badPills), hero: input.hero, parts: kept,
+    ...(skipped.length && { skipped }),
+  } as Brief;
+  return { ok: false, errors, brief };
 }

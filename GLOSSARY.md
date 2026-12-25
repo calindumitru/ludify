@@ -119,6 +119,11 @@ What `ludify_render` plays when the model's second try at a deck still has broke
 cards, under a note at the top naming each card left out, with one reason in the deck's language.
 _Avoid_: Broken deck, fallback deck
 
+**Partial brief**:
+What `ludify_render` shows on the first try when parts of a brief are broken: the valid blocks, under
+a note at the top naming each section that is left out or missing something, in the brief's language.
+_Avoid_: Broken brief, fallback brief
+
 **Source tag**:
 The label on an info card naming where its fact comes from (official, study, test, vendor, notes),
 plus an evidence grade when the card claims an effect.

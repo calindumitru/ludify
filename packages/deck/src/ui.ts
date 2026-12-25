@@ -88,6 +88,8 @@ export const DEFAULT_BRIEF_UI = {
   callouts: { tip: 'Tip', warn: 'Watch out', key: 'Key point', stop: 'Stop' },
   judgment: 'judgment',
   scenario: 'scenario',
+  skippedNote: 'Some of this brief had a problem and is left out:',
+  skipped: { section: 'the whole section', content: 'some of its content', sources: 'one or more sources' },
 };
 
 export type BriefUi = typeof DEFAULT_BRIEF_UI & Record<string, unknown>;

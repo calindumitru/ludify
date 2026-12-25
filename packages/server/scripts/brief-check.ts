@@ -3,7 +3,8 @@
 // every section shows, the deck's bar doesn't, sources open from the keyboard, links go through the
 // host, every word is readable (contrast) and nothing scrolls sideways. The contents stays in view to
 // the end, marks the section being read, works by keyboard, and the place comes back. The Romanian fixture shows
-// no English, a hostile brief shows as plain text, and a broken one shows a short note.
+// no English, a hostile brief shows as plain text, a partly broken one names what it is missing at the
+// top, and one with a broken frame shows a short note instead.
 // Screenshots: dist/shots/brief/.
 // Usage: node scripts/brief-check.ts   (run `npm run build` first)
 import { mkdir } from 'node:fs/promises';
@@ -237,9 +238,45 @@ for (const width of [PHONE, DESKTOP]) {
   await page.close();
 }
 
-// A broken brief shows a short note, not a brief.
+// Partly broken: the note comes first and names the section in the brief's language, never the
+// validator's words; the contents has only the sections shown, and the last one works and is kept.
+for (const [file, lead, item] of [
+  ['broken-block-brief', 'O parte din text avea o problemă și lipsește:', 'Prețul de cumpărare: o parte din conținut'],
+  ['empty-section-brief', 'Some of this brief had a problem and is left out:', 'What upkeep costs: the whole section'],
+]) for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
+  const name = `${file} ${width}px ${dark ? 'dark' : 'light'}`, result = renderBrief(await loadDeck(`${file}.json`));
+  const { page, frame } = await open(result, name, width, dark, { storage: true });
+  const seen = (f: Frame) => f.evaluate(() => ({
+    first: document.querySelector('main')!.firstElementChild!.className,
+    note: [...document.querySelectorAll('.left-out p, .left-out li')].map(e => e.textContent!.trim()),
+    entries: [...document.querySelectorAll<HTMLElement>('[data-sec]')].map(e => e.dataset.sec),
+    sections: [...document.querySelectorAll('.b-sec')].map(e => e.id),
+    text: `${document.body.innerText}`,
+  }));
+  const got = await seen(frame);
+  if (got.first !== 'left-out') errs.push(`${name}: the first thing in the brief is "${got.first}", not the note`);
+  if (JSON.stringify(got.note) !== JSON.stringify([lead, item])) errs.push(`${name}: the note says ${JSON.stringify(got.note)}`);
+  if (JSON.stringify(got.entries) !== JSON.stringify(got.sections) || got.sections.length !== 4) errs.push(`${name}: the contents has ${got.entries.join(', ')} for ${got.sections.join(', ')}`);
+  if (/part \d, section|block \d|isn't a|give one per|`/.test(got.text)) errs.push(`${name}: the validator's words show`);
+  const w = await sideways(frame, name, errs), { lowest, low } = await contrast(frame);
+  if (low.length) errs.push(`${name}: hard to read: ${low.join(', ')}`);
+  await page.screenshot({ path: `${shots}/${file}-${width}-${dark ? 'dark' : 'light'}.png`, clip: { x: 0, y: 0, width, height: width < 640 ? 520 : 600 } });
+  const target = got.sections[1].slice(4);
+  if (width < 640) await frame.locator('.b-open').click();
+  await frame.locator(`[data-sec="sec-${target}"]`).click();
+  const chosen = await contents(frame);
+  if (chosen.focus !== `sec-${target}`) errs.push(`${name}: the entry for ${target} went to "${chosen.focus}"`);
+  const back = await open(result, name, width, dark, { storage: true, again: page });
+  await page.waitForTimeout(120);
+  const again = await contents(back.frame);
+  if (again.marked !== chosen.marked || again.top !== chosen.top) errs.push(`${name}: reopened at ${again.marked} (${again.top}px), not ${chosen.marked} (${chosen.top}px)`);
+  console.log(`${name}: note "${got.note.join(' / ')}"; ${got.entries.length} contents entries for ${got.sections.length} sections; ${target} at ${chosen.top}px, reopened at ${again.top}px; width ${w}; lowest contrast ${lowest}`);
+  await page.close();
+}
+
+// A broken frame shows a short note, not a brief.
 {
-  const { page, frame } = await openInHost(browser, PLAYER_HTML, renderBrief({ lang: 'en' }), 'broken', errs, { width: PHONE });
+  const { page, frame } = await openInHost(browser, PLAYER_HTML, renderBrief(await loadDeck('broken-frame-brief.json')), 'broken', errs, { width: PHONE });
   await frame.waitForFunction(() => /had problems/.test(document.getElementById('main')?.textContent ?? ''), null, { timeout: 10_000 }).catch(() => {});
   const note = (await frame.locator('#main').innerText()).trim();
   if (!/^This brief had problems/.test(note)) errs.push(`broken: the note reads "${note}"`);

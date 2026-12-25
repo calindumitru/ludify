@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import deckSchema from '../deck.schema.json' with { type: 'json' };
 import schema from '../brief.schema.json' with { type: 'json' };
+import brokenBlock from '../fixtures/broken-block-brief.json' with { type: 'json' };
+import brokenFrame from '../fixtures/broken-frame-brief.json' with { type: 'json' };
+import emptySection from '../fixtures/empty-section-brief.json' with { type: 'json' };
 import quick from '../fixtures/quick-brief.json' with { type: 'json' };
 import ro from '../fixtures/ro-brief.json' with { type: 'json' };
 import thorough from '../fixtures/thorough-brief.json' with { type: 'json' };
@@ -16,7 +19,7 @@ const errorsAfter = (edit: (brief: Json) => void, base: Json = quick): string[] 
   edit(brief);
   const result = validateBrief(brief);
   expect(result.ok).toBe(result.errors.length === 0);
-  expect(result.brief === null).toBe(!result.ok);
+  if (result.ok) expect(result.brief).toEqual(brief);
   return result.errors;
 };
 const block = (b: Json): string[] => errorsAfter(x => { x.parts[0].sections[0].blocks = [b]; });
@@ -284,4 +287,100 @@ it('lists every problem at once, in the order of the brief', () => {
     b.parts[2].sections[0].src = [];
     b.parts[1].sections[0].blocks[0].items[1].d = 9;
   }).map(e => e.split(':')[0])).toEqual(['brief', 'part 1, section 1, block 1', 'part 2, section 1, block 1, item 2', 'part 3, section 1']);
+});
+
+describe('a partly broken brief', () => {
+  const partial = (edit: (brief: Json) => void, base: Json = quick) => {
+    const brief = structuredClone(base);
+    edit(brief);
+    const { ok, errors, brief: shown } = validateBrief(brief);
+    expect(ok).toBe(false);
+    expect(errors.length).toBeGreaterThan(0);
+    return shown as Json;
+  };
+  const none = (edit: (brief: Json) => void) => expect(partial(edit)).toBeNull();
+  const ids = (b: Json) => b.parts.flatMap((p: Json) => p.sections.map((s: Json) => s.id));
+
+  it('leaves out a broken block and says which section it is missing from', () => {
+    const b = partial(() => {}, brokenBlock);
+    expect(b.parts[0].sections[0].blocks).toEqual([brokenBlock.parts[0].sections[0].blocks[0], brokenBlock.parts[0].sections[0].blocks[2]]);
+    expect(b.parts.slice(1)).toEqual(brokenBlock.parts.slice(1));
+    expect(b.skipped).toEqual([{ part: 1, section: 1, name: 'Prețul de cumpărare', missing: ['content'] }]);
+  });
+
+  it('leaves out a section left empty', () => {
+    const b = partial(() => {}, emptySection);
+    expect(ids(b)).toEqual(['buying', 'size', 'lock', 'limits']);
+    expect(b.skipped).toEqual([{ part: 1, section: 2, name: 'What upkeep costs', missing: ['section'] }]);
+  });
+
+  it('leaves out a part left empty, as long as one topic section is left', () => {
+    const b = partial(x => { x.parts[2].sections[0].blocks = [{ type: 'p' }]; });
+    expect(b.parts.map((p: Json) => p.id)).toEqual(['costs', 'house', 'close']);
+    const all = structuredClone(quick) as Json;
+    for (const p of all.parts.slice(0, 3)) for (const s of p.sections) s.blocks = [];
+    const result = validateBrief(all);
+    expect(result.brief).toBeNull();
+    expect(result.errors).toContain('The brief has no valid section before the closing part; fix the sections above.');
+  });
+
+  it('shows nothing when the hero, the parts or the limits section is broken', () => {
+    expect(validateBrief(brokenFrame).brief).toBeNull();
+    none(b => { delete b.hero; });
+    none(b => { b.hero.disclaimer = ''; });
+    none(b => { b.hero.lead += ' {{nope}}'; });
+    none(b => { delete b.parts; });
+    none(b => { delete b.parts[1].title; });
+    none(b => { b.parts[1].sections = []; });
+    none(b => { b.parts.splice(1, 1); });
+    none(b => { b.parts[3].sections.pop(); });
+    none(b => { delete b.parts[3].sections[1].title; });
+    none(b => { b.parts[3].sections.reverse(); });
+  });
+
+  it('keeps the limits section without one broken block of several', () => {
+    const b = partial(x => { x.parts[3].sections[1].blocks.push({ type: 'p' }); });
+    expect(b.parts[3].sections[1]).toEqual(quick.parts[3].sections[1]);
+    expect(b.skipped).toEqual([{ part: 4, section: 2, name: "What this can't tell you", missing: ['content'] }]);
+  });
+
+  it('leaves out a section without a usable id, title or short name', () => {
+    expect(partial(b => { delete b.parts[0].sections[0].title; }).skipped).toEqual([{ part: 1, section: 1, name: 'Install price', missing: ['section'] }]);
+    expect(partial(b => { b.parts[0].sections[1] = 7; }).skipped).toEqual([{ part: 1, section: 2, missing: ['section'] }]);
+    const b = partial(x => { x.parts[2].sections[0].id = 'install'; });
+    expect(ids(b)).toEqual(['install', 'running', 'insulation', 'words', 'decisions', 'limits']);
+    expect(b.skipped).toEqual([{ part: 3, section: 1, name: 'Air-source or ground-source', missing: ['section'] }]);
+  });
+
+  it('leaves out a broken opening line or source, and keeps the section', () => {
+    const b = partial(x => { x.parts[0].sections[0].lede = 5; x.parts[0].sections[0].src[0].url = 'http://example.org/'; delete x.parts[0].sections[1].src; });
+    expect(b.parts[0].sections[0]).toEqual({ ...quick.parts[0].sections[0], lede: undefined, src: [{ label: 'Your quote from March', type: 'notes' }] });
+    expect(b.parts[0].sections[1].blocks).toEqual(quick.parts[0].sections[1].blocks);
+    expect(b.skipped).toEqual([
+      { part: 1, section: 1, name: 'The price of the installation', missing: ['content', 'sources'] },
+      { part: 1, section: 2, name: 'What it costs to run', missing: ['sources'] },
+    ]);
+  });
+
+  it('drops nothing when a cap is exceeded', () => {
+    const b = partial(x => {
+      for (let i = 0; i < 8; i++) x.parts[0].sections.push(section(`more-${i}`));
+      for (let i = 0; i < 4; i++) x.parts[0].sections[0].blocks.push({ type: 'callout', tone: 'tip', text: 'x' });
+      for (const id of ['a', 'b', 'c']) x.pills[id] = { label: id, tone: 'good' };
+    });
+    expect([ids(b).length, b.parts[0].sections[0].blocks.length, Object.keys(b.pills).length]).toEqual([15, 7, 6]);
+    expect(b.skipped).toBeUndefined();
+  });
+
+  it('uses the English for a broken ui string, the id for a broken pill label, and drops nothing', () => {
+    const b = partial(x => {
+      x.lang = 'english!'; x.depth = 'deep'; x.skipped = [{ part: 1 }];
+      x.ui = { contents: 7, judgment: 'my view', sources: { study: '<b>Study</b>', test: 'Trial' } };
+      x.pills.good = { tone: 'red' }; x.pills.you = null;
+    });
+    expect(b.ui).toEqual({ judgment: 'my view', sources: { test: 'Trial' } });
+    expect(b.pills).toEqual({ ...quick.pills, good: { label: 'good', tone: 'unknown' }, you: { label: 'you', tone: 'unknown' } });
+    expect(b.parts).toEqual(quick.parts);
+    expect(b.skipped).toBeUndefined();
+  });
 });

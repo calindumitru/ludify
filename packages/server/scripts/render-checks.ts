@@ -142,7 +142,36 @@ export async function checkBigBrief(client: Client) {
   return bytes;
 }
 
-// A broken brief: a tool error listing exactly what validateBrief found.
+// A partly broken brief shows on the first try; the text lists the problems and asks for one line to
+// the user, not for a new brief.
+export async function checkPartialBrief(client: Client, name: string) {
+  const brief = await loadDeck(name);
+  const result = await client.callTool({ name: 'ludify_render', arguments: { brief } });
+  const text = textOf(result.content);
+  assert.notEqual(result.isError, true, `a partly broken brief shows: ${text}`);
+  const found = validateBrief(brief);
+  assert.deepEqual(result._meta, { brief: found.brief }, 'the player gets the valid blocks and what is left out');
+  assert.equal(found.brief?.skipped?.length, 1, `${name}: one section is named`);
+  const lines = text.split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2));
+  assert.deepEqual(lines, found.errors, 'the text lists what is wrong');
+  assert.equal(lines.length, 1, text);
+  assert.ok(!JSON.stringify(result._meta).includes(lines[0]), 'the player never gets the errors');
+  assert.match(text, /Tell the user in one line .*; call ludify_render again only if they ask/);
+  return text;
+}
+
+// A broken frame: a tool error, with nothing for the player.
+export async function checkBrokenFrame(client: Client) {
+  const brief = await loadDeck('broken-frame-brief.json');
+  const result = await client.callTool({ name: 'ludify_render', arguments: { brief } });
+  const text = textOf(result.content);
+  assert.equal(result.isError, true, 'a brief without its limits section is a tool error');
+  assert.deepEqual(text.split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2)), validateBrief(brief).errors);
+  assert.deepEqual(result._meta, { format: 'brief' });
+  return text;
+}
+
+// A brief broken in its hero and elsewhere: a tool error listing exactly what validateBrief found.
 export async function checkBadBrief(client: Client) {
   const brief = await loadDeck('quick-brief.json');
   delete brief.hero.disclaimer;

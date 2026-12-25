@@ -1,11 +1,11 @@
 // Smoke test: starts the Worker in `wrangler dev` (the real Workers runtime, locally) and calls
 // ludify_plan (a plan with extras, one in Romanian, then bad extras), ludify_guide, then ludify_render over MCP: the quick fixture deck; a broken copy on attempt 1 and,
 // with its deck-level problem, on attempt 2; a deck with broken cards on attempt 2 (partial); then a brief
-// on its own, one of 60 KB, a broken one, and neither a deck nor a brief.
+// on its own, one of 60 KB, two partly broken ones, one with a broken frame, one broken all over, and neither a deck nor a brief.
 // Usage: node scripts/smoke.ts [port]   (default 8791; run `npm run build` first)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkBadBrief, checkBigBrief, checkBrief, checkDeckLevel, checkGuide, checkInvalid, checkNeither, checkPlan, checkPlanErrors, checkPlanRo, checkPartial, checkTool, checkValid, connect } from './render-checks.ts';
+import { checkBadBrief, checkBigBrief, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkInvalid, checkNeither, checkPlan, checkPlanErrors, checkPlanRo, checkPartial, checkPartialBrief, checkTool, checkValid, connect } from './render-checks.ts';
 
 const port = Number(process.argv[2] ?? 8791);
 const base = `http://127.0.0.1:${port}`;
@@ -66,6 +66,14 @@ try {
   t = Date.now();
   const big = await checkBigBrief(client);
   console.log(`ok: a brief of ${big} bytes gets through (${Date.now() - t} ms)`);
+  for (const name of ['broken-block-brief.json', 'empty-section-brief.json']) {
+    t = Date.now();
+    const shown = await checkPartialBrief(client, name);
+    console.log(`ok: ${name} shows on the first try (${Date.now() - t} ms):\n${shown.replace(/^/gm, '    ')}`);
+  }
+  t = Date.now();
+  const frame = await checkBrokenFrame(client);
+  console.log(`ok: a brief with a broken frame is a tool error (${Date.now() - t} ms):\n${frame.replace(/^/gm, '    ')}`);
   t = Date.now();
   const badBrief = await checkBadBrief(client);
   console.log(`ok: a broken brief is a tool error (${Date.now() - t} ms):\n${badBrief.replace(/^/gm, '    ')}`);

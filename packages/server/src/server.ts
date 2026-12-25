@@ -13,7 +13,7 @@ import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
 // Hosts cache a UI resource by its URI, so a player change that old pages can't take bumps it.
-export const PLAYER_URI = 'ui://ludify/deck-player-v5.html';
+export const PLAYER_URI = 'ui://ludify/deck-player-v7.html';
 export const FORM_URI = 'ui://ludify/plan-form-v2.html';
 
 // The engine's stylesheet loads its fonts from Google Fonts; the host's sandbox allows only these.
@@ -64,8 +64,10 @@ export async function render(input: unknown, attempt = 1): Promise<CallToolResul
   };
 }
 
-// A brief on its own, in the same player. A broken one comes back as the list to fix, whatever the
-// attempt; `format` tells the player which of the two it isn't showing.
+// A brief on its own, in the same player. A partly broken one shows at once without its broken blocks,
+// because sending a whole brief again costs minutes; the errors go to the model only. A broken frame
+// leaves nothing to show, so it comes back as the list to fix; `format` tells the player which of the
+// two it isn't showing.
 export function renderBrief(input: unknown): CallToolResult {
   const { brief, errors } = validateBrief(input);
   if (!brief) {
@@ -81,8 +83,17 @@ export function renderBrief(input: unknown): CallToolResult {
     };
   }
   const sections = brief.parts.reduce((n, p) => n + p.sections.length, 0);
+  const left = brief.skipped?.length ?? 0;
+  const text = `The brief is showing inline: ${sections} sections in ${brief.parts.length} parts.`
+    + (errors.length === 0 ? '' : (left
+      ? ` Something is left out of ${left} section${left === 1 ? '' : 's'}, and a note at the top of the brief names ${left === 1 ? 'it' : 'them'} for the user.`
+      : ' Nothing was left out; a broken `ui` string shows in English.')
+      + ` It had these problems:\n${bullets(errors)}\n`
+      + (left ? 'Tell the user in one line that some of the brief is left out; ' : 'Tell the user in one line that the brief had small problems but nothing is missing; ')
+      + 'call ludify_render again only if they ask for a fixed brief.');
   return {
-    content: [{ type: 'text', text: `The brief is showing inline: ${sections} sections in ${brief.parts.length} parts.` }],
+    content: [{ type: 'text', text }],
+    // The player reads the brief from here, with `skipped` naming what is left out.
     _meta: { brief },
   };
 }

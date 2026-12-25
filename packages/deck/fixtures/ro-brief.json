@@ -13,7 +13,9 @@
     },
     "callouts": { "tip": "Sfat", "warn": "Atenție", "key": "De reținut", "stop": "Oprește-te" },
     "judgment": "apreciere",
-    "scenario": "ipoteză"
+    "scenario": "ipoteză",
+    "skippedNote": "O parte din text avea o problemă și lipsește:",
+    "skipped": { "section": "toată secțiunea", "content": "o parte din conținut", "sources": "una sau mai multe surse" }
   },
   "pills": {
     "sigur": { "label": "dovezi bune", "tone": "good" },

@@ -1,0 +1,68 @@
+{
+  "lang": "ro",
+  "depth": "quick",
+  "ui": {
+    "contents": "Cuprins",
+    "sourcesTitle": "Surse ({n})",
+    "sources": { "official": "Sursă oficială", "study": "Studiu", "test": "Măsurătoare", "vendor": "Afirmația producătorului", "notes": "Din notițele tale · neverificat" },
+    "skippedNote": "O parte din text avea o problemă și lipsește:",
+    "skipped": { "section": "toată secțiunea", "content": "o parte din conținut", "sources": "una sau mai multe surse" }
+  },
+  "hero": {
+    "title": "Cum alegi o bicicletă pentru oraș",
+    "lead": "Cât costă, ce verifici și unde o ții. Pentru cineva care merge zilnic la serviciu.",
+    "disclaimer": "Informații generale, nu o recomandare de model."
+  },
+  "parts": [
+    {
+      "id": "pret",
+      "title": "Cât costă",
+      "sections": [
+        {
+          "id": "cumparare",
+          "title": "Prețul de cumpărare",
+          "short": "Prețul",
+          "blocks": [
+            { "type": "p", "text": "O bicicletă bună de oraș costă cam 2.500 de lei." },
+            { "type": "table", "cols": ["Tipul", "Prețul"], "rows": [["Nouă", "2.500 lei"], ["La mâna a doua"]] },
+            { "type": "p", "text": "La mâna a doua, pune deoparte bani pentru o revizie." }
+          ],
+          "src": [{ "label": "Prețuri în magazine", "url": "https://example.org/preturi", "type": "test" }]
+        }
+      ]
+    },
+    {
+      "id": "verifici",
+      "title": "Ce verifici",
+      "sections": [
+        {
+          "id": "marime",
+          "title": "Mărimea cadrului",
+          "short": "Mărimea",
+          "blocks": [{ "type": "p", "text": "Stai deasupra cadrului cu ambele tălpi pe pământ." }],
+          "src": [{ "label": "Ghidul mărimilor", "url": "https://example.org/marimi", "type": "official" }]
+        }
+      ]
+    },
+    {
+      "id": "tii",
+      "title": "Unde o ții",
+      "sections": [
+        {
+          "id": "lacat",
+          "title": "Lacătul",
+          "short": "Lacătul",
+          "blocks": [{ "type": "list", "items": ["Un lacăt în formă de U.", "Prinde și cadrul, și roata."] }],
+          "src": [{ "label": "Teste de lacăte", "url": "https://example.org/lacate", "type": "test" }]
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "title": "La final",
+      "sections": [
+        { "id": "limits", "title": "Ce nu poate spune", "short": "Limite", "blocks": [{ "type": "p", "text": "Nu știm cât de abrupt e drumul tău." }] }
+      ]
+    }
+  ]
+}
