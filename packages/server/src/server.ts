@@ -13,7 +13,7 @@ import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
 // Hosts cache a UI resource by its URI, so a player change that old pages can't take bumps it.
-export const PLAYER_URI = 'ui://ludify/deck-player-v5.html';
+export const PLAYER_URI = 'ui://ludify/deck-player-v6.html';
 export const FORM_URI = 'ui://ludify/plan-form-v2.html';
 
 // The engine's stylesheet loads its fonts from Google Fonts; the host's sandbox allows only these.

@@ -7,7 +7,11 @@
     "sources": { "study": "<img src=x onerror=window.pwned=1>", "notes": "\" onfocus=\"window.pwned=1", "__proto__": { "polluted": "yes" } },
     "callouts": { "tip": "<script>window.pwned=1</script>" },
     "judgment": "<svg onload=window.pwned=1>",
-    "scenario": "</span><script>window.pwned=1</script>"
+    "scenario": "</span><script>window.pwned=1</script>",
+    "showNumbers": "<img src=x onerror=window.pwned=1>",
+    "scoreNote": "<script>window.pwned=1</script>",
+    "confidence": { "low": "</span><img src=x onerror=window.pwned=1>", "__proto__": { "polluted": "yes" } },
+    "source": "<img src=x onerror=window.pwned=1>"
   },
   "pills": {
     "good": { "label": "<img src=x onerror=window.pwned=1>", "tone": "good\" onmouseover=\"window.pwned=1" },
@@ -42,6 +46,9 @@
             { "type": "callout", "tone": "tip\" onmouseover=\"window.pwned=1", "title": "<img src=x onerror=window.pwned=1>", "text": "[x](javascript:window.pwned=1)" },
             { "type": "callout", "tone": "tip", "text": "<img src=x onerror=window.pwned=1>" },
             { "type": "terms", "items": [{ "t": "<img src=x onerror=window.pwned=1>", "d": "[x](javascript:window.pwned=1)" }] },
+            {"type": "bars", "title": "<img src=x onerror=window.pwned=1>", "fmt": "<img src=x onerror=window.pwned=1> {v:1}", "max": "\" onclick=\"window.pwned=1", "items": [{"l": "<img src=x onerror=window.pwned=1>", "v": "1;background:url(javascript:window.pwned=1)"}, {"l": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "v": 1000000000.0}, {"l": null, "v": -5}], "note": "[x](javascript:window.pwned=1)"},
+            {"type": "range", "title": "<img src=x onerror=window.pwned=1>", "fmt": 7, "ends": ["<img src=x onerror=window.pwned=1>", "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks"], "items": [{"l": "<img src=x onerror=window.pwned=1>", "lo": "\" onclick=\"window.pwned=1", "hi": 5}, {"l": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "lo": 9, "hi": 3}], "note": "<img src=x onerror=window.pwned=1>"},
+            {"type": "compare", "dims": [{"id": "constructor", "label": "<img src=x onerror=window.pwned=1>"}, {"id": "\" onclick=\"window.pwned=1", "label": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks"}], "options": [{"id": "\" onclick=\"window.pwned=1", "name": "<img src=x onerror=window.pwned=1>", "scores": {"constructor": [99, "\" onclick=\"window.pwned=1"], "\" onclick=\"window.pwned=1": ["5\"><script>window.pwned=1</script>", "low"]}, "verdict": "<img src=x onerror=window.pwned=1>", "why": "[x](http://example.org/)", "points": [["<img src=x onerror=window.pwned=1>", "<img src=x onerror=window.pwned=1>"], ["good", "<img src=x onerror=window.pwned=1>"], "x", null], "src": "javascript:window.pwned=1"}, {"id": "b", "name": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "scores": null, "verdict": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "why": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "points": null, "src": "https://example.org/\"onmouseover=\"window.pwned=1"}]},
             { "type": "constructor", "text": "an unknown block draws nothing" },
             { "type": "p", "text": "Averyveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks" }
           ],

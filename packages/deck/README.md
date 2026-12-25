@@ -39,7 +39,7 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
 `<script type="application/json" id="brief">` block has one, and plays the deck otherwise.
 
 - `brief.schema.json` is the format, with one `oneOf` entry per block type (`p`, `h`, `list`,
-  `steps`, `table`, `callout`, `terms`).
+  `steps`, `table`, `callout`, `terms`, `bars`, `range`, `compare`).
 - `src/validate-brief.ts` checks a brief against it and against the rules a schema can't express
   (parts, the closing part, ceilings for the depth, ids, sources, pills, 96 KB at most). Each error
   names the place ("part 2, section 1, block 3") and the fix.
@@ -52,7 +52,7 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
 
 A new block type is one entry in the schema's `block`, one renderer in `BLOCKS` (`src/brief.ts`) and,
 when its schema entry can't say everything, one check in `BLOCK_RULES` (`src/validate-brief.ts`).
-`fixtures/` has a quick, a thorough, a Romanian and a hostile brief; `packages/server`'s
+`fixtures/` has a quick, a thorough, a Romanian and a hostile brief, and one that pushes the visual blocks to their limits; `packages/server`'s
 `scripts/brief-check.ts` shows them in a browser.
 
 ## Inside a host
