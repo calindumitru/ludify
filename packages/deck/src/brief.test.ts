@@ -189,6 +189,35 @@ describe('the visual blocks', () => {
     expect(widths(drawn([{ ...b, items: [{ l: 'A', lo: 7, hi: 7 }] }]), '.b-span i')).toEqual(['inset-inline:50% 50%']);
   });
 
+  const stack = (values: Json[], target?: number, fmt = '€{v}') => drawn([{ type: 'stack', title: 'Deposit', fmt, items: values.map((v, i) => ({ l: 'ABCDE'[i], v })), ...(target && { target: { l: 'Goal', v: target } }) }]);
+
+  it('a stacked bar fills to its total against the target, with the missing part worked out', () => {
+    const box = stack([30, 10], 80);
+    expect(widths(box, '.b-stack > *')).toEqual(['width:50%', 'width:50%', 'inset-inline-start:100%']);
+    expect(widths(box, '.st-all i')).toEqual(['width:75%', 'width:25%']);
+    expect([...box.querySelectorAll('.st-all i')].map(e => e.className)).toEqual(['st-1', 'st-2']);
+    const table = [['A', '€30'], ['B', '€10'], ['Total', '€40'], ['Goal', '€80'], ['Still missing', '€40']];
+    expect(rows(box)).toEqual(table);
+    expect([...box.querySelectorAll('.b-row')].map(r => texts(r, 'span, b'))).toEqual(table);
+    expect(box.querySelector('.b-chart')!.getAttribute('aria-hidden')).toBe('true');
+    expect(box.querySelector('button')!.textContent).toBe('Show numbers');
+  });
+
+  it('a stacked bar without a target is all parts, and one on or above its target misses nothing', () => {
+    expect(widths(stack([1, 3]), '.b-stack > *')).toEqual(['width:100%']);
+    expect(rows(stack([1, 3])).map(r => r[0])).toEqual(['A', 'B', 'Total']);
+    expect(widths(stack([1, 3], 4), '.b-stack > *')).toEqual(['width:100%', 'inset-inline-start:100%']);
+    expect(rows(stack([1, 3], 4)).at(-1)).toEqual(['Still missing', '€0']);
+    expect(widths(stack([10, 30], 20), '.b-stack > *')).toEqual(['width:100%', 'inset-inline-start:50%']);
+    expect(rows(stack([10, 30], 20)).at(-1)).toEqual(['Still missing', '€0']);
+  });
+
+  it('a stacked bar adds up as written, without the noise of binary fractions', () => {
+    expect(rows(stack([0.1, 0.2], 0.3)).map(r => r[1])).toEqual(['€0.1', '€0.2', '€0.3', '€0.3', '€0']);
+    expect(rows(stack([1000000.05, 0.06], 1000000.3)).slice(2).map(r => r[1])).toEqual(['€1000000.11', '€1000000.3', '€0.19']);
+    expect(rows(stack([1e-7, 2e-7], 1e-6, '{v:7}')).at(-1)![1]).toBe('0.0000007');
+  });
+
   const compare = { type: 'compare', dims: [{ id: 'cost', label: 'Cost' }, { id: 'noise', label: 'Noise' }], options: [
     { id: 'a', name: 'Air', scores: { cost: [4, 'low'], noise: [0, 'high'] }, verdict: 'Cheap', why: 'Because', points: [['ok', 'Fits']], src: 'https://example.org/a' },
     { id: 'b', name: 'Ground', scores: { cost: [1, 'medium'], noise: [5, 'high'] }, verdict: 'Dear', why: 'Digging', points: [['ok', 'Quiet']], src: 'https://example.org/b' },

@@ -89,6 +89,7 @@ export const DEFAULT_BRIEF_UI = {
   judgment: 'judgment',
   scenario: 'scenario',
   showNumbers: 'Show numbers',
+  stack: { total: 'Total', missing: 'Still missing' },
   scoreNote: 'Scores from 0 to 5, and verdicts',
   confidence: { low: 'low confidence', medium: 'medium confidence', high: 'high confidence' },
   source: 'Source',

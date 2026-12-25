@@ -99,6 +99,24 @@ body.brief main:focus-visible{outline-offset:-3px}
 .brief .b-span i::before{inset-inline-start:-.375rem}
 .brief .b-span i::after{inset-inline-end:-.375rem}
 .brief .b-span i::after,.brief .k-hi::before{background:var(--wc)}
+/* The stacked bar: five fills of the one colour, each also outlined in it, a gap between them. A thin part
+   keeps 3px showing. The rows under the bar carry the same fills as swatches. */
+.brief .b-stack{position:relative;display:flex;height:2rem;margin:1rem 0 1.1rem}
+.brief .st-all{display:flex;min-width:0;height:100%}
+.brief .st-all i{flex:0 1 auto;min-width:5px;border-inline-end:2px solid var(--bg);background-clip:padding-box}
+.brief .st-all:last-child i:last-child{border:0}
+.brief :is(.st-1,.st-2,.st-3,.st-4,.st-5){--soft:color-mix(in srgb,var(--wc) 18%,var(--bg));box-sizing:border-box;outline:1px solid var(--wc);outline-offset:-1px;background:var(--wc)}
+.brief .st-2{background:color-mix(in srgb,var(--wc) 38%,var(--bg))}
+.brief .st-3{background:repeating-linear-gradient(45deg,var(--wc) 0 3px,var(--soft) 3px 8px)}
+.brief .st-4{background:radial-gradient(circle,var(--wc) 1.6px,transparent 2px) 0 0/7px 7px var(--soft)}
+.brief .st-5{background:repeating-linear-gradient(0deg,var(--wc) 0 1.5px,var(--bg) 1.5px 6px)}
+.brief .st-miss{box-sizing:border-box;border:1.5px dashed var(--muted)}
+.brief .b-stack .st-goal{position:absolute;inset-block:-.4rem;width:3px;margin-inline-start:-1.5px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.brief .b-row:has(>i){flex-wrap:nowrap;justify-content:start;gap:.6rem;margin-top:.45rem}
+.brief .b-row>i{flex-shrink:0;width:1.1rem;height:1.1rem;margin-top:.1rem}
+.brief .b-row>.st-goal{width:3px;margin-inline:calc(.55rem - 1.5px);background:var(--ink)}
+.brief .b-row>span{min-width:0}
+.brief .b-row:has(>.st-sum){border-top:1px solid var(--line);padding-top:.45rem}
 .brief .b-key{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .9rem;margin:.4rem 0;font-size:.85rem;color:var(--muted)}
 .brief .b-key :is(.k-lo,.k-hi,.k-low){display:inline-flex;align-items:center;gap:.35rem}
 .brief .b-key ::before{flex-shrink:0}

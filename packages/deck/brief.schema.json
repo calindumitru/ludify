@@ -104,6 +104,15 @@
         "judgment": { "$ref": "#/$defs/plain" },
         "scenario": { "$ref": "#/$defs/plain" },
         "showNumbers": { "$ref": "#/$defs/plain" },
+        "stack": {
+          "description": "the rows a stacked bar adds itself, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "total": { "$ref": "#/$defs/plain" },
+            "missing": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        },
         "scoreNote": { "$ref": "#/$defs/plain" },
         "confidence": {
           "description": "how sure a score or the answer is, in words, as plain text without HTML tags",
@@ -425,6 +434,43 @@
                 "properties": { "l": { "$ref": "#/$defs/label" }, "lo": { "$ref": "#/$defs/number" }, "hi": { "$ref": "#/$defs/number" } },
                 "additionalProperties": false
               }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "The parts of one total in a single bar, with an optional target",
+          "type": "object",
+          "required": ["type", "title", "fmt", "items"],
+          "properties": {
+            "type": { "const": "stack" },
+            "title": { "$ref": "#/$defs/text" },
+            "fmt": { "$ref": "#/$defs/fmt" },
+            "items": {
+              "description": "a list of 2 to 5 parts of one total, each {\"l\": what it is, \"v\": the number}",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "required": ["l", "v"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "v": { "description": "a number above 0, without its unit", "type": "number", "exclusiveMinimum": 0 }
+                },
+                "additionalProperties": false
+              }
+            },
+            "target": {
+              "description": "the number the parts should reach, {\"l\": what it is, \"v\": the number}",
+              "type": "object",
+              "required": ["l", "v"],
+              "properties": {
+                "l": { "$ref": "#/$defs/label" },
+                "v": { "description": "a number above 0, without its unit", "type": "number", "exclusiveMinimum": 0 }
+              },
+              "additionalProperties": false
             },
             "note": { "$ref": "#/$defs/text" }
           },
