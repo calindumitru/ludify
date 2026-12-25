@@ -73,9 +73,10 @@ function sideContents(brief: Brief, main: HTMLElement): void {
     if (e.top < box.top) toc.scrollTop -= box.top - e.top + 40;
     else if (e.bottom > box.bottom) toc.scrollTop += e.bottom - box.bottom + 40;
   }
+  const spot = () => ({ top: main.scrollTop, max: main.scrollHeight - main.clientHeight });
   function goTo(i: number) {
     main.scrollTop = startOf(sections[i]);
-    mark.choose(i, main.scrollTop);
+    mark.choose(i, spot());
     show(i);
   }
   const keep = () => savePlace(key, marked < 0 ? '' : entries[marked].dataset.sec!.slice(4));
@@ -87,7 +88,7 @@ function sideContents(brief: Brief, main: HTMLElement): void {
 
   main.addEventListener('scroll', () => {
     const was = marked;
-    show(mark.moved({ top: main.scrollTop, max: main.scrollHeight - main.clientHeight, tops: sections.map(startOf) }));
+    show(mark.moved({ ...spot(), tops: sections.map(startOf) }));
     if (marked !== was) keep();
   }, { passive: true });
   opener.addEventListener('click', () => open(!nav.classList.contains('open')));
@@ -119,7 +120,7 @@ function sideContents(brief: Brief, main: HTMLElement): void {
   let width = main.clientWidth;
   const sizes = new ResizeObserver(() => {
     if (main.clientWidth !== width) { width = main.clientWidth; again(); }
-    else mark.settle(main.scrollTop);
+    else mark.settle(spot());
   });
   for (const e of [main, ...main.children]) sizes.observe(e);
   void document.fonts.ready.then(again);
