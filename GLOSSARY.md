@@ -44,9 +44,20 @@ counterpart of a deck's world, and drawn in the world colours, in order.
 _Avoid_: World (that's a deck's), chapter
 
 **Closing part**:
-The end of a brief, after its 3 to 6 topic parts: "Decisions for you" when the user is deciding
-something, then Limits (what the research can't tell the reader). Neither needs a source.
+The end of a brief, after its 3 to 6 topic parts: "Decisions for you" and the action plan when the
+user is deciding something, then Limits (what the research can't tell the reader). None needs a
+source of its own.
 _Avoid_: Tail, conclusion, summary
+
+**Answer**:
+What a brief opens with: what the evidence favours, how sure that is, what would change it, and a
+fallback. On a learning-only topic, the main takeaway. The only place a brief leans.
+_Avoid_: Verdict (that's a score grid's), key facts, summary
+
+**Action plan**:
+A brief's "What to do" section: the steps the reader takes, each with why and, where it helps, when,
+where, what to bring, what to watch for and text to copy. Ticks are saved.
+_Avoid_: Checklist (that's a block inside a topic), to-do list, timeline
 
 **Section**:
 One titled stretch of a brief inside a part, listed in its contents index; it can hold a whole
@@ -60,13 +71,19 @@ _Avoid_: Menu, sidebar, table of contents
 
 **Block**:
 One piece of a section, of a fixed type: a paragraph, a sub-heading, a list, steps, a table, a
-callout, terms, bars, a range, a score grid, a calculator, a checklist or tabs. The model picks the type and writes the words; the engine draws it.
+callout, terms, bars, a range, a stacked bar, a score grid, a calculator, a checklist, tabs or an
+action plan. The model picks the type and writes the words; the engine draws it.
 _Avoid_: Widget, component, element
 
 **Score grid**:
 How a brief's `compare` block opens: every option scored 0 to 5 on every dimension at once, as pips,
 the low-confidence ones hatched. A tap on an option opens its verdict, why and points.
 _Avoid_: Explorer, matrix, scorecard
+
+**Stacked bar**:
+A brief's `stack` block: the 2 to 5 parts of one total in a single bar, with an optional target and
+what's still missing.
+_Avoid_: Parts bar (a part is a group of sections), progress bar
 
 **Calculator**:
 A brief's `calc` block: sliders the reader sets to their own numbers, with named presets, and the

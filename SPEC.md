@@ -445,6 +445,39 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     from the fifth part. The brief's data doesn't name a colour.
   - **"Decisions for you" needs no source** (section id `decisions`), like Limits: it is the brief's
     own synthesis.
+
+  **Decided** 2026-12-25 ([#108](https://github.com/calindumitru/ludify/issues/108)): **a brief
+  helps you act, not only read.** It opens with the answer, ends with a plan when there's a goal,
+  and can show how parts add up. Amends #63 and #74 where noted.
+  - **Answer first.** The hero opens with the answer in place of the key facts (#74), which leave
+    the format: `"answer": {"text", "sure": "low|medium|high", "changes"?, "fallback"?}`. It says what
+    the evidence favours, how sure that is, what would change it, and the fallback if there is one.
+    On a learning-only topic it's the main takeaway. It needs no source: it is the brief's own
+    synthesis, and the sections carry the evidence.
+  - **The brief may now lean, in the answer only.** This replaces "Neutral means no pick for you"
+    (#63) and the neutral voice (#74) there. "Decisions for you" stays a neutral table.
+  - **Action plan.** A brief with a goal has a "What to do" section (id `plan`) between "Decisions
+    for you" and Limits; a learning-only brief has neither. The two come together: the validator
+    rejects one without the other. The section needs no source of its own.
+  - **Its block,** `plan`, appears once and only there: 1 to 12 steps, never padded, so one real
+    step is a plan of one.
+    `{"type": "plan", "steps": [{"t", "why", "when"?, "where"?, "bring"?: [...], "watch"?,
+    "copy"?: [{"l", "text"}], "src"?}]}`. `when` is a date or an order ("after step 2"). `copy` is a
+    phrase or a whole message, with a Copy button.
+  - **Dates are honest.** A date from a rule or an office carries the step's `src`; one the model
+    estimated carries `{{judgment}}` or `{{scenario}}`. The validator asks for one or the other on
+    every `when` except an order.
+  - **How it works:** steps start closed; ticks are saved with the reader's place; a line counts
+    "2 of 6 done". No points, and nothing celebrates.
+  - **After a deck, the plan follows the reader's picks.** If the deeper research favours something
+    else, the answer says so.
+  - **Stacked bar.** `{"type": "stack", "title", "fmt", "items": [{"l", "v"}], "target"?: {"l", "v"},
+    "note"?}`: 2 to 5 parts that really add up to a total, with an optional target and what's still
+    missing, which the engine works out. The rules of #79 hold: numbers as a table behind "Show
+    numbers", nothing animates, one colour, the parts told apart by shade, pattern and label.
+  - **Writing rule:** `plan` for what the reader should do; `steps` for how one thing is done;
+    `checklist` for things to check inside a topic; `stack` only for parts of one total.
+  - **Later:** a calculator that updates the answer, filtering steps by office, notes on steps.
 - Kept in view, not specified: a narrated story version ("tell me a story") as an alternative to
   read-aloud; progress that follows the user across chats in Claude (a fixed `ui.domain`); saving a
   brief outside the chat (a Claude artifact the user keeps, Notion or another notes app).
