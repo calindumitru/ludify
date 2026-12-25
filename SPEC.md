@@ -190,6 +190,10 @@ Changes for Ludify:
   from the "what you're deciding" answer whether the user is only learning. The validator requires
   one of the two endings, plus the limits card. On thorough depth, that brief has no "Decisions for
   you" section (§7).
+  **Decided** 2026-12-25 ([#103](https://github.com/calindumitru/ludify/issues/103)): **the summary
+  card ends the deck**, on picks and on threads. Its world's recap shows on the card and nothing
+  comes after it; Send to chat is the main button. Worlds can be played in any order, so while one is
+  unfinished, a quieter button leads there by name. Every other world ends on its recap screen.
 - **Free tier:** quality varies with the user's plan and model. The landing page says so; the deck
   and the form don't, except the thorough option's note that it may hit usage limits on free plans
   ([#65](https://github.com/calindumitru/ludify/issues/65), §7).
