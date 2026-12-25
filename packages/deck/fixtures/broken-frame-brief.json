@@ -1,0 +1,64 @@
+{
+  "lang": "en",
+  "depth": "quick",
+  "hero": {
+    "title": "Picking a bike for the city",
+    "lead": "What it costs, what to check and where to keep it. For someone riding to work every day.",
+    "disclaimer": "General information, not advice on a model."
+  },
+  "parts": [
+    {
+      "id": "price",
+      "title": "What it costs",
+      "sections": [
+        {
+          "id": "buying",
+          "title": "The price of the bike",
+          "short": "Price",
+          "blocks": [{ "type": "p", "text": "A good city bike costs about €500." }],
+          "src": [{ "label": "Shop prices", "url": "https://example.org/prices", "type": "test" }]
+        },
+        {
+          "id": "upkeep",
+          "title": "What upkeep costs",
+          "short": "Upkeep",
+          "blocks": [{ "type": "panels", "items": ["A yearly service is about €60."] }],
+          "src": [{ "label": "Workshop rates", "url": "https://example.org/rates", "type": "official" }]
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "What to check",
+      "sections": [
+        {
+          "id": "size",
+          "title": "The size of the frame",
+          "short": "Frame size",
+          "blocks": [{ "type": "p", "text": "Stand over the frame with both feet flat on the ground." }],
+          "src": [{ "label": "Sizing guide", "url": "https://example.org/sizes", "type": "official" }]
+        }
+      ]
+    },
+    {
+      "id": "keep",
+      "title": "Where to keep it",
+      "sections": [
+        {
+          "id": "lock",
+          "title": "The lock",
+          "short": "Lock",
+          "blocks": [{ "type": "list", "items": ["A U-lock.", "Lock the frame and a wheel."] }],
+          "src": [{ "label": "Lock tests", "url": "https://example.org/locks", "type": "test" }]
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "title": "Before you decide",
+      "sections": [
+        { "id": "limits", "title": "What this can't tell you", "short": "Limits", "blocks": [{ "type": "p" }] }
+      ]
+    }
+  ]
+}

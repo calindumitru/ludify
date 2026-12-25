@@ -17,7 +17,9 @@
     "showNumbers": "Arată cifrele",
     "scoreNote": "Note de la 0 la 5 și verdicte",
     "confidence": { "low": "încredere mică", "medium": "încredere medie", "high": "încredere mare" },
-    "source": "Sursa"
+    "source": "Sursa",
+    "skippedNote": "O parte din text avea o problemă și lipsește:",
+    "skipped": { "section": "toată secțiunea", "content": "o parte din conținut", "sources": "una sau mai multe surse" }
   },
   "pills": {
     "sigur": { "label": "dovezi bune", "tone": "good" },

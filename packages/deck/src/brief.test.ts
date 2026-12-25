@@ -1,13 +1,14 @@
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import schema from '../brief.schema.json' with { type: 'json' };
+import emptySection from '../fixtures/empty-section-brief.json' with { type: 'json' };
 import hostile from '../fixtures/hostile-brief.json' with { type: 'json' };
 import quick from '../fixtures/quick-brief.json' with { type: 'json' };
 import ro from '../fixtures/ro-brief.json' with { type: 'json' };
 import thorough from '../fixtures/thorough-brief.json' with { type: 'json' };
 import { briefHtml, contentsHtml } from './brief.ts';
 import { DEFAULT_BRIEF_UI } from './ui.ts';
-import { BLOCK_TYPES } from './validate-brief.ts';
+import { BLOCK_TYPES, validateBrief } from './validate-brief.ts';
 
 type Json = any;
 
@@ -70,6 +71,35 @@ describe('the contents', () => {
     const nav = contents(hostile);
     expect(new Set([...nav.querySelectorAll('*')].map(e => e.tagName))).toEqual(new Set(['BUTTON', 'SPAN', 'B', 'UL', 'LI']));
     expect(nav.querySelector('.b-open')!.textContent).toContain('<img src=x onerror=window.pwned=1>');
+  });
+});
+
+describe('the note on what is left out', () => {
+  const left = (skipped: Json, ui?: Json) => ({ ...quick, ui, skipped });
+  const note = (brief: Json) => page(brief).querySelector('[role="note"]');
+
+  it('comes first, and names each section and what it is missing', () => {
+    const brief = left([{ part: 1, section: 1, name: 'The **price**', missing: ['content', 'sources'] }, { part: 2, section: 3, missing: ['section'] }]);
+    expect(page(brief).firstElementChild!.className).toBe('left-out');
+    expect(note(brief)!.querySelector('p')!.textContent).toBe('Some of this brief had a problem and is left out:');
+    expect(texts(note(brief)!, 'li')).toEqual(['The price: some of its content · one or more sources', '2.3: the whole section']);
+  });
+
+  it("is in the brief's language", () => {
+    const { skippedNote, skipped } = ro.ui;
+    expect(note(left([{ part: 1, section: 1, name: 'A', missing: ['section'] }], { skippedNote, skipped }))!.textContent).toBe(`${skippedNote}A: ${skipped.section}`);
+  });
+
+  it('is not there when nothing is left out', () => {
+    expect(note(quick)).toBeNull();
+  });
+
+  it('comes with a contents that has no entry for a section left out', () => {
+    const brief = validateBrief(emptySection).brief!;
+    const nav = new JSDOM(contentsHtml(brief)).window.document;
+    const ids = [...nav.querySelectorAll<HTMLElement>('[data-sec]')].map(b => b.dataset.sec);
+    expect(ids).toEqual(['sec-buying', 'sec-size', 'sec-lock', 'sec-limits']);
+    expect(ids).toEqual([...page(brief).querySelectorAll('.b-sec')].map(s => s.id));
   });
 });
 

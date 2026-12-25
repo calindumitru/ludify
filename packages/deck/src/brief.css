@@ -33,6 +33,9 @@ body.brief main:focus-visible{outline-offset:-3px}
   .b-toc button{min-height:32px}
   body.brief main{padding-inline:1.6rem}
 }
+/* The note on what is left out: the deck's, without its box, in small grey text. */
+.brief .left-out{background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0;margin:0;padding:.9rem 0;font-size:.88rem;color:var(--muted)}
+.brief .left-out p{font-weight:400}
 .brief .b-hero{padding:1.4rem 0 .4rem}
 .brief .b-kicker{font-size:.85rem;color:var(--muted);margin:0}
 .brief h1{font:800 clamp(1.7rem,6vw,2.4rem)/1.08 var(--f-display);margin:.3rem 0 .6rem}

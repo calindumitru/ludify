@@ -5,7 +5,7 @@
 import { formatValue } from './format.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown, type Marks } from './markdown.ts';
 import { fill, mergeBriefUi, type BriefUi } from './ui.ts';
-import type { Block, Brief, Part, Section, Source } from './validate-brief.ts';
+import type { Block, Brief, LeftOut, Part, Section, Source } from './validate-brief.ts';
 
 type Item = { t: string; d: string };
 // What a block needs to draw itself: `md` for the brief's text, `ui` for the engine's own words.
@@ -145,6 +145,15 @@ function heroHtml({ hero: h }: Brief, { md }: Draw): string {
     + `<p class="b-disc">${md(h.disclaimer)}</p></header>`;
 }
 
+// The note on a partly broken brief: each section that is missing or missing something, in the
+// brief's language. The exact errors went to the model.
+function leftOutHtml(skipped: LeftOut[], { md, ui }: Draw): string {
+  if (!skipped.length) return '';
+  const words = (s: LeftOut) => list<string>(s.missing).map(m => esc(own(ui.skipped as Record<string, string>, m))).join(' · ');
+  return `<div class="left-out" role="note"><p>${esc(ui.skippedNote)}</p><ul>`
+    + `${skipped.map(s => `<li><strong>${s.name ? md(s.name) : `${Number(s.part)}.${Number(s.section)}`}</strong>: ${words(s)}</li>`).join('')}</ul></div>`;
+}
+
 function drawing(brief: Brief): Draw {
   const ui = mergeBriefUi(brief.ui);
   const marks: Marks = id => {
@@ -167,5 +176,5 @@ export function contentsHtml(brief: Brief): string {
 /** The whole brief as HTML for the page's main element. */
 export function briefHtml(brief: Brief): string {
   const draw = drawing(brief);
-  return heroHtml(brief, draw) + list<Part>(brief.parts).map((p, i) => partHtml(p, i, draw)).join('');
+  return leftOutHtml(list(brief.skipped), draw) + heroHtml(brief, draw) + list<Part>(brief.parts).map((p, i) => partHtml(p, i, draw)).join('');
 }

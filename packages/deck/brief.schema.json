@@ -110,7 +110,18 @@
           },
           "additionalProperties": false
         },
-        "source": { "$ref": "#/$defs/plain" }
+        "source": { "$ref": "#/$defs/plain" },
+        "skippedNote": { "$ref": "#/$defs/plain" },
+        "skipped": {
+          "description": "what the note at the top says a section is missing, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "section": { "$ref": "#/$defs/plain" },
+            "content": { "$ref": "#/$defs/plain" },
+            "sources": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },

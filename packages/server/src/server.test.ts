@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import worker from './index.ts';
-import { checkBadBrief, checkBigBrief, checkBrief, checkDeckLevel, checkGuide, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
+import { checkBadBrief, checkBigBrief, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkPartialBrief, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
 import { plan, render, renderCall } from './server.ts';
 
 // The Worker's own fetch handler, called in-process: the same requests `wrangler dev` would get.
@@ -67,7 +67,7 @@ describe('ludify_guide over MCP', () => {
 describe('ludify_render over MCP', () => {
   it('lists a read-only tool that opens the deck player', async () => {
     const c = await client();
-    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v6.html');
+    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v7.html');
   });
 
   it('plays a valid deck: the deck goes to the player in _meta', async () => {
@@ -94,6 +94,20 @@ describe('ludify_render over MCP', () => {
 
   it('takes a 60 KB brief', async () => {
     expect(await checkBigBrief(await client())).toBeGreaterThanOrEqual(60 * 1024);
+  });
+
+  it('shows a brief with one broken block on the first try, without it', async () => {
+    const text = await checkPartialBrief(await client(), 'broken-block-brief.json');
+    expect(text).toMatch(/^The brief is showing inline: 4 sections in 4 parts\. Something is left out of 1 section, and a note at the top of the brief names it for the user\./);
+  });
+
+  it('shows a brief without a section left empty', async () => {
+    const text = await checkPartialBrief(await client(), 'empty-section-brief.json');
+    expect(text).toMatch(/^The brief is showing inline: 4 sections in 4 parts\. Something is left out/);
+  });
+
+  it('returns a tool error for a brief with a broken frame', async () => {
+    expect(await checkBrokenFrame(await client())).toMatch(/^The brief was not shown because it has these problems:\n- /);
   });
 
   it('returns a tool error listing each problem of a broken brief', async () => {
@@ -176,6 +190,15 @@ describe('renderCall', () => {
     expect(out._meta).toEqual({ deck });
     expect((out.content[0] as { text: string }).text).toBe('The deck is playing inline: 8 cards in 2 worlds.');
     expect((out.content[1] as { text: string }).text).toMatch(/^The brief was not shown: /);
+  });
+
+  it('shows all of a brief that is over a cap, and reports it', async () => {
+    const brief = await loadDeck('quick-brief.json');
+    for (let i = 0; i < 2; i++) brief.parts[0].sections[0].blocks.push({ type: 'callout', tone: 'tip', text: 'x' });
+    const out = await renderCall({ brief });
+    expect(out.isError).toBeUndefined();
+    expect(out._meta).toEqual({ brief });
+    expect((out.content[0] as { text: string }).text).toMatch(/Nothing was left out.*\n- The brief has 4 callouts; a quick brief holds 3 at most/);
   });
 
   it('turns input that is not a brief into a tool error, never a throw', async () => {

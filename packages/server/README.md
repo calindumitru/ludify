@@ -27,7 +27,7 @@ as is.
   writes it into `src/guide.gen.ts` (not committed), and `src/guide.test.ts` fails when the schema,
   the English strings or the example deck in it drift from `@ludify/deck`.
 - `ludify_render({deck?, brief?, attempt?})`: with a `deck`, checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
-  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v6.html`),
+  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v7.html`),
   which plays it inline. On attempt 1 (the default), an invalid deck comes back as a tool error listing
   every problem, one per line, pointing to `ludify_guide` and asking for `attempt: 2`. The server
   keeps nothing between calls, so the model counts the attempts. From attempt 2 on, a deck with
@@ -38,7 +38,10 @@ as is.
   without `ui.key` gets one made from its content, so two decks on one host origin don't share
   saved progress.
   With a `brief` alone, checks it with `validateBrief` and shows it in the same player
-  (`_meta.brief`); a broken brief is a tool error listing every problem, on any attempt. Neither is
+  (`_meta.brief`). A partly broken brief shows on the first try, because sending it again costs
+  minutes: `brief.skipped` names each section that is left out or missing something, which the player
+  shows as a note at the top in the brief's language, and the text gives the model the exact errors.
+  Only a broken frame (hero, parts or the limits section) is a tool error listing every problem. Neither is
   a tool error. With both, only the deck plays, and the text tells the model so. The tool's
   descriptions don't mention briefs yet, because `ludify_guide` can't teach the format yet.
 
@@ -68,14 +71,15 @@ From the repo root:
 - `npm run smoke`: `scripts/smoke.ts` (the Worker in `wrangler dev`, called over MCP: `ludify_plan`
   with two extras, in Romanian, and with bad ones, `ludify_guide`,
   then `ludify_render` with `packages/deck/fixtures/quick-deck.json`, a broken copy on attempts 1 and 2, and
-  `partial-deck.json` on attempt 2, then briefs: the thorough fixture, one of 60 KB, a broken one,
+  `partial-deck.json` on attempt 2, then briefs: the thorough fixture, one of 60 KB, two partly
+  broken ones, one with a broken frame, one broken all over,
   and neither a deck nor a brief) and `scripts/player-check.ts` (the
   results, the partial deck too, played in a stand-in host at 375 px, with Send to chat posting
   the picks to the host, and `learn-deck.json` with a broken recall card, posting the ticked
   threads; screenshots in `packages/server/dist/shots/player/`), then
   `scripts/brief-check.ts` (the brief fixtures in the stand-in host at 375 and 1024 px, light and
   dark: sideways scroll, contrast, sources, links and the visuals' buttons by keyboard, labels that
-  overlap, no English in the Romanian one, the hostile one as plain text; the side contents in view to
+  overlap, no English in the Romanian one, the hostile one as plain text, the partly broken ones under their note; the side contents in view to
   the end, by keyboard, and back at the saved place on reopening; screenshots in
   `packages/server/dist/shots/brief/`), then
   `scripts/form-check.ts` (the narrowing form in the stand-in host, filled by keyboard alone at

@@ -21,6 +21,9 @@ export type Place = { where: string; field: string; desc?: string; depth: number
 export const pointer = (location: string) =>
   location.replace(/^#\/?/, '').split('/').filter(Boolean).map(s => decodeURIComponent(s).replace(/~1/g, '/').replace(/~0/g, '~'));
 
+/** The field a `required` error says is missing. */
+export const missingKey = (e: OutputUnit) => (e.keyword === 'required' ? /required property "(.+)"/.exec(e.error)?.[1] : undefined);
+
 // Turns schema errors into one sentence per field. Errors that only say "a subschema failed"
 // are skipped; the leaf errors under them say which field and why.
 export function sentences(errors: OutputUnit[], place: (path: string[]) => Place | null, whole: string): string[] {
@@ -28,7 +31,7 @@ export function sentences(errors: OutputUnit[], place: (path: string[]) => Place
   for (const e of errors) {
     const path = pointer(e.instanceLocation);
     if (e.keyword === 'required') {
-      const missing = /required property "(.+)"/.exec(e.error)?.[1];
+      const missing = missingKey(e);
       const p = missing && place([...path, missing]);
       if (p) out.add(`${p.where}: \`${p.field}\` is missing; add ${p.desc}.`);
     } else if (e.keyword === 'false') {
