@@ -8,6 +8,7 @@ import emptySection from '../fixtures/empty-section-brief.json' with { type: 'js
 import quick from '../fixtures/quick-brief.json' with { type: 'json' };
 import ro from '../fixtures/ro-brief.json' with { type: 'json' };
 import thorough from '../fixtures/thorough-brief.json' with { type: 'json' };
+import visuals from '../fixtures/visuals-brief.json' with { type: 'json' };
 import { validateBrief } from './validate-brief.ts';
 
 type Json = any; // fixtures are edited freely to break them
@@ -27,7 +28,7 @@ const section = (id: string) => ({ id, title: 'T', short: 'S', blocks: [{ type: 
 const TEXT = 'text (Markdown-lite: **bold**, `code`, [text](https://…), plus {{<pill id>}}, {{judgment}} and {{scenario}})';
 
 describe('valid briefs', () => {
-  it.each([['quick', quick], ['thorough', thorough], ['Romanian', ro]])('accepts the %s fixture as it is', (_, brief) => {
+  it.each([['quick', quick], ['thorough', thorough], ['Romanian', ro], ['visuals', visuals]])('accepts the %s fixture as it is', (_, brief) => {
     expect(validateBrief(brief)).toEqual({ ok: true, errors: [], brief });
   });
 
@@ -45,7 +46,7 @@ describe('valid briefs', () => {
 
   it('is a valid draft 2020-12 schema that another validator agrees with', () => {
     const check = new Ajv2020({ allErrors: true }).compile(schema);
-    for (const b of [quick, thorough, ro]) expect(check(b), JSON.stringify(check.errors)).toBe(true);
+    for (const b of [quick, thorough, ro, visuals]) expect(check(b), JSON.stringify(check.errors)).toBe(true);
     const bad = structuredClone(quick) as Json;
     bad.parts[0].sections[0].blocks[0].type = 'panels';
     expect(check(bad)).toBe(false);
@@ -241,7 +242,7 @@ describe('pills', () => {
 
 describe('blocks', () => {
   it('are one of the known types', () => {
-    const types = 'p, h, list, steps, table, callout, terms';
+    const types = 'p, h, list, steps, table, callout, terms, bars, range, compare';
     expect(block({ type: 'panels', items: [] })).toEqual([`part 1, section 1, block 1: \`type\` is "panels", which isn't a block type; use one of ${types}.`]);
     expect(block({ text: 'x' })).toEqual([`part 1, section 1, block 1: \`type\` is missing; add one of ${types}.`]);
     expect(block('text')).toEqual([`part 1, section 1, block 1: a block must be an object with a \`type\`, one of ${types}.`]);
@@ -277,6 +278,59 @@ describe('blocks', () => {
     expect(errorsAfter(add(2))).toEqual(['The brief has 4 callouts; a quick brief holds 3 at most, so turn 1 into plain text.']);
     expect(errorsAfter(add(2), thorough)).toEqual([]);
     expect(errorsAfter(add(3), thorough)).toEqual(['The brief has 7 callouts; a thorough brief holds 6 at most, so turn 1 into plain text.']);
+  });
+});
+
+describe('visual blocks', () => {
+  const at = 'part 1, section 1, block 1';
+  const LABEL = 'plain text without HTML tags, Markdown or {{…}}';
+
+  it('bars start at 0 and stay inside `max`', () => {
+    const bars = (v: Json, more: Json = {}) => block({ type: 'bars', title: 'T', fmt: '{v}%', items: [{ l: 'a', v: 3 }, { l: 'b', v }], ...more });
+    expect(bars(0, { max: 100, note: 'n' })).toEqual([]);
+    for (const v of [-1, '5', null]) expect(bars(v), String(v)).toEqual([`${at}, item 2: \`v\` must be a number, 0 or more, without its unit.`]);
+    expect(bars(undefined)).toEqual([`${at}, item 2: \`v\` is missing; add a number, 0 or more, without its unit.`]);
+    expect(bars(12, { max: 10 })).toEqual([`${at}, item 2: \`v\` is 12, above \`max\` (10); raise \`max\` or leave it out.`]);
+    expect(bars(1, { max: 0 })).toEqual([`${at}: \`max\` must be the number a full bar stands for, above 0, or left out for the largest value.`]);
+    expect(bars(1, { fmt: '%' })).toEqual([`${at}: \`fmt\` must be a number template with {v} or {v:N} (N decimals, 0 to 20), such as "{v} min" or "g = {v:2}".`]);
+  });
+
+  it('a range goes from `lo` up to `hi`, between two named ends', () => {
+    const range = (item: Json, more: Json = {}) => block({ type: 'range', title: 'T', fmt: '€{v}', ends: ['sale', 'list'], items: [{ l: 'a', lo: -2, hi: 3 }, item], ...more });
+    expect(range({ l: 'b', lo: 4, hi: 4 })).toEqual([]);
+    expect(range({ l: 'b', lo: 5, hi: 4 })).toEqual([`${at}, item 2: \`lo\` is 5, above \`hi\` (4); swap them.`]);
+    expect(range({ l: 'b', lo: '€4', hi: 5 })).toEqual([`${at}, item 2: \`lo\` must be a number without its unit.`]);
+    expect(range({ l: 'b {{good}}', lo: 4, hi: 5 })).toEqual([`${at}, item 2: \`l\` must be ${LABEL}.`]);
+    expect(range({ l: 'b', lo: 4, hi: 5 }, { ends: ['sale'] })).toEqual([`${at}: \`ends\` must be a list of two names, for the low end and the high end.`]);
+  });
+
+  const compare = (edit: (b: Json) => void) => {
+    const option = (id: string) => ({ id, name: id, scores: { cost: [4, 'low'], noise: [0, 'high'] }, verdict: 'v', why: 'w', points: [['good', 'p']], src: 'https://example.org/' });
+    const b = { type: 'compare', dims: [{ id: 'cost', label: 'Cost' }, { id: 'noise', label: 'Noise' }], options: [option('a'), option('b')] };
+    edit(b);
+    return block(b);
+  };
+
+  it('compare scores every option on every dimension, 0 to 5, with a confidence', () => {
+    expect(compare(() => {})).toEqual([]);
+    const score = 'a score: [a whole number from 0 to 5, "low", "medium" or "high" for how sure it is]';
+    expect(compare(b => { delete b.options[1].scores.noise; })).toEqual([`${at}, option 2: \`scores.noise\` is missing; add ${score}.`]);
+    for (const bad of [[6, 'low'], [-1, 'low'], [2.5, 'low'], ['4', 'low'], [4, 'sure'], [4], 4])
+      expect(compare(b => { b.options[0].scores.cost = bad; }), JSON.stringify(bad)).toEqual([`${at}, option 1: \`scores.cost\` must be ${score}.`]);
+    expect(compare(b => { b.options[0].scores.price = [1, 'low']; })).toEqual([`${at}, option 1: \`scores.price\` isn't one of the dimensions (cost, noise); remove it or add it to \`dims\`.`]);
+  });
+
+  it('compare holds 2 to 6 options by 2 to 6 dimensions, each with its own id', () => {
+    expect(compare(b => { b.options.pop(); })).toEqual([`${at}: \`options\` must be a list of 2 to 6 options, each {"id", "name", "scores", "verdict", "why", "points", "src"}.`]);
+    expect(compare(b => { b.dims = Array.from({ length: 7 }, (_, i) => ({ id: `d${i}`, label: 'D' })); })).toEqual([`${at}: \`dims\` must be a list of 2 to 6 dimensions, each {"id", "label"}.`]);
+    expect(compare(b => { b.options[1].id = 'a'; })).toEqual([`${at}, option 2: \`id\` "a" is already used by option 1; give each its own.`]);
+    expect(compare(b => { b.dims[1].id = 'cost'; for (const o of b.options) delete o.scores.noise; })).toEqual([`${at}, dimension 2: \`id\` "cost" is already used by dimension 1; give each its own.`]);
+  });
+
+  it('compare tags each point with a pill and links an https source', () => {
+    expect(compare(b => { b.options[0].points.push(['nope', 'x']); })).toEqual([`${at}, option 1, point 2: \`nope\` isn't a pill of this brief; add it to \`pills\` or use one of good, depends, you.`]);
+    expect(compare(b => { b.options[0].points = [['good']]; })).toEqual([`${at}, option 1: \`points\` must be a list of points, each [a pill id, text].`]);
+    for (const src of ['http://example.org/', 'https://[bad/']) expect(compare(b => { b.options[0].src = src; }), src).toEqual([`${at}, option 1: \`src\` must be an https URL.`]);
   });
 });
 

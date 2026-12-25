@@ -78,6 +78,69 @@ body.brief main:focus-visible{outline-offset:-3px}
 .brief .b-src summary{cursor:pointer;width:fit-content}
 .brief .b-src ul{margin:.3rem 0 0;padding-left:1.1rem}
 
+/* visuals: the part's colour only, nothing moves */
+.brief .b-fig{margin:1.1rem 0;position:relative}
+.brief .b-fig figcaption{font-weight:700}
+.brief .b-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1rem;margin-top:.6rem;font-size:.95rem;line-height:1.35}
+.brief .b-row b{margin-inline-start:auto;text-align:end;font-variant-numeric:tabular-nums}
+.brief :is(.b-bar,.b-span){background:var(--line);margin-top:.3rem}
+.brief .b-bar{height:.6rem;border-start-end-radius:4px;border-end-end-radius:4px;overflow:hidden}
+.brief .b-bar i{display:block;height:100%;background:var(--wc);border-start-end-radius:4px;border-end-end-radius:4px}
+/* The low end is a ring, the high end a dot, here and in the key. */
+.brief .b-span{position:relative;height:2px;margin:.65rem .4rem .9rem}
+.brief .b-span i{position:absolute;inset-block:-1px;background:var(--wc)}
+.brief .b-span i::before,.brief .b-span i::after,.brief .k-lo::before,.brief .k-hi::before{content:"";box-sizing:border-box;width:.75rem;height:.75rem;border-radius:50%;border:2.5px solid var(--wc);background:var(--bg)}
+.brief .b-span i::before,.brief .b-span i::after{position:absolute;top:50%;transform:translateY(-50%)}
+.brief .b-span i::before{inset-inline-start:-.375rem}
+.brief .b-span i::after{inset-inline-end:-.375rem}
+.brief .b-span i::after,.brief .k-hi::before{background:var(--wc)}
+.brief .b-key{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .9rem;margin:.4rem 0;font-size:.85rem;color:var(--muted)}
+.brief .b-key :is(.k-lo,.k-hi,.k-low){display:inline-flex;align-items:center;gap:.35rem}
+.brief .b-key ::before{flex-shrink:0}
+.brief .b-fig .b-note{margin:.6rem 0 0}
+.brief .b-swap{border:0;background:none;padding:.6rem 0;font-size:.85rem;color:var(--muted);text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.brief .b-swap[aria-pressed="true"]{color:var(--ink);font-weight:700}
+.brief .b-nums th[scope="row"]{color:var(--ink);font-size:inherit}
+.brief .b-fig.nums .b-chart{display:none}
+/* Out of sight, still read by a screen reader. */
+.brief .b-fig:not(.nums) .b-nums,.brief .b-cmp:not(.nums) .cmp-n,.brief .b-cmp thead{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* The score grid: on a phone each option is a block with its dimensions named above their pips; with
+   room, one row per option under a line of headings. */
+.brief .b-cmp{container-type:inline-size}
+.brief .b-cmp :is(table,tbody){display:block}
+.brief .b-cmp tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.2rem,1fr));gap:.45rem .6rem}
+.brief .b-cmp tbody tr{border-top:1px solid var(--line);padding:.6rem 0;cursor:pointer}
+.brief .b-cmp :is(th,td){padding:0;text-align:start;font-weight:400;min-width:0}
+.brief .b-cmp th[scope="row"]{grid-column:1/-1}
+.brief .b-cmp tbody button{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:.5rem .7rem;width:100%;font-weight:700;font-size:.95rem;line-height:1.25;text-align:start;cursor:pointer}
+.brief .b-cmp tbody button::before{content:"▸ ";content:"▸ " / "";color:var(--wc)}
+.brief .b-cmp button[aria-expanded="true"]{border-color:var(--wc)}
+.brief .b-cmp tbody button[aria-expanded="true"]::before{content:"▾ ";content:"▾ " / ""}
+.brief .b-cmp :is(.cmp-l,thead th){font-size:.82rem;line-height:1.25;color:var(--muted)}
+.brief .cmp-l{display:block;margin-bottom:.15rem}
+.brief .pips{display:flex;gap:2px}
+.brief .pips i{width:.65rem;height:.85rem;border:1px solid color-mix(in srgb,var(--muted) 60%,var(--bg));border-radius:2px}
+.brief .pips .on{background:var(--wc);border-color:var(--wc)}
+.brief .pips.low .on,.brief .k-low::before{background:repeating-linear-gradient(135deg,var(--wc) 0 1.5px,var(--bg) 1.5px 4px)}
+/* A low-confidence 0 has no filled pip to hatch, so the hatch runs along the foot of the empty ones. */
+.brief .pips.low:not(:has(.on)) i{background:repeating-linear-gradient(135deg,var(--wc) 0 1.5px,var(--bg) 1.5px 4px) bottom/100% 40% no-repeat}
+.brief .k-low::before{content:"";box-sizing:border-box;width:.65rem;height:.85rem;border:1px solid var(--wc);border-radius:2px}
+.brief .nums .pips{display:none}
+.brief .cmp-n{font-size:.95rem;font-weight:700;line-height:1.25}
+.brief .cmp-n span{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
+.brief .nums .k-low{display:none}
+.brief .cmp-more{border-inline-start:3px solid var(--wc);padding-inline-start:.8rem;margin:.8rem 0 .4rem}
+.brief .cmp-more p{margin:.3rem 0}
+.brief .cmp-src{font-size:.85rem;color:var(--muted)}
+@container (min-width:34rem){
+  .brief .b-cmp thead{position:static;display:block;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;padding-bottom:.4rem}
+  .brief .b-cmp tr{grid-template-columns:minmax(0,1.8fr) repeat(var(--n),minmax(0,1fr));align-items:center}
+  .brief .b-cmp thead tr{align-items:end}
+  .brief .b-cmp th[scope="row"]{grid-column:auto}
+  .brief .cmp-l{display:none}
+}
+
 /* pills: a small word in its tone, with a dot; markers: a small grey label */
 .brief .pill{display:inline-block;font:700 .78em/1.2 var(--f-body)}
 .brief .pill::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:currentColor;margin-right:.3em;vertical-align:.05em}

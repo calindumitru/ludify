@@ -161,14 +161,61 @@ describe('the blocks', () => {
   });
 });
 
+describe('the visual blocks', () => {
+  const widths = (box: Element, sel: string) => [...box.querySelectorAll(sel)].map(e => e.getAttribute('style'));
+  const rows = (box: Element) => [...box.querySelectorAll('table tr')].map(r => texts(r, 'th, td'));
+
+  it('bars are drawn from 0 against the largest value or `max`, with their numbers as a table', () => {
+    const b = { type: 'bars', title: 'Hair', fmt: '{v}%', items: [{ l: 'A', v: 0 }, { l: 'B', v: 20 }, { l: 'C', v: 40 }], note: 'One test' };
+    const box = drawn([b]);
+    expect(widths(box, '.b-bar i')).toEqual(['width:0%', 'width:50%', 'width:100%']);
+    expect(widths(drawn([{ ...b, max: 80 }]), '.b-bar i')).toEqual(['width:0%', 'width:25%', 'width:50%']);
+    expect(rows(box)).toEqual([['A', '0%'], ['B', '20%'], ['C', '40%']]);
+    expect([box.querySelector('figcaption')!.textContent, box.querySelector('.b-note')!.textContent]).toEqual(['Hair', 'One test']);
+    expect(box.querySelector('.b-chart')!.getAttribute('aria-hidden')).toBe('true');
+    expect(box.querySelector('button')!.textContent).toBe('Show numbers');
+  });
+
+  it('a range shares one scale across its items, its ends named once', () => {
+    const b = { type: 'range', title: 'Price', fmt: '€{v}', ends: ['sale', 'list'], items: [{ l: 'A', lo: 100, hi: 200 }, { l: 'B', lo: 150, hi: 300 }] };
+    const box = drawn([b]);
+    expect(widths(box, '.b-span i')).toEqual(['inset-inline:0% 50%', 'inset-inline:25% 0%']);
+    expect(rows(box)).toEqual([['', 'sale', 'list'], ['A', '€100', '€200'], ['B', '€150', '€300']]);
+    expect(texts(box, '.b-key span')).toEqual(['sale', 'list']);
+    expect(widths(drawn([{ ...b, items: [{ l: 'A', lo: 7, hi: 7 }] }]), '.b-span i')).toEqual(['inset-inline:50% 50%']);
+  });
+
+  const compare = { type: 'compare', dims: [{ id: 'cost', label: 'Cost' }, { id: 'noise', label: 'Noise' }], options: [
+    { id: 'a', name: 'Air', scores: { cost: [4, 'low'], noise: [0, 'high'] }, verdict: 'Cheap', why: 'Because', points: [['ok', 'Fits']], src: 'https://example.org/a' },
+    { id: 'b', name: 'Ground', scores: { cost: [1, 'medium'], noise: [5, 'high'] }, verdict: 'Dear', why: 'Digging', points: [['ok', 'Quiet']], src: 'https://example.org/b' },
+  ] };
+
+  it('compare opens on every score as pips and numbers, low confidence hatched', () => {
+    const box = drawn([compare], { pills: { ok: { label: 'holds up', tone: 'good' } } });
+    expect(texts(box, 'th[role=columnheader]')).toEqual(['Cost', 'Noise']);
+    expect(texts(box, 'th button')).toEqual(['Air', 'Ground']);
+    expect([...box.querySelectorAll('.pips')].map(p => [p.querySelectorAll('i').length, p.querySelectorAll('.on').length, p.classList.contains('low')]))
+      .toEqual([[5, 4, true], [5, 0, false], [5, 1, false], [5, 5, false]]);
+    expect(texts(box, '.cmp-n')).toEqual(['4/5 low confidence', '0/5 high confidence', '1/5 medium confidence', '5/5 high confidence']);
+  });
+
+  it("compare keeps each option's verdict, why, points and source closed", () => {
+    const more = [...drawn([compare], { pills: { ok: { label: 'holds up', tone: 'good' } } }).querySelectorAll<HTMLElement>('.cmp-more')];
+    expect(more.map(m => m.hidden)).toEqual([true, true]);
+    expect(texts(more[0], 'p, li')).toEqual(['Air: Cheap', 'Because', 'holds up Fits', 'Source: example.org']);
+    expect(more[1].querySelector('a')!.href).toBe('https://example.org/b');
+  });
+});
+
 describe('a hostile brief', () => {
   it('comes out as text: no markup, no attribute and no link the renderer does not write itself', () => {
     const main = page(hostile);
     const tags = new Set(['HEADER', 'SECTION', 'ARTICLE', 'H1', 'H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'B', 'SPAN', 'DIV', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD',
-      'DL', 'DT', 'DD', 'DETAILS', 'SUMMARY', 'STRONG', 'CODE', 'A']);
+      'DL', 'DT', 'DD', 'DETAILS', 'SUMMARY', 'STRONG', 'CODE', 'A',
+      'FIGURE', 'FIGCAPTION', 'BUTTON', 'I']);
     for (const e of main.querySelectorAll('*')) {
       expect(tags, e.outerHTML).toContain(e.tagName);
-      for (const a of e.attributes) expect(['class', 'id', 'style', 'scope', 'href', 'target', 'rel'], `${a.name} on ${e.outerHTML}`).toContain(a.name);
+      for (const a of e.attributes) expect(['class', 'id', 'style', 'scope', 'href', 'target', 'rel', 'type', 'role', 'hidden', 'aria-hidden', 'aria-pressed', 'aria-expanded', 'aria-live'], `${a.name} on ${e.outerHTML}`).toContain(a.name);
       if (e.tagName === 'A') expect(e.getAttribute('href')).toMatch(/^https:\/\//);
     }
     expect(main.querySelector('h2')!.textContent).toBe('<img src=x onerror=window.pwned=1>');
@@ -195,6 +242,6 @@ describe('the strings', () => {
   it('are all translated in the Romanian fixture, which shows every one that can show', () => {
     expect(keys(ro.ui).sort()).toEqual(keys(DEFAULT_BRIEF_UI).sort());
     const text = page(ro).textContent! + contentsHtml(ro as Json);
-    for (const s of ['Cuprins', 'Surse (1)', ...Object.values(ro.ui.sources), 'De reținut.', 'Oprește-te.', 'apreciere', 'ipoteză']) expect(text).toContain(s);
+    for (const s of ['Cuprins', 'Surse (1)', ...Object.values(ro.ui.sources), 'De reținut.', 'Oprește-te.', 'apreciere', 'ipoteză', ro.ui.showNumbers, ro.ui.scoreNote, `${ro.ui.source}: `, ...Object.values(ro.ui.confidence)]) expect(text).toContain(s);
   });
 });

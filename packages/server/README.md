@@ -78,9 +78,10 @@ From the repo root:
   the picks to the host, and `learn-deck.json` with a broken recall card, posting the ticked
   threads; screenshots in `packages/server/dist/shots/player/`), then
   `scripts/brief-check.ts` (the brief fixtures in the stand-in host at 375 and 1024 px, light and
-  dark: sideways scroll, contrast, sources and links by keyboard, no English in the Romanian one,
-  the hostile one as plain text, the partly broken ones under their note; the side contents in view to the end, by keyboard, and back at the
-  saved place on reopening; screenshots in `packages/server/dist/shots/brief/`), then
+  dark: sideways scroll, contrast, sources, links and the visuals' buttons by keyboard, labels that
+  overlap, no English in the Romanian one, the hostile one as plain text, the partly broken ones under their note; the side contents in view to
+  the end, by keyboard, and back at the saved place on reopening; screenshots in
+  `packages/server/dist/shots/brief/`), then
   `scripts/form-check.ts` (the narrowing form in the stand-in host, filled by keyboard alone at
   375 px, as Claude and as a host that sends at once, and at 1024 px dark with reduced motion, and in Romanian;
   screenshots in `packages/server/dist/shots/form/`).

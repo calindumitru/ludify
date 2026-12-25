@@ -55,7 +55,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const items = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 // What an entry of each list is called in an error; any other list has items.
-const ENTRY: Record<string, string> = { parts: 'part', sections: 'section', blocks: 'block', src: 'source', facts: 'key fact', rows: 'row' };
+const ENTRY: Record<string, string> = { parts: 'part', sections: 'section', blocks: 'block', src: 'source', facts: 'key fact', rows: 'row', dims: 'dimension', options: 'option', points: 'point' };
 
 // Where a path into the brief points: list entries make up the place ("part 1, section 2"), object
 // keys the field ("hero.title"). An entry that is wrong as a whole is blamed on its list.
@@ -82,8 +82,9 @@ function locate(root: Node, path: string[], start: string): Place {
 const says = (errors: OutputUnit[], root: Node, where: string, whole: string) => sentences(errors, path => locate(root, path, where), whole);
 
 // Rules of one block type that its schema entry can't express. Only run on a block that already
-// matches its entry. A type with nothing to add has no line here.
-const BLOCK_RULES: Record<string, (b: Block, where: string) => string[]> = {
+// matches its entry. A type with nothing to add has no line here. `pills` are the brief's own ids.
+type Scored = { id: string; scores: Obj; points: [string, string][]; src: string };
+const BLOCK_RULES: Record<string, (b: Block, where: string, pills: string[]) => string[]> = {
   table(b, where) {
     const n = (b.cols as string[]).length, errors: string[] = [];
     const cells = (what: string, row: unknown[]) => {
@@ -95,15 +96,39 @@ const BLOCK_RULES: Record<string, (b: Block, where: string) => string[]> = {
       errors.push(`${where}: \`num\` has ${i}, but the table has ${plural(n, 'column')}; use ${n === 1 ? 'index 0' : `indexes from 0 to ${n - 1}`}.`);
     return errors;
   },
+  bars: (b, where) => (b.items as { v: number }[]).flatMap(({ v }, i) => (b.max !== undefined && v > (b.max as number)
+    ? [`${where}, item ${i + 1}: \`v\` is ${v}, above \`max\` (${b.max}); raise \`max\` or leave it out.`] : [])),
+  range: (b, where) => (b.items as { lo: number; hi: number }[]).flatMap(({ lo, hi }, i) => (lo > hi
+    ? [`${where}, item ${i + 1}: \`lo\` is ${lo}, above \`hi\` (${hi}); swap them.`] : [])),
+  compare(b, where, pills) {
+    const errors: string[] = [], dims = b.dims as { id: string }[], options = b.options as Scored[];
+    const unique = (list: { id: string }[], what: string) => list.forEach(({ id }, i) => {
+      const first = list.findIndex(x => x.id === id);
+      if (first < i) errors.push(`${where}, ${what} ${i + 1}: \`id\` "${id}" is already used by ${what} ${first + 1}; give each its own.`);
+    });
+    unique(dims, 'dimension');
+    unique(options, 'option');
+    const ids = [...new Set(dims.map(d => d.id))];
+    options.forEach((o, i) => {
+      const at = `${where}, option ${i + 1}`;
+      for (const id of ids) if (!Object.hasOwn(o.scores, id)) errors.push(`${at}: \`scores.${id}\` is missing; add ${describe(defs.score)}.`);
+      for (const id of Object.keys(o.scores)) if (!ids.includes(id)) errors.push(`${at}: \`scores.${id}\` isn't one of the dimensions (${ids.join(', ')}); remove it or add it to \`dims\`.`);
+      o.points.forEach(([pill], p) => {
+        if (!pills.includes(pill)) errors.push(`${at}, point ${p + 1}: \`${pill}\` isn't a pill of this brief; add it to \`pills\`${pills.length ? ` or use one of ${pills.join(', ')}` : ''}.`);
+      });
+      if (!isHttpsUrl(o.src)) errors.push(`${at}: \`src\` must be an https URL.`);
+    });
+    return errors;
+  },
 };
 
-function blockErrors(b: unknown, where: string): string[] {
+function blockErrors(b: unknown, where: string, pills: string[]): string[] {
   if (!isObject(b)) return [`${where}: a block must be an object with a \`type\`, ${typeList}.`];
   if (b.type === undefined) return [`${where}: \`type\` is missing; add ${typeList}.`];
   const known = blockTypes.get(b.type as string);
   if (!known) return [`${where}: \`type\` is ${JSON.stringify(b.type)}, which isn't a block type; use ${typeList}.`];
   const errors = says(known.validator.validate(b).errors, known.entry, where, `${where}: a block must be an object.`);
-  return errors.length || !Object.hasOwn(BLOCK_RULES, b.type as string) ? errors : BLOCK_RULES[b.type as string](b as Block, where);
+  return errors.length || !Object.hasOwn(BLOCK_RULES, b.type as string) ? errors : BLOCK_RULES[b.type as string](b as Block, where, pills);
 }
 
 // ---------- pills ----------
@@ -288,7 +313,7 @@ function check(json: unknown): BriefResult {
       const blocks = items(section.blocks).filter((b, bi) => {
         const here = `${where}, block ${bi + 1}`;
         if (isObject(b) && b.type === 'callout') callouts++;
-        const errs = blockErrors(b, here);
+        const errs = blockErrors(b, here, Object.keys(pills));
         if (!errs.length) errs.push(...markErrors(b, known, here));
         inside.push(...errs);
         return errs.length === 0;

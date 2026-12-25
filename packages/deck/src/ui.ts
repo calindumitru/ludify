@@ -88,6 +88,10 @@ export const DEFAULT_BRIEF_UI = {
   callouts: { tip: 'Tip', warn: 'Watch out', key: 'Key point', stop: 'Stop' },
   judgment: 'judgment',
   scenario: 'scenario',
+  showNumbers: 'Show numbers',
+  scoreNote: 'Scores from 0 to 5, and verdicts',
+  confidence: { low: 'low confidence', medium: 'medium confidence', high: 'high confidence' },
+  source: 'Source',
   skippedNote: 'Some of this brief had a problem and is left out:',
   skipped: { section: 'the whole section', content: 'some of its content', sources: 'one or more sources' },
 };

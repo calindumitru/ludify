@@ -1,0 +1,247 @@
+{
+  "lang": "en",
+  "depth": "quick",
+  "pills": {"good": {"label": "holds up", "tone": "good"}, "depends": {"label": "depends", "tone": "caution"}},
+  "hero": {
+    "title": "Every visual, at its limits",
+    "lead": "Made-up numbers that push the bars, the ranges and the score grid to their edges.",
+    "disclaimer": "A test page: none of these numbers is real."
+  },
+  "parts": [
+    {
+      "id": "bars",
+      "title": "Bars",
+      "sections": [
+        {
+          "id": "hair",
+          "title": "Hair on the brush",
+          "short": "Hair",
+          "blocks": [
+            {
+              "type": "bars",
+              "title": "Hair left on the brush after one pass",
+              "fmt": "{v}%",
+              "max": 100,
+              "items": [{"l": "Rubber fins", "v": 0}, {"l": "Bristles", "v": 51}, {"l": "Bristles, long hair", "v": 52}, {"l": "No comb", "v": 100}],
+              "note": "One bench test, about 5 g of hair. {{judgment}}"
+            },
+            {
+              "type": "bars",
+              "title": "Hours of upkeep in a year",
+              "fmt": "{v:1} hours with the dock and every filter counted",
+              "items": [
+                {"l": "A model with an unusually long name that has to wrap on a phone", "v": 12.5},
+                {"l": "Short", "v": 0.1},
+                {"l": "Middle", "v": 12.4}
+              ]
+            }
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/hair", "type": "test"}]
+        }
+      ]
+    },
+    {
+      "id": "range",
+      "title": "Ranges",
+      "sections": [
+        {
+          "id": "prices",
+          "title": "Sale price to list price",
+          "short": "Prices",
+          "blocks": [
+            {
+              "type": "range",
+              "title": "What each one sells for",
+              "fmt": "€{v}",
+              "ends": ["sale price", "list price"],
+              "items": [
+                {"l": "Roller A", "lo": 699, "hi": 701},
+                {"l": "Roller B", "lo": 698, "hi": 702},
+                {"l": "Brushless C", "lo": 700, "hi": 700},
+                {"l": "Mop D", "lo": 249, "hi": 1299},
+                {"l": "Budget E", "lo": 250, "hi": 251},
+                {"l": "Rental plan", "lo": 1298, "hi": 1299}
+              ],
+              "note": "Prices over twelve months. {{depends}}"
+            },
+            {
+              "type": "range",
+              "title": "Winter temperature in the garage",
+              "fmt": "{v} °C",
+              "ends": ["coldest night of the last ten years", "warmest"],
+              "items": [{"l": "January", "lo": -12, "hi": 4}, {"l": "February", "lo": -11, "hi": 4.5}]
+            }
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/prices", "type": "test"}]
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "title": "The score grid",
+      "sections": [
+        {
+          "id": "six",
+          "title": "Six options by six dimensions",
+          "short": "Six by six",
+          "blocks": [
+            {
+              "type": "compare",
+              "dims": [
+                {"id": "price", "label": "Price"},
+                {"id": "hair", "label": "Hair pickup"},
+                {"id": "noise", "label": "Noise"},
+                {"id": "upkeep", "label": "Maintenance"},
+                {"id": "nav", "label": "Navigation"},
+                {"id": "support", "label": "Long-term support"}
+              ],
+              "options": [
+                {
+                  "id": "o0",
+                  "name": "Roller A",
+                  "scores": {
+                    "price": [4, "low"],
+                    "hair": [5, "high"],
+                    "noise": [0, "medium"],
+                    "upkeep": [2, "low"],
+                    "nav": [3, "high"],
+                    "support": [1, "medium"]
+                  },
+                  "verdict": "Worth it if hair is the main problem.",
+                  "why": "The bench test and the price point the same way; the noise figure comes from one test. {{judgment}}",
+                  "points": [["good", "Picks up what a quick pass leaves."], ["depends", "Needs its filter washed **every week**."]],
+                  "src": "https://example.org/bench/1"
+                },
+                {
+                  "id": "o1",
+                  "name": "Roller B with the self-emptying dock",
+                  "scores": {
+                    "price": [1, "high"],
+                    "hair": [5, "medium"],
+                    "noise": [3, "low"],
+                    "upkeep": [4, "high"],
+                    "nav": [5, "medium"],
+                    "support": [4, "low"]
+                  },
+                  "verdict": "Pays off after the second year.",
+                  "why": "The bench test and the price point the same way; the noise figure comes from one test. {{judgment}}",
+                  "points": [["good", "Picks up what a quick pass leaves."], ["depends", "Needs its filter washed **every week**."]],
+                  "src": "https://example.org/bench/2"
+                },
+                {
+                  "id": "o2",
+                  "name": "Brushless C",
+                  "scores": {
+                    "price": [3, "medium"],
+                    "hair": [3, "low"],
+                    "noise": [4, "high"],
+                    "upkeep": [5, "medium"],
+                    "nav": [3, "low"],
+                    "support": [2, "high"]
+                  },
+                  "verdict": "Worth it if hair is the main problem.",
+                  "why": "The bench test and the price point the same way; the noise figure comes from one test. {{judgment}}",
+                  "points": [["good", "Picks up what a quick pass leaves."], ["depends", "Needs its filter washed **every week**."]],
+                  "src": "https://example.org/bench/3"
+                },
+                {
+                  "id": "o3",
+                  "name": "Mop and vacuum D",
+                  "scores": {
+                    "price": [2, "low"],
+                    "hair": [2, "high"],
+                    "noise": [2, "medium"],
+                    "upkeep": [1, "low"],
+                    "nav": [4, "high"],
+                    "support": [3, "medium"]
+                  },
+                  "verdict": "Pays off after the second year.",
+                  "why": "The bench test and the price point the same way; the noise figure comes from one test. {{judgment}}",
+                  "points": [["good", "Picks up what a quick pass leaves."], ["depends", "Needs its filter washed **every week**."]],
+                  "src": "https://example.org/bench/4"
+                },
+                {
+                  "id": "o4",
+                  "name": "Budget E",
+                  "scores": {
+                    "price": [5, "high"],
+                    "hair": [1, "medium"],
+                    "noise": [1, "low"],
+                    "upkeep": [3, "high"],
+                    "nav": [0, "medium"],
+                    "support": [0, "low"]
+                  },
+                  "verdict": "Worth it if hair is the main problem.",
+                  "why": "The bench test and the price point the same way; the noise figure comes from one test. {{judgment}}",
+                  "points": [["good", "Picks up what a quick pass leaves."], ["depends", "Needs its filter washed **every week**."]],
+                  "src": "https://example.org/bench/5"
+                },
+                {
+                  "id": "o5",
+                  "name": "Rental plan",
+                  "scores": {
+                    "price": [3, "medium"],
+                    "hair": [4, "low"],
+                    "noise": [3, "high"],
+                    "upkeep": [5, "medium"],
+                    "nav": [2, "low"],
+                    "support": [5, "high"]
+                  },
+                  "verdict": "Pays off after the second year.",
+                  "why": "The bench test and the price point the same way; the noise figure comes from one test. {{judgment}}",
+                  "points": [["good", "Picks up what a quick pass leaves."], ["depends", "Needs its filter washed **every week**."]],
+                  "src": "https://example.org/bench/6"
+                }
+              ]
+            }
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/six", "type": "test"}]
+        },
+        {
+          "id": "two",
+          "title": "Two by two",
+          "short": "Two by two",
+          "blocks": [
+            {
+              "type": "compare",
+              "dims": [{"id": "cost", "label": "Cost"}, {"id": "effort", "label": "Effort"}],
+              "options": [
+                {
+                  "id": "buy",
+                  "name": "Buy now",
+                  "scores": {"cost": [2, "high"], "effort": [4, "medium"]},
+                  "verdict": "Simple, at full price.",
+                  "why": "You pay the list price and stop thinking about it.",
+                  "points": [["good", "Works from day one."]],
+                  "src": "https://example.org/buy"
+                },
+                {
+                  "id": "wait",
+                  "name": "Wait for a sale",
+                  "scores": {"cost": [4, "high"], "effort": [2, "medium"]},
+                  "verdict": "Cheaper, later.",
+                  "why": "Sales come about twice a year.",
+                  "points": [["depends", "Depends on how long the old one lasts."]],
+                  "src": "https://example.org/wait"
+                }
+              ]
+            }
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/two", "type": "test"}]
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "title": "Before you decide",
+      "sections": [
+        {
+          "id": "limits",
+          "title": "What this can't tell you",
+          "short": "Limits",
+          "blocks": [{"type": "p", "text": "Anything: the numbers are invented."}]
+        }
+      ]
+    }
+  ]
+}

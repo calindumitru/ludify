@@ -2,6 +2,7 @@
 // only through renderMarkdown, with the pills and the two estimate markers as `marks`, or through
 // escapeHtml; every class and colour is this file's own. A brief that skipped the validator still
 // draws safely.
+import { formatValue } from './format.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown, type Marks } from './markdown.ts';
 import { fill, mergeBriefUi, type BriefUi } from './ui.ts';
 import type { Block, Brief, LeftOut, Part, Section, Source } from './validate-brief.ts';
@@ -17,6 +18,42 @@ const own = <T>(map: Record<string, T> | undefined, key: unknown): T | undefined
 
 const TONES = new Set(['good', 'caution', 'bad', 'unknown', 'you']);
 const CALLOUTS = new Set(['tip', 'warn', 'key', 'stop']);
+
+// ---------- visuals ----------
+// Bars, ranges and the score grid, drawn from plain numbers in the part's colour. Their numbers are
+// a real table; "Show numbers" (src/brief-page.ts) puts the class `nums` on the figure, which swaps
+// what CSS shows: the marks or the table.
+const num = (x: unknown): number => (Number.isFinite(x) ? x as number : 0);
+const shown = (fmt: unknown, x: unknown) => esc(formatValue(typeof fmt === 'string' ? fmt : undefined, num(x)));
+const percent = (x: number) => `${Math.round(Math.min(1, Math.max(0, x)) * 1e4) / 100}%`;
+const numbersButton = (ui: BriefUi) => `<button type="button" class="b-swap" aria-pressed="false">${esc(ui.showNumbers)}</button>`;
+
+// Each row's words and values sit on a line of their own above its mark, so no value can make two
+// of them collide.
+function chartHtml(b: Block, { md, ui }: Draw, key: string, rows: { l: unknown; v: string; mark: string }[], table: string): string {
+  return `<figure class="b-fig"><figcaption>${md(b.title)}</figcaption><div class="b-chart" aria-hidden="true">${key}`
+    + rows.map(r => `<div class="b-row"><span>${esc(r.l)}</span> <b>${r.v}</b></div>${r.mark}`).join('')
+    + `</div><div class="b-table b-nums"><table>${table}</table></div>`
+    + `${b.note ? `<p class="b-note">${md(b.note)}</p>` : ''}${numbersButton(ui)}</figure>`;
+}
+const rowHtml = (l: unknown, cells: string[]) => `<tr><th scope="row">${esc(l)}</th>${cells.map(c => `<td class="num">${c}</td>`).join('')}</tr>`;
+
+type Option = { name: string; scores: Record<string, [number, string]>; verdict: string; why: string; points: [string, string][]; src: string };
+
+function scoreHtml(score: unknown, label: unknown, ui: BriefUi): string {
+  const [n, sure] = list<unknown>(score);
+  const on = Math.min(5, Math.max(0, num(n)));
+  return `<td role="cell"><span class="cmp-l" aria-hidden="true">${esc(label)}</span>`
+    + `<span class="pips${sure === 'low' ? ' low' : ''}" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => (i <= on ? '<i class="on"></i>' : '<i></i>')).join('')}</span>`
+    + `<span class="cmp-n">${on}/5 <span>${esc(own(ui.confidence as Record<string, string>, sure) ?? '')}</span></span></td>`;
+}
+
+function optionHtml(o: Option, { md, ui }: Draw): string {
+  const url = httpsUrl(o.src);
+  return `<div class="cmp-more" hidden><p><b>${esc(o.name)}:</b> ${md(o.verdict)}</p><p>${md(o.why)}</p>`
+    + `<ul class="b-list">${list<unknown>(o.points).map(p => `<li>${md(`{{${list(p)[0]}}}`)} ${md(list(p)[1])}</li>`).join('')}</ul>`
+    + `${url ? `<p class="cmp-src">${esc(ui.source)}: ${linkHtml(url, esc(new URL(url).hostname))}</p>` : ''}</div>`;
+}
 
 // ---------- blocks ----------
 // One renderer per block type. A new type is one entry here, one in brief.schema.json, and one in
@@ -44,6 +81,36 @@ const BLOCKS: Record<string, (b: Block, draw: Draw) => string> = {
     const lead = b.title ? md(b.title) : esc(own(ui.callouts, tone) ?? '');
     const stop = /[.!?:…。！？]\s*$/.test(String(b.title ?? '')) ? '' : '.';
     return `<div class="b-callout${tone && ` c-${tone}`}"><p>${lead && `<b>${lead}${stop}</b> `}${md(b.text)}</p></div>`;
+  },
+  bars(b, draw) {
+    const items = list<{ l: string; v: number }>(b.items);
+    const max = num(b.max) || Math.max(0, ...items.map(x => num(x.v))) || 1;
+    return chartHtml(b, draw, '',
+      items.map(x => ({ l: x.l, v: shown(b.fmt, x.v), mark: `<div class="b-bar"><i style="width:${percent(num(x.v) / max)}"></i></div>` })),
+      `<tbody>${items.map(x => rowHtml(x.l, [shown(b.fmt, x.v)])).join('')}</tbody>`);
+  },
+  // One scale for the block, from the lowest `lo` to the highest `hi`.
+  range(b, draw) {
+    const items = list<{ l: string; lo: number; hi: number }>(b.items), [low, high] = list(b.ends);
+    const min = Math.min(...items.map(x => num(x.lo))), max = Math.max(...items.map(x => num(x.hi)));
+    const inset = (x: number) => percent(max > min ? x / (max - min) : 0.5);
+    return chartHtml(b, draw, `<p class="b-key"><span class="k-lo">${esc(low)}</span> <span class="k-hi">${esc(high)}</span></p>`,
+      items.map(x => ({ l: x.l, v: `${shown(b.fmt, x.lo)} – ${shown(b.fmt, x.hi)}`,
+        mark: `<div class="b-span"><i style="inset-inline:${inset(num(x.lo) - min)} ${inset(max - num(x.hi))}"></i></div>` })),
+      `<thead><tr><td></td>${[low, high].map(e => `<th scope="col" class="num">${esc(e)}</th>`).join('')}</tr></thead>`
+      + `<tbody>${items.map(x => rowHtml(x.l, [shown(b.fmt, x.lo), shown(b.fmt, x.hi)])).join('')}</tbody>`);
+  },
+  // One table for the pips and the numbers. CSS lays it out as a grid, which can cost a table its
+  // meaning in a screen reader, so the roles are written out.
+  compare(b, draw) {
+    const dims = list<{ id: string; label: string }>(b.dims), options = list<Option>(b.options), { ui } = draw;
+    const row = (o: Option) => `<tr role="row"><th role="rowheader" scope="row"><button type="button" aria-expanded="false">${esc(o.name)}</button></th>`
+      + `${dims.map(d => scoreHtml(own(o.scores, d.id), d.label, ui)).join('')}</tr>`;
+    const low = options.some(o => dims.some(d => own(o.scores, d.id)?.[1] === 'low'));
+    return `<div class="b-fig b-cmp" style="--n:${dims.length}"><table role="table"><thead role="rowgroup"><tr role="row"><td role="cell"></td>`
+      + `${dims.map(d => `<th role="columnheader" scope="col">${esc(d.label)}</th>`).join('')}</tr></thead><tbody role="rowgroup">${options.map(row).join('')}</tbody></table>`
+      + `<p class="b-key">${esc(ui.scoreNote)} <span class="mark">${esc(ui.judgment)}</span>${low ? ` <span class="k-low" aria-hidden="true">${esc(own(ui.confidence as Record<string, string>, 'low'))}</span>` : ''}</p>`
+      + `<div aria-live="polite">${options.map(o => optionHtml(o, draw)).join('')}</div>${numbersButton(ui)}</div>`;
   },
 };
 
