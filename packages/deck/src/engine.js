@@ -37,6 +37,9 @@ export function playDeck() {
   const total = W.reduce((a, w) => a + w.cards.length, 0);
   const doneCount = () => Object.keys(S.done).length;
   const worldDone = w => W[w].cards.every((_, c) => S.done[id(w, c)]);
+  const unfinished = () => W.findIndex((_, i) => !worldDone(i)); // -1 once every world is done
+  // The summary card at the end of its world ends the deck: its recap is on the card, not after it.
+  const endsDeck = () => S.c === W[S.w].cards.length - 1 && W[S.w].cards[S.c].type === 'summary';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- the page in the deck's language ----------
@@ -128,9 +131,15 @@ export function playDeck() {
     document.getElementById('main').innerHTML = `
       <div class="where"><span class="w">${esc(w.title)} · ${S.c + 1}/${w.cards.length}</span><span class="dots" aria-hidden="true">${dots}</span>${'speechSynthesis' in window ? `<span class="tools"><button data-act="speak" aria-label="${T('speak')}">🔊</button></span>` : ''}</div>
       <article class="card ${S.dir < 0 ? 'back' : ''}" id="card" aria-live="polite">${play(c, k)}</article>`;
-    document.getElementById('next').textContent = isLast ? U.finishWorld : U.next;
-    gate();
     if (reading(c)) complete(S.w, S.c, null);
+    const next = document.getElementById('next'), ends = endsDeck(), left = unfinished();
+    next.textContent = !ends ? (isLast ? U.finishWorld : U.next) : left >= 0 ? fill(U.nextWorld, { w: W[left].title }) : '';
+    next.classList.toggle('quiet', ends);
+    const focused = document.activeElement === next;
+    next.hidden = ends && left < 0;
+    // The keyboard's place moves to the card when the button it was on goes away.
+    if (focused && next.hidden) { const box = document.getElementById('card'); box.tabIndex = -1; box.focus({ preventScroll: true }); }
+    gate();
     save(); scrollTo(0, 0);
   }
   const play = (c, k) => (playable(c) ? P[c.type] : P.info)(c, k);
@@ -233,7 +242,7 @@ export function playDeck() {
   P.summary = (c, k) => {
     const what = hasThreads(c) ? threadList(c, k) : `<div class="picks" id="picks">${esc(picksLines(W, c.from, S.ans, picksWords()).join('\n'))}</div>`;
     const send = canSend() ? `<button class="go" data-act="send" ${summaryMessage(c, k) == null ? 'disabled' : ''}>${T('send')}</button><p class="sent" id="sent" aria-live="polite"></p>` : '';
-    return head(c) + body(c) + what + send + more(c);
+    return head(c) + body(c) + what + send + (endsDeck() ? recapTitle() + recapList(W[S.w]) : '') + more(c);
   };
   // Posts the picks, or the ticked threads, as a user message through the host. Claude puts it in the
   // message box rather than sending it (ludifyHost.composer), so the note under the button says to
@@ -249,14 +258,16 @@ export function playDeck() {
   const pick = arr => { const a = list(arr); return a[Math.floor(Math.random() * a.length)]; };
 
   // ---------- world end ----------
-  // The world's key points (its recap, three lines at most), then on to the next world. The deck
-  // ends on the summary card, so after the last world there is only the map.
+  // The world's key points (its recap, three lines at most), then on to the next world. The world
+  // that ends on the summary card shows them there instead; a partial deck without one comes here.
+  const recapTitle = () => `<div class="kicker">${T('recapTitle')}</div>`;
+  const recapList = w => `<ul class="recap">${list(w.recap).slice(0, 3).map(r => `<li>${md(r)}</li>`).join('')}</ul>`;
   function worldEnd() {
     S.view = 'end';
-    const w = W[S.w], next = W.findIndex((_, i) => !worldDone(i));
+    const w = W[S.w], next = unfinished();
     document.getElementById('nav').hidden = true;
-    document.getElementById('main').innerHTML = `<article class="card"><div class="kicker">${T('recapTitle')}</div>
-      <h2>${esc(w.title)}</h2><ul class="recap">${list(w.recap).slice(0, 3).map(r => `<li>${md(r)}</li>`).join('')}</ul>
+    document.getElementById('main').innerHTML = `<article class="card">${recapTitle()}
+      <h2>${esc(w.title)}</h2>${recapList(w)}
       <div style="display:flex;gap:.6rem;flex-wrap:wrap">${next >= 0 ? `<button class="go" data-world="${next}">${T('nextWorld', { w: W[next].title })}</button>` : ''}<button class="go" data-act="home" style="background:var(--bg);color:var(--ink);border:1px solid var(--line)">◎ ${T('map')}</button></div></article>`;
     scrollTo(0, 0);
   }
@@ -278,8 +289,11 @@ export function playDeck() {
   // ---------- moving ----------
   function go(d) {
     if (S.view !== 'card') return;
+    const ends = d > 0 && endsDeck(), left = unfinished();
+    if (ends && left < 0) return;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     const w = W[S.w];
+    if (ends) return openWorld(left);
     if (d > 0) {
       if (document.getElementById('next').disabled) return;
       if (S.c === w.cards.length - 1) return worldEnd();
@@ -314,7 +328,7 @@ export function playDeck() {
     if (d.act === 'speak') return speak();
     if (d.act === 'resume') {
       const [w, ci] = saved.at;
-      if (!(Number.isInteger(w) && W[w] && Number.isInteger(ci) && W[w].cards[ci])) return openWorld(Math.max(0, W.findIndex((_, i) => !worldDone(i))));
+      if (!(Number.isInteger(w) && W[w] && Number.isInteger(ci) && W[w].cards[ci])) return openWorld(Math.max(0, unfinished()));
       S.w = w; S.c = ci; S.dir = 1; return card();
     }
     if (d.act === 'reset') return askReset(el);

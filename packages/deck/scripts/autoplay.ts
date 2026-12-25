@@ -1,5 +1,6 @@
 // Plays every card of a built deck in headless Chromium, light and dark, and fails on any
-// page error, stuck card, card left unplayed, world that doesn't end on its recap, or markup the
+// page error, stuck card, card left unplayed, world that doesn't end on its recap (the last one on its summary
+// card, with nothing after it), or markup the
 // deck's text should never produce.
 // Also checks "Start over" (two taps, no confirm()), links through the host, Send to chat on the
 // summary card (the message posted to a stand-in host; no button without one), and the deck's language.
@@ -29,7 +30,7 @@ const unsafeMarkup = (p: Page) => p.$$eval('body *', els => {
     'ARTICLE', 'OUTPUT', 'INPUT', 'SMALL', 'STRONG', 'CODE', 'A', 'MAIN', 'SCRIPT']);
   const attrs = new Set(['class', 'id', 'style', 'hidden', 'disabled', 'role', 'href', 'target', 'rel', 'type', 'min', 'max',
     'step', 'value', 'open', 'aria-label', 'aria-hidden', 'aria-live', 'aria-pressed', 'aria-valuemin', 'aria-valuemax',
-    'data-act', 'data-world', 'data-plan', 'data-quiz', 'data-order', 'data-multi', 'data-decide', 'data-thread', 'data-open', 'data-close', 'data-armed']);
+    'data-act', 'data-world', 'data-plan', 'data-quiz', 'data-order', 'data-multi', 'data-decide', 'data-thread', 'data-open', 'data-close', 'data-armed', 'tabindex']);
   const bad: string[] = [];
   for (const e of els) {
     const what = e.outerHTML.slice(0, 120);
@@ -148,7 +149,7 @@ async function run(scheme: 'light' | 'dark') {
     if (shots) await p.screenshot({ path: `${shots}/summary-sent-${scheme}.png` });
     console.log(`dark: Send to chat posted ${JSON.stringify(sent[0])}; note "${note}"`);
   }
-  let cards = 0, recaps = 0;
+  let cards = 0, recaps = 0, ended = false;
   for (let w = 0; w < worlds; w++) {
     await p.click(`.worlds [data-world="${w}"]`);
     const xpBefore = await p.textContent('#xp');
@@ -172,10 +173,19 @@ async function run(scheme: 'light' | 'dark') {
       }
       if (await p.$('main .picks')) { await sendPicks(deck.worlds[w].cards[i] as Summary); summaries++; }
       cards++;
+      // The summary card that ends a world ends the deck: its recap is on the card, and forward does nothing.
+      if (await p.$eval('#next', el => (el as HTMLElement).hidden)) {
+        if (i !== deck.worlds[w].cards.length - 1 || (deck.worlds[w].cards[i] as Card).type !== 'summary') errs.push(`${scheme}: no way on from world ${w + 1}, card ${i + 1}`);
+        await p.keyboard.press('ArrowRight');
+        if (!(await p.$('main .where'))) errs.push(`${scheme}: forward left the deck's last card`);
+        if (shots) await p.screenshot({ path: `${shots}/end-${scheme}.png`, fullPage: true });
+        ended = true;
+        break;
+      }
       if (await p.$eval('#next', (el: HTMLButtonElement) => el.disabled)) { errs.push(`${scheme}: stuck on world ${w + 1}, card ${i + 1}`); break; }
       await p.click('#next');
       await p.waitForTimeout(150);
-      if (await p.$('main .recap')) break; // the world's end: its recap
+      if (await p.$('main .recap') && !(await p.$('main .where'))) break; // the world's end: its recap screen
     }
     const recap = await p.$$eval('main .recap li', x => x.length);
     const want = Math.min(3, Array.isArray(deck.worlds[w].recap) ? (deck.worlds[w].recap as unknown[]).length : 1);
@@ -183,8 +193,11 @@ async function run(scheme: 'light' | 'dark') {
     if (recap !== want) errs.push(`${scheme}: world ${w + 1} ends on ${recap} recap lines, expected ${want}`);
     if (shots && w === 0) await p.screenshot({ path: `${shots}/w0-recap-${scheme}.png` });
     await check(`world ${w + 1} recap`);
-    await p.click('main [data-act="home"]');
+    await p.click(ended ? '.home-btn' : 'main [data-act="home"]');
   }
+  // A deck without that card (the example, in the older format) ends on the recap screen.
+  const endsOnSummary = (deck.worlds.at(-1)?.cards.at(-1) as Card | undefined)?.type === 'summary';
+  if (ended !== endsOnSummary) errs.push(`${scheme}: the deck ${ended ? 'stopped before its recap screen' : 'did not end on its summary card'}`);
   const left = (await p.textContent('#left')) ?? '';
   if (cards !== total) errs.push(`${scheme}: played ${cards} of ${total} cards`);
   if (recaps !== worlds) errs.push(`${scheme}: reached ${recaps} of ${worlds} world recaps`);
@@ -237,4 +250,4 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 await b.close();
 if (errs.length) { console.error('FAIL\n' + errs.join('\n')); process.exit(1); }
-console.log('OK: no errors, no stuck cards, every card played, every world ended on its recap, no unsafe markup, light and dark');
+console.log('OK: no errors, no stuck cards, every card played, every world ended on its recap, nothing after the summary card, no unsafe markup, light and dark');

@@ -33,9 +33,10 @@ Each of these maps to a row of `evidence.md`; keep them on.
   `reward()` in [src/xp.ts](src/xp.ts). Recall answers in a Check-yourself world earn none, so they
   are never totalled into a score.
 - A world ends on its recap: its key points in three lines or fewer, then on to the next world.
-  The map shows a plain ✓ on each finished world. The deck ends on the `summary` card, whose
-  Send to chat button posts the picks, or the threads the reader ticked, as the user's message (inside
-  a host only; it stays off until a thread is ticked). Recall answers are never totalled; there are
+  The map shows a plain ✓ on each finished world. The deck ends on the `summary` card: its world's
+  recap shows on the card, nothing comes after it, and while another world is unfinished a quiet
+  button (and → or a swipe) leads there. Its Send to chat button posts the picks, or the threads the
+  reader ticked, as the user's message (inside a host only; it stays off until a thread is ticked). Recall answers are never totalled; there are
   no collectibles, no end-of-deck reward screen and no celebration effects (`evidence.md` rows 13,
   15 and 19).
 
@@ -47,7 +48,7 @@ Each of these maps to a row of `evidence.md`; keep them on.
   "cards": [] }
 ```
 
-`recap` (one to three texts) is shown when the world ends; `cards` holds 5–8 cards.
+`recap` (one to three texts) is shown when the world ends (on the `summary` card in the last world); `cards` holds 5–8 cards.
 
 `c` is `w1`–`w4`. Those are the four colours: give each world its own. More than four worlds needs
 new `--w5`/`--w5s` variables in the engine's CSS. Keep `mins` honest: about 35 seconds a card.
