@@ -27,23 +27,32 @@ describe('the section being read', () => {
 describe('a clicked entry', () => {
   it('stays marked at the bottom of the page: the second-to-last section, not the last', () => {
     const m = marker();
-    m.choose(3, 1400);
+    m.choose(3, at(1400));
     expect(m.moved(at(1400))).toBe(3);
     expect(m.moved(at(1400))).toBe(3);
   });
 
   it('lets go once the reader scrolls by hand, and the bottom is the last section again', () => {
     const m = marker();
-    m.choose(3, 1400);
+    m.choose(3, at(1400));
     expect(m.moved(at(1380))).toBe(2);
     expect(m.moved(at(1400))).toBe(4);
   });
 
   it('stays marked when the page itself moves the text, as closing the sources does', () => {
     const m = marker();
-    m.choose(3, 1400);
-    m.settle(1340);
+    m.choose(3, at(1400));
+    m.settle({ top: 1340, max: 1340 });
     expect(m.moved({ top: 1340, max: 1340, tops })).toBe(3);
+  });
+
+  it('stays marked when that scroll is heard before the change of size, as when the fonts arrive', () => {
+    const m = marker();
+    m.choose(3, at(1400));
+    expect(m.moved({ top: 1340, max: 1340, tops })).toBe(3);
+    expect(m.moved({ top: 1380, max: 1380, tops })).toBe(3);
+    expect(m.moved({ top: 1300, max: 1380, tops })).toBe(2); // now the reader
+    expect(m.moved({ top: 1380, max: 1380, tops })).toBe(4);
   });
 });
 
