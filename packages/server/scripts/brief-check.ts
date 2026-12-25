@@ -5,7 +5,8 @@
 // texts of a bar chart, a range or a score grid overlap, and their buttons work by keyboard, by tap
 // and in the accessibility tree. In the interactive fixture, the sliders, presets, ticks and tabs work
 // by keyboard, the visuals work inside a tab, a tab that shortens the text leaves the marked section
-// alone, and ticks and numbers come back. The contents stays in view to the end, marks the section being read,
+// alone, and ticks and numbers come back. The quick fixture's action plan is ticked, opened and copied from by
+// keyboard, with the clipboard working and blocked, and its ticks come back. The contents stays in view to the end, marks the section being read,
 // works by keyboard, and the place comes back. The Romanian fixture shows
 // no English, a hostile brief shows as plain text, a partly broken one names what it is
 // missing at the top, and one with a broken frame shows a short note instead.
@@ -88,7 +89,7 @@ const chrome = async (frame: Frame, name: string) => {
 const overlaps = (frame: Frame) => frame.evaluate(() => {
   const hits: string[] = [];
   let texts = 0;
-  for (const fig of document.querySelectorAll('.b-fig, .b-calc, .b-checks, [role="tablist"]')) {
+  for (const fig of document.querySelectorAll('.b-fig, .b-calc, .b-checks, .b-plan, .b-answer, [role="tablist"]')) {
     const boxes: { who: Node; what: string; mark: boolean; r: DOMRect }[] = [];
     const seen = (e: Element | null): boolean => !e || e === fig || (getComputedStyle(e).clipPath === 'none' && seen(e.parentElement));
     const add = (who: Node, what: string, mark: boolean, rects: Iterable<DOMRect>) => {
@@ -96,7 +97,7 @@ const overlaps = (frame: Frame) => frame.evaluate(() => {
     };
     const walk = document.createTreeWalker(fig, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-      if (!n.textContent!.trim() || !seen(n.parentElement)) continue;
+      if (!n.textContent!.trim() || !n.parentElement!.checkVisibility() || !seen(n.parentElement)) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       add(n, n.textContent!.trim().slice(0, 30), false, range.getClientRects());
@@ -167,7 +168,7 @@ async function checkVisuals(page: Page, frame: Frame, name: string, shot: string
   for (let i = 0; i < n; i++) { await swaps.nth(i).focus(); await page.keyboard.press('Enter'); }
   const state = () => frame.evaluate(() => ({
     pressed: document.querySelectorAll('.b-swap[aria-pressed="true"]').length,
-    marks: [...document.querySelectorAll('.b-chart, .pips')].filter(e => e.getClientRects().length).length,
+    marks: [...document.querySelectorAll('.b-chart, .b-cmp .pips')].filter(e => e.getClientRects().length).length,
     numbers: [...document.querySelectorAll('.b-nums, .cmp-n')].filter(e => getComputedStyle(e).clipPath === 'none').length,
     all: document.querySelectorAll('.b-nums, .cmp-n').length,
   }));
@@ -240,8 +241,8 @@ for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief', 'interacti
   }
 }
 
-// The contents by keyboard, and the place kept: the second-to-last section of a brief whose end can't
-// reach the top stays marked when chosen, until the reader scrolls; reopening goes back to it; another
+// The contents by keyboard, and the place kept: the second-to-last section of a brief stays marked when
+// chosen, until the reader scrolls; reopening goes back to it; another
 // brief starts at its own top.
 const quick = await loadDeck('quick-brief.json'), thorough = await loadDeck('thorough-brief.json');
 for (const width of [PHONE, DESKTOP]) {
@@ -270,13 +271,13 @@ for (const width of [PHONE, DESKTOP]) {
     await expect(frame, 'Escape', { open: false, focus: 'b-open' });
     await page.keyboard.press('Enter');
   }
-  await tab('[data-sec="sec-decisions"]');
+  await tab('[data-sec="sec-plan"]');
   await page.keyboard.press('Enter');
-  const chosen = await expect(frame, 'Decisions chosen', { marked: 'Decisions', bar: 'Decisions', focus: 'sec-decisions', open: false, end: !phone });
+  const chosen = await expect(frame, 'the plan chosen', { marked: 'What to do', bar: 'What to do', focus: 'sec-plan', open: false });
   await page.screenshot({ path: `${shots}/contents-${width}-chosen.png`, clip: { x: 0, y: 0, width, height: phone ? 520 : 600 } });
 
   const back = await open(renderBrief(quick), name, width, false, { storage: true, again: page });
-  await expect(back.frame, 'reopened', { marked: 'Decisions', top: chosen.top, focus: 'brief' });
+  await expect(back.frame, 'reopened', { marked: 'What to do', top: chosen.top, focus: 'brief' });
   await page.mouse.move(width - 40, 300);
   await page.mouse.wheel(0, -60);
   await page.waitForTimeout(120);
@@ -290,7 +291,7 @@ for (const width of [PHONE, DESKTOP]) {
   await expect(first.frame, 'the first again', { marked: 'Limits' });
   const second = await open(renderBrief(thorough), name, width, false, { storage: true, again: page });
   await expect(second.frame, 'the other again', { marked: 'Fonts and tints' });
-  console.log(`${name}: keyboard goes to Decisions (${chosen.top}px${chosen.end ? ', the end' : ''}) and it stays marked; reopening returns there; two briefs keep a place each`);
+  console.log(`${name}: keyboard goes to the plan (${chosen.top}px${chosen.end ? ', the end' : ''}) and it stays marked; reopening returns there; two briefs keep a place each`);
   await page.close();
 
   const blocked = await open(renderBrief(quick), `${name}, blocked storage`, width);
@@ -412,11 +413,90 @@ for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
   await blocked.page.close();
 }
 
+// The action plan by keyboard alone: a tick, a step, Copy with the clipboard working and blocked, and the
+// chat reopened.
+for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
+  const name = `plan ${width}px ${dark ? 'dark' : 'light'}`, shot = `plan-${width}-${dark ? 'dark' : 'light'}`, result = renderBrief(quick);
+  const { page, frame } = await open(result, name, width, dark, { storage: true });
+  const bad = (what: string) => errs.push(`${name}: ${what}`);
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const read = (f: Frame) => f.evaluate(() => ({
+    count: document.querySelector('.plan-n')!.textContent,
+    ticks: [...document.querySelectorAll<HTMLInputElement>('.b-plan input')].map(e => (e.checked ? 1 : 0)).join(''),
+    open: [...document.querySelectorAll<HTMLDetailsElement>('.b-plan details')].map(e => (e.open ? 1 : 0)).join(''),
+    said: [...document.querySelectorAll('.plan-copy [role="status"]')].map(e => e.textContent).join(' | '),
+    selected: String(getSelection()),
+  }));
+  const expect = async (f: Frame, after: string, want: Partial<Awaited<ReturnType<typeof read>>>) => {
+    await page.waitForTimeout(100);
+    const got = await read(f);
+    for (const [k, v] of Object.entries(want)) if (got[k as keyof typeof got] !== v) bad(`${after}: ${k} is ${JSON.stringify(got[k as keyof typeof got])}, not ${JSON.stringify(v)}`);
+  };
+  const tabTo = async (sel: string) => {
+    for (let i = 0; i < 90; i++) {
+      await page.keyboard.press('Tab');
+      if (await frame.evaluate(s => document.activeElement?.matches(s), sel)) return;
+    }
+    bad(`Tab never reaches ${sel}`);
+  };
+  const check = async (state: string) => {
+    const { texts, hits } = await overlaps(frame), { low } = await contrast(frame);
+    if (!texts || hits.length) bad(`${state}: ${texts} texts, overlapping: ${hits.join('; ')}`);
+    if (low.length) bad(`${state}: hard to read: ${low.join(', ')}`);
+    await sideways(frame, `${name}, ${state}`, errs);
+  };
+  await expect(frame, 'opened', { count: '0 of 5 done', ticks: '00000', open: '00000' });
+  await check('steps closed');
+  await tabTo('.b-plan input');
+  await page.keyboard.press('Space');
+  await tabTo('.b-plan li:nth-child(2) input');
+  await page.keyboard.press('Space');
+  await tabTo('.b-plan li:nth-child(2) summary');
+  await page.keyboard.press('Enter');
+  await expect(frame, 'two ticks and a step opened', { count: '2 of 5 done', ticks: '11000', open: '01000' });
+  const tree = await frame.locator('.b-plan').ariaSnapshot();
+  for (const s of ['status: 2 of 5 done', 'checkbox "2. Ask three installers for a heat-loss visit" [checked]', 'button "Copy The message to installers"']) if (!tree.includes(s)) bad(`no ${s} for a screen reader in:\n${tree}`);
+
+  const [phrase, message]: { text: string }[] = quick.parts[3].sections[1].blocks[0].steps[1].copy;
+  await tabTo('.plan-copy:nth-of-type(2) button');
+  await page.keyboard.press('Enter');
+  await expect(frame, 'Copy', { said: ' | Copied', selected: '' });
+  const pasted = await page.evaluate(() => navigator.clipboard.readText());
+  if (pasted !== message.text) bad(`the clipboard has ${JSON.stringify(pasted)}`);
+  await frame.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')); });
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Space');
+  await expect(frame, 'Copy when blocked', { said: `${DEFAULT_BRIEF_UI.plan.copyBlocked} | Copied`, selected: phrase.text });
+  await check('a step open');
+  const small = await frame.evaluate(() => [...document.querySelectorAll('.b-plan :is(label, summary, button)')].map(e => e.getBoundingClientRect().height).filter(h => h > 0 && h < 44));
+  if (small.length) bad(`controls lower than 44px: ${small.join(', ')}`);
+  await page.waitForTimeout(200);
+  if ((await contents(frame)).marked !== 'What to do') bad(`"${(await contents(frame)).marked}" is marked while the plan is used`);
+
+  const back = await open(result, name, width, dark, { storage: true, again: page });
+  await expect(back.frame, 'reopened', { count: '2 of 5 done', ticks: '11000', open: '00000' });
+  await back.frame.locator('.b-plan summary').nth(1).click();
+  await shoot(page, back.frame, shot);
+  await back.frame.locator('.b-answer').screenshot({ path: `${shots}/${shot}-answer.png` });
+  await back.frame.locator('.b-plan').screenshot({ path: `${shots}/${shot}-steps.png` });
+  console.log(`${name}: 2 ticks, a step and Copy by keyboard; ${pasted.length} characters on the clipboard; blocked, "${phrase.text}" is selected; reopened with 2 of 5 done`);
+  await page.close();
+
+  // No clipboard at all, and no storage.
+  const none = await open(result, `${name}, no clipboard`, width, dark);
+  await none.frame.locator('.b-plan summary').nth(1).click();
+  await none.frame.locator('.plan-copy button').first().click();
+  await none.frame.waitForFunction(() => String(getSelection()) !== '', null, { timeout: 2000 }).catch(() => bad('without a clipboard, nothing is selected'));
+  await none.page.close();
+}
+
 // Romanian, with a full `ui`: none of the engine's English anywhere, folded sources included.
 {
   const { page, frame } = await open(renderBrief(await loadDeck('ro-brief.json')), 'ro', PHONE);
   if (await frame.$eval('html', el => el.lang) !== 'ro') errs.push('ro: the page is not marked as Romanian');
-  await frame.$$eval('.b-src', x => x.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+  await frame.$$eval('details', x => x.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+  await frame.locator('.plan-copy button').click();
+  await frame.locator('.plan-copy [role="status"]:not(:empty)').waitFor({ timeout: 2000 });
   const strings = (o: object): string[] => Object.values(o).flatMap(v => (typeof v === 'string' ? [v.replace(/\s*\(?\{.*/, '')] : strings(v)));
   const text = await frame.evaluate(() => `${document.title}\n${document.body.innerText}\n${[...document.querySelectorAll('body *:not([hidden], [hidden] *)')].map(e => e.getAttribute('aria-label') ?? '').join('\n')}`);
   const english = [...new Set([...strings(DEFAULT_BRIEF_UI), ...strings(DEFAULT_UI)])].filter(s => s.length > 3 && new RegExp(`(?<!\\p{L})${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').test(text));
@@ -433,7 +513,8 @@ for (const width of [PHONE, DESKTOP]) {
   const name = `hostile ${width}px`, brief = await loadDeck('hostile-brief.json');
   if (!renderBrief(brief).isError) errs.push('hostile: the validator let it through');
   const { page, frame } = await open({ content: [], _meta: { brief } }, name, width);
-  await frame.$$eval('.b-src', x => x.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+  await frame.$$eval('details', x => x.forEach(d => { (d as HTMLDetailsElement).open = true; }));
+  await frame.locator('.plan-copy button').first().click();
   await page.waitForTimeout(300);
   const found = await frame.evaluate(() => ({
     ran: 'pwned' in window,

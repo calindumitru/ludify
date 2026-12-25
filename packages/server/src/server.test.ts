@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import worker from './index.ts';
 import { checkBadBrief, checkBigBrief, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkPartialBrief, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
-import { plan, render, renderCall } from './server.ts';
+import { plan, PLAYER_URI, render, renderCall } from './server.ts';
 
 // The Worker's own fetch handler, called in-process: the same requests `wrangler dev` would get.
 const client = () => connect('http://ludify.test/mcp', (url, init) => worker.fetch(new Request(url, init)));
@@ -67,7 +67,7 @@ describe('ludify_guide over MCP', () => {
 describe('ludify_render over MCP', () => {
   it('lists a read-only tool that opens the deck player', async () => {
     const c = await client();
-    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v8.html');
+    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v9.html');
   });
 
   it('plays a valid deck: the deck goes to the player in _meta', async () => {
@@ -122,6 +122,11 @@ describe('ludify_render over MCP', () => {
 
   it('returns a tool error for neither a deck nor a brief', async () => {
     await checkNeither(await client());
+  });
+
+  it("asks the host for the clipboard, for a plan's Copy buttons", async () => {
+    const { contents } = await (await client()).readResource({ uri: PLAYER_URI });
+    expect(contents[0]._meta).toMatchObject({ ui: { permissions: { clipboardWrite: {} } } });
   });
 
   it('does not advertise briefs in the tool yet', async () => {
