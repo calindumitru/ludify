@@ -2,11 +2,13 @@
 // in headless Chromium at phone width: the deck shows, a link goes through the host, Send to chat
 // on the summary card posts the picks to the host as the user's message, a broken deck
 // shows a short note, a partial deck (attempt 2) names its cards left out at the top, a deck that ends
-// on a Check-yourself world posts the ticked threads, and nothing
+// on a Check-yourself world posts the ticked threads, both endings stop on their summary card (at
+// phone and desktop width), a deck without that card still ends on its recap screen, and nothing
 // errors or scrolls sideways. Screenshots: dist/shots/player/.
 // Usage: node scripts/player-check.ts   (run `npm run build` first)
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_UI, fill } from '@ludify/deck/ui';
 import { chromium, type Frame } from 'playwright';
 import { brokenDeck, loadDeck } from './render-checks.ts';
 import { openInHost, sideways as measured } from './stand-in.ts';
@@ -21,7 +23,7 @@ const WIDTH = 375;
 const errs: string[] = [];
 const browser = await chromium.launch();
 
-const open = (result: unknown, name: string) => openInHost(browser, PLAYER_HTML, result, name, errs, { width: WIDTH });
+const open = (result: unknown, name: string, width = WIDTH) => openInHost(browser, PLAYER_HTML, result, name, errs, { width });
 const sideways = (frame: Frame, where: string) => measured(frame, where, errs);
 
 // A valid deck plays.
@@ -144,6 +146,86 @@ const ok = await render(deck);
   const width = await sideways(frame, 'learn summary');
   await page.screenshot({ path: `${shots}/threads.png` });
   console.log(`learn: ${noted} broken recall card left out, the rest plays; Send to chat gave the host ${JSON.stringify(messages[0])}; width ${width}`);
+  await page.close();
+}
+
+// The summary card ends the deck, on picks and on threads. Played first, it leads to the unfinished
+// world, more quietly than Send to chat; once every world is done, nothing comes after it.
+const answer = async (frame: Frame) => {
+  if (await frame.locator('[data-quiz]:enabled').count()) await frame.locator('[data-quiz="0"]').click();
+  for (let i = 0; await frame.locator('[data-order]:enabled').count(); i++) await frame.locator(`[data-order="${i}"]`).click();
+  if (await frame.locator('[data-multi]:enabled').count()) { await frame.locator('[data-multi="0"]').click(); await frame.locator('[data-act="lock-multi"]').click(); }
+  if (await frame.locator('[data-act="lock"]').count()) await frame.locator('[data-act="lock"]').click();
+  if (await frame.locator('[data-decide]').count()) await frame.locator('[data-decide="0"]').click();
+};
+const playWorld = async (frame: Frame, w: number, cards: number) => {
+  await frame.locator(`.world[data-world="${w}"]`).click();
+  await playOn(frame, cards);
+};
+const playOn = async (frame: Frame, cards: number) => {
+  for (let i = 0; i < cards; i++) { if (i) await frame.locator('#next').click(); await answer(frame); }
+};
+const swipeOn = (frame: Frame) => frame.evaluate(() => {
+  const card = document.querySelector('.card')!;
+  for (const [type, clientX] of [['pointerdown', 300], ['pointerup', 100]] as const)
+    card.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch', clientX, clientY: 200 }));
+});
+const where = (frame: Frame) => frame.locator('.where .w').textContent();
+const summaryCard = (frame: Frame) => frame.evaluate(() => {
+  const next = document.getElementById('next')!, send = document.querySelector('main [data-act="send"]');
+  const recap = document.querySelector('.card .recap'), bg = (el: Element) => getComputedStyle(el).backgroundColor;
+  return {
+    recap: [...document.querySelectorAll('.card .recap li')].map(li => li.textContent),
+    title: recap?.previousElementSibling?.textContent,
+    under: !!(send && recap && send.compareDocumentPosition(recap) & Node.DOCUMENT_POSITION_FOLLOWING),
+    next: next.offsetParent ? next.textContent : null,
+    quiet: bg(next) === bg(document.querySelector('.card')!) && !!send && bg(send) !== bg(next),
+    ways: ['.nav [data-act="prev"]', '.home-btn'].filter(s => (document.querySelector(s) as HTMLElement).offsetParent).length,
+  };
+});
+for (const [name, file] of [['picks', 'quick-deck.json'], ['threads', 'learn-deck.json']]) for (const width of [WIDTH, 1024]) {
+  const at = `${name} ending, ${width}px`;
+  const d = await loadDeck(file), [first, last] = d.worlds;
+  const { page, frame } = await open(await render(d), at, width);
+  await playWorld(frame, 1, last.cards.length);
+  const want = { recap: last.recap, title: d.ui.recapTitle ?? DEFAULT_UI.recapTitle, under: true, next: fill(d.ui.nextWorld ?? DEFAULT_UI.nextWorld, { w: first.title }), quiet: true, ways: 2 };
+  const early = await summaryCard(frame);
+  if (JSON.stringify(early) !== JSON.stringify(want)) errs.push(`${at}, a world unfinished: ${JSON.stringify(early)}, expected ${JSON.stringify(want)}`);
+  const wide = await sideways(frame, at);
+  await page.screenshot({ path: `${shots}/ending-${name}-${width}-unfinished.png` });
+  if (width === WIDTH) await swipeOn(frame); else await page.keyboard.press('ArrowRight');
+  if (!(await where(frame))?.startsWith(first.title)) errs.push(`${at}: forward went to "${await where(frame)}", not "${first.title}"`);
+  await playOn(frame, first.cards.length);
+  await frame.locator('#next').click();
+  if (await frame.locator('.recap li').count() !== first.recap.length) errs.push(`${at}: world 1 did not end on its recap screen`);
+  await frame.locator('main [data-act="home"]').click();
+  await playWorld(frame, 1, last.cards.length);
+  const done = await summaryCard(frame);
+  if (JSON.stringify(done) !== JSON.stringify({ ...want, next: null })) errs.push(`${at}, all done: ${JSON.stringify(done)}`);
+  if (await frame.evaluate(() => document.activeElement?.id) !== 'card') errs.push(`${at}: the focus was lost with the forward button`);
+  const before = await where(frame);
+  await page.keyboard.press('ArrowRight');
+  await swipeOn(frame);
+  if (await where(frame).catch(() => null) !== before) errs.push(`${at}: forward left the last card of a finished deck`);
+  await sideways(frame, `${at}, all done`);
+  await page.screenshot({ path: `${shots}/ending-${name}-${width}-done.png` });
+  console.log(`${at}: ${done.recap.length} recap points under Send to chat; forward "${early.next}", then ${JSON.stringify(done.next)}; width ${wide}`);
+  await page.close();
+}
+
+// A partial deck whose summary card was left out ends on the recap screen, which leads to the map.
+// The validator turns such a deck down today, so the player gets it directly.
+{
+  const d = await loadDeck('quick-deck.json');
+  d.worlds[1].cards.pop();
+  const { page, frame } = await open({ content: [], _meta: { deck: d } }, 'no summary');
+  await playWorld(frame, 1, d.worlds[1].cards.length);
+  await frame.locator('#next').click();
+  const recap = await frame.locator('main .recap li').count();
+  await frame.locator('main [data-act="home"]').click();
+  const tiles = await frame.locator('.world').count();
+  if (recap !== 1 || tiles !== 2) errs.push(`no summary: ${recap} recap points, then ${tiles} worlds on the map`);
+  console.log(`no summary: the last world ends on its recap screen (${recap} point), then the map`);
   await page.close();
 }
 
