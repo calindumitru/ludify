@@ -27,7 +27,7 @@ as is.
   writes it into `src/guide.gen.ts` (not committed), and `src/guide.test.ts` fails when the schema,
   the English strings or the example deck in it drift from `@ludify/deck`.
 - `ludify_render({deck?, brief?, attempt?})`: with a `deck`, checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
-  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v7.html`),
+  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v8.html`),
   which plays it inline. On attempt 1 (the default), an invalid deck comes back as a tool error listing
   every problem, one per line, pointing to `ludify_guide` and asking for `attempt: 2`. The server
   keeps nothing between calls, so the model counts the attempts. From attempt 2 on, a deck with
@@ -79,7 +79,7 @@ From the repo root:
   threads; screenshots in `packages/server/dist/shots/player/`), then
   `scripts/brief-check.ts` (the brief fixtures in the stand-in host at 375 and 1024 px, light and
   dark: sideways scroll, contrast, sources, links and the visuals' buttons by keyboard, labels that
-  overlap, no English in the Romanian one, the hostile one as plain text, the partly broken ones under their note; the side contents in view to
+  overlap, the calculator, checklist and tabs by keyboard and kept on reopening, no English in the Romanian one, the hostile one as plain text, the partly broken ones under their note; the side contents in view to
   the end, by keyboard, and back at the saved place on reopening; screenshots in
   `packages/server/dist/shots/brief/`), then
   `scripts/form-check.ts` (the narrowing form in the stand-in host, filled by keyboard alone at

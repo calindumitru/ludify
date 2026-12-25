@@ -1,9 +1,11 @@
 // Shows ludify_render's briefs in the deck player inside a stand-in host (scripts/stand-in.ts), in
-// headless Chromium. The quick, the thorough and the visuals fixture at phone and desktop width, light and dark:
+// headless Chromium. The quick, the thorough, the visuals and the interactive fixture at phone and desktop width, light and dark:
 // every section shows, the deck's bar doesn't, sources open from the keyboard, links go through the
 // host, every word is readable (contrast) and nothing scrolls sideways. In the visuals fixture, no two
 // texts of a bar chart, a range or a score grid overlap, and their buttons work by keyboard, by tap
-// and in the accessibility tree. The contents stays in view to the end, marks the section being read,
+// and in the accessibility tree. In the interactive fixture, the sliders, presets, ticks and tabs work
+// by keyboard, the visuals work inside a tab, a tab that shortens the text leaves the marked section
+// alone, and ticks and numbers come back. The contents stays in view to the end, marks the section being read,
 // works by keyboard, and the place comes back. The Romanian fixture shows
 // no English, a hostile brief shows as plain text, a partly broken one names what it is
 // missing at the top, and one with a broken frame shows a short note instead.
@@ -86,7 +88,7 @@ const chrome = async (frame: Frame, name: string) => {
 const overlaps = (frame: Frame) => frame.evaluate(() => {
   const hits: string[] = [];
   let texts = 0;
-  for (const fig of document.querySelectorAll('.b-fig')) {
+  for (const fig of document.querySelectorAll('.b-fig, .b-calc, .b-checks, [role="tablist"]')) {
     const boxes: { who: Node; what: string; mark: boolean; r: DOMRect }[] = [];
     const seen = (e: Element | null): boolean => !e || e === fig || (getComputedStyle(e).clipPath === 'none' && seen(e.parentElement));
     const add = (who: Node, what: string, mark: boolean, rects: Iterable<DOMRect>) => {
@@ -99,7 +101,7 @@ const overlaps = (frame: Frame) => frame.evaluate(() => {
       range.selectNodeContents(n);
       add(n, n.textContent!.trim().slice(0, 30), false, range.getClientRects());
     }
-    for (const m of fig.querySelectorAll('.b-bar, .b-span, .pips i')) {
+    for (const m of fig.querySelectorAll('.b-bar, .b-span, .pips i, input')) {
       if (!m.getClientRects().length || !seen(m)) continue;
       const b = m.getBoundingClientRect();
       add(m, `(${m.className || 'pip'})`, true, [m.matches('.b-span') ? new DOMRect(b.x - 6, b.y - 5, b.width + 12, b.height + 10) : b]); // the dots stick out
@@ -179,7 +181,7 @@ async function checkVisuals(page: Page, frame: Frame, name: string, shot: string
   console.log(`${name}: ${said.join('; ')}; ${n} toggles and ${await options.count()} options by keyboard`);
 }
 
-for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief']) {
+for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief', 'interactive-brief']) {
   const brief = await loadDeck(`${file}.json`);
   const result = renderBrief(brief);
   const sections = brief.parts.flatMap((p: { sections: { title: string }[] }) => p.sections.map(s => s.title));
@@ -297,6 +299,116 @@ for (const width of [PHONE, DESKTOP]) {
   await blocked.frame.locator('[data-sec="sec-insulation"]').click();
   const got = await contents(blocked.frame);
   if (got.marked !== 'Insulation' || got.focus !== 'sec-insulation') errs.push(`${name}: with storage blocked, a click gives ${JSON.stringify(got)}`);
+  await blocked.page.close();
+}
+
+// What the reader operates, by keyboard alone; then the chat reopened, and the same with storage blocked.
+for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
+  const name = `operate ${width}px ${dark ? 'dark' : 'light'}`, shot = `${shots}/operate-${width}-${dark ? 'dark' : 'light'}`, result = renderBrief(await loadDeck('interactive-brief.json'));
+  const { page, frame } = await open(result, name, width, dark, { storage: true });
+  const read = (f: Frame) => f.evaluate(() => ({
+    set: [...document.querySelectorAll('.calc-in b')].map(e => e.textContent).join(' | '),
+    said: [...document.querySelectorAll('.calc-in input')].map(e => e.getAttribute('aria-valuetext')).join(' | '),
+    results: [...document.querySelectorAll('output')].map(e => e.textContent).join(' | '),
+    ticks: [...document.querySelectorAll<HTMLInputElement>('.b-checks input')].map(e => (e.checked ? 1 : 0)).join(''),
+    tab: [...document.querySelectorAll('[role="tab"][aria-selected="true"]')].map(e => e.textContent).join(), panels: [...document.querySelectorAll('[role="tabpanel"]')].filter(e => e.getClientRects().length).length,
+    focus: document.activeElement!.textContent || document.activeElement!.getAttribute('data-id') || document.activeElement!.tagName,
+  }));
+  const expect = async (f: Frame, after: string, want: Partial<Awaited<ReturnType<typeof read>>>) => {
+    const got = await read(f);
+    for (const [k, v] of Object.entries(want)) if (got[k as keyof typeof got] !== v) errs.push(`${name}, ${after}: ${k} is "${got[k as keyof typeof got]}", not "${v}"`);
+    if (got.said !== got.set) errs.push(`${name}, ${after}: a screen reader hears ${got.said} for ${got.set}`);
+  };
+  const press = async (...keys: string[]) => { for (const k of keys) await page.keyboard.press(k); };
+  const tabTo = async (sel: string) => {
+    for (let i = 0; i < 60; i++) {
+      await press('Tab');
+      if (await frame.evaluate(s => document.activeElement?.matches(s), sel)) return;
+    }
+    errs.push(`${name}: Tab never reaches ${sel}`);
+  };
+  const check = async (state: string) => {
+    const { texts, hits } = await overlaps(frame), { low } = await contrast(frame);
+    if (!texts || hits.length) errs.push(`${name}, ${state}: ${texts} texts, overlapping: ${hits.join('; ')}`);
+    if (low.length) errs.push(`${name}, ${state}: hard to read: ${low.join(', ')}`);
+    await sideways(frame, `${name}, ${state}`, errs);
+  };
+  const start = { set: '2 h | €400 | 50% | 3 rooms', results: '33.3 weeks | 1.00 h | 52 h | 22.5 min', ticks: '000000', tab: 'Flat', panels: 1 };
+  await expect(frame, 'opened', start);
+  await check('as drawn');
+  await tabTo('[data-id="hours"]');
+  await press('ArrowRight');
+  await expect(frame, 'an arrow key on a slider', { set: '2.5 h | €400 | 50% | 3 rooms', results: '26.7 weeks | 1.25 h | 65 h | 22.5 min' });
+  await press('Home');
+  await expect(frame, 'a slider at 0', { results: '– | 0.00 h | 0 h | 22.5 min' });
+  await tabTo('[data-v="3.5"]');
+  await press('Enter');
+  await tabTo('[data-id="constructor"]');
+  await press('End');
+  const worked = { set: '3.5 h | €400 | 100% | 3 rooms', results: '9.5 weeks | 3.50 h | 182 h | 22.5 min' };
+  await expect(frame, 'a preset and the last slider', worked);
+  await tabTo('.b-checks input');
+  await press('Space', 'Tab', 'Tab', 'Tab', 'Space'); // past the link in the second item
+  await expect(frame, 'Space on two items', { ticks: '101000' });
+  await tabTo('[role="tab"]');
+  await press('ArrowRight');
+  const house = 'House with stairs and a garden door';
+  await expect(frame, 'ArrowRight on a tab', { tab: house, focus: house, panels: 1 });
+  await press('ArrowRight', 'ArrowRight');
+  await expect(frame, 'ArrowRight past the last tab', { tab: 'Flat' });
+  await press('ArrowLeft', 'Home', 'End');
+  await expect(frame, 'End', { tab: 'Shared', panels: 1 });
+  await press('ArrowLeft');
+  await check('the second tab');
+  await tabTo('.b-cmp tbody button');
+  await press('Enter');
+  await tabTo('.b-swap');
+  await press('Enter');
+  const inside = await frame.evaluate(() => ({ option: document.querySelectorAll('.b-tabs .cmp-more:not([hidden])').length, numbers: document.querySelectorAll('.b-tabs .b-fig.nums').length }));
+  if (inside.option !== 1 || inside.numbers !== 1) errs.push(`${name}: a visual's buttons don't work inside a tab: ${JSON.stringify(inside)}`);
+  await check('the second tab, an option and the numbers open');
+  await tabTo('.b-checks input');
+  await press('Space');
+  await expect(frame, 'a tick inside a tab', { ticks: '101010' });
+
+  // By hand to the end of the tab's text, so nothing in the contents is chosen; then a tab with far less in it.
+  await page.waitForTimeout(400);
+  await page.mouse.move(width - 40, 300);
+  await frame.evaluate(() => { const main = document.querySelector('main')!, r = document.querySelector('.b-tabs')!.getBoundingClientRect(); main.scrollTop += r.top - 90; });
+  await page.waitForTimeout(400);
+  const before = await contents(frame), at = () => frame.locator('[role="tab"]').first().evaluate(e => Math.round(e.getBoundingClientRect().top));
+  if (before.marked !== 'Homes') errs.push(`${name}: "${before.marked}" is marked at the tabs, not Homes`);
+  const y = await at();
+  await frame.locator('[role="tab"]').first().click();
+  await page.waitForTimeout(150);
+  const same = await contents(frame);
+  if (same.marked !== 'Homes' || same.top !== before.top || await at() !== y) errs.push(`${name}: a tab moved the page from ${JSON.stringify([before.marked, before.top, y])} to ${JSON.stringify([same.marked, same.top, await at()])}`);
+  await frame.locator('[role="tab"]').nth(2).click();
+  await page.waitForTimeout(150);
+  const short = await contents(frame);
+  if (short.marked !== 'Homes' || !short.end) errs.push(`${name}: after a tab that shortens the text ${JSON.stringify(short)}`);
+  await expect(frame, 'the short tab', { tab: 'Shared' });
+  await page.screenshot({ path: `${shot}-short-tab.png`, clip: { x: 0, y: 0, width, height: width < 640 ? 520 : 600 } });
+
+  const back = await open(result, name, width, dark, { storage: true, again: page });
+  await page.waitForTimeout(150);
+  await expect(back.frame, 'reopened', { ...worked, ticks: '101010', tab: 'Flat' });
+  const again = await contents(back.frame);
+  if (again.marked !== 'Homes') errs.push(`${name}: reopened at "${again.marked}"`);
+  const stored = await back.frame.evaluate(() => Object.keys(localStorage).length);
+  if (stored !== 1) errs.push(`${name}: ${stored} entries in storage`);
+  await back.frame.locator('[role="tab"]').nth(1).click();
+  await shoot(page, back.frame, `operate-${width}-${dark ? 'dark' : 'light'}`);
+  const small = await back.frame.evaluate(() => [...document.querySelectorAll('.b-calc :is(input, button), .b-checks label, [role="tab"]')].map(e => e.getBoundingClientRect().height).filter(h => h > 0 && h < 44));
+  if (small.length) errs.push(`${name}: controls lower than 44px: ${small.join(', ')}`);
+  console.log(`${name}: sliders, presets, ticks and tabs by keyboard; a tab leaves the text at ${same.top}px; a short one at the end keeps "${short.marked}" marked; reopened with ${worked.results} and 3 ticks, at "${again.marked}"`);
+  await page.close();
+
+  const blocked = await open(result, `${name}, blocked storage`, width, dark);
+  await blocked.frame.locator('[data-v="3.5"]').click();
+  await blocked.frame.locator('.b-checks label').first().click();
+  const got = await read(blocked.frame);
+  if (!got.set.startsWith('3.5 h') || !got.results.startsWith('19.0 weeks') || got.ticks !== '100000') errs.push(`${name}: with storage blocked, a preset and a tick give ${JSON.stringify(got)}`);
   await blocked.page.close();
 }
 

@@ -67,6 +67,11 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
     },
+    "name": {
+      "description": "an id for formulas: letters, digits and underscores, starting with a letter, and not min, max or round",
+      "type": "string",
+      "pattern": "^(?!(?:min|max|round)$)[A-Za-z][A-Za-z0-9_]{0,31}$"
+    },
     "ui": {
       "description": "the brief's own strings in its language; every key is optional and English fills the rest",
       "type": "object",
@@ -453,8 +458,124 @@
             }
           },
           "additionalProperties": false
+        },
+        {
+          "title": "A calculator: sliders and what they come to",
+          "type": "object",
+          "required": ["type", "inputs", "outputs"],
+          "properties": {
+            "type": { "const": "calc" },
+            "inputs": {
+              "description": "a list of sliders, each {\"id\", \"label\", \"help\", \"min\", \"max\", \"step\", \"value\", \"fmt\", \"presets\"}",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "label", "min", "max", "step", "value", "fmt"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/name" },
+                  "label": { "$ref": "#/$defs/label" },
+                  "help": { "$ref": "#/$defs/text" },
+                  "min": { "$ref": "#/$defs/number" },
+                  "max": { "$ref": "#/$defs/number" },
+                  "step": { "description": "a number above 0, how far the slider moves at a time", "type": "number", "exclusiveMinimum": 0 },
+                  "value": { "description": "the number the slider starts at", "type": "number" },
+                  "fmt": { "$ref": "#/$defs/fmt" },
+                  "presets": {
+                    "description": "a list of presets, each [a short label, the number it sets]",
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "prefixItems": [{ "$ref": "#/$defs/label" }, { "$ref": "#/$defs/number" }],
+                      "items": {}
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "outputs": {
+              "description": "a list of results, each {\"id\", \"label\", \"f\", \"fmt\", \"note\", \"src\"}",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["id", "label", "f", "fmt", "src"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/name" },
+                  "label": { "$ref": "#/$defs/label" },
+                  "f": {
+                    "description": "a formula of up to 300 characters from numbers, input and output ids, + - * / ( ), min(a, b), max(a, b) and round(a)",
+                    "$comment": "src/formula.ts reads it, never eval; validateBrief checks its syntax, its ids and cycles.",
+                    "type": "string"
+                  },
+                  "fmt": { "$ref": "#/$defs/fmt" },
+                  "note": { "$ref": "#/$defs/text" },
+                  "src": {
+                    "description": "an https URL",
+                    "$comment": "The pattern of a source's url; validateBrief parses it.",
+                    "type": "string",
+                    "pattern": "^https://[^\\s/?#@]+(?:[/?#][^\\s]*)?$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Things to do, with ticks the page keeps",
+          "type": "object",
+          "required": ["type", "items"],
+          "properties": {
+            "type": { "const": "checklist" },
+            "items": {
+              "description": "a list of texts",
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/text" }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "One view per audience or option",
+          "type": "object",
+          "required": ["type", "tabs"],
+          "properties": {
+            "type": { "const": "tabs" },
+            "tabs": {
+              "description": "a list of 2 or more tabs, each {\"label\", \"blocks\"}",
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["label", "blocks"],
+                "properties": {
+                  "label": { "$ref": "#/$defs/label" },
+                  "blocks": {
+                    "description": "a list of blocks of any type but tabs",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/$defs/tabBlock" }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
         }
       ]
+    },
+    "tabBlock": {
+      "description": "any block but tabs",
+      "$ref": "#/$defs/block",
+      "not": { "properties": { "type": { "const": "tabs" } } }
     }
   }
 }

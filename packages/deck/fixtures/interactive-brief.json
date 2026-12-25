@@ -1,0 +1,339 @@
+{
+ "lang": "en",
+ "depth": "quick",
+ "pills": {
+  "good": {
+   "label": "holds up",
+   "tone": "good"
+  }
+ },
+ "hero": {
+  "title": "Everything you can operate",
+  "lead": "Made-up numbers behind a calculator, a checklist and tabs.",
+  "disclaimer": "A test page: none of these numbers is real."
+ },
+ "parts": [
+  {
+   "id": "sums",
+   "title": "Sums",
+   "sections": [
+    {
+     "id": "payback",
+     "title": "When it pays for itself",
+     "short": "Payback",
+     "lede": "Move the sliders to your own house.",
+     "blocks": [
+      {
+       "type": "calc",
+       "inputs": [
+        {
+         "id": "hours",
+         "label": "Hours of cleaning a week",
+         "help": "Count the **whole** house, stairs too.",
+         "min": 0,
+         "max": 10,
+         "step": 0.5,
+         "value": 2,
+         "fmt": "{v} h",
+         "presets": [
+          [
+           "A flat",
+           1
+          ],
+          [
+           "A house",
+           3.5
+          ],
+          [
+           "None at all",
+           0
+          ]
+         ]
+        },
+        {
+         "id": "price",
+         "label": "What the machine costs, with its dock and every spare part you would buy for it",
+         "min": 100,
+         "max": 1500,
+         "step": 50,
+         "value": 400,
+         "fmt": "€{v}"
+        },
+        {
+         "id": "constructor",
+         "label": "Share of the work it takes over",
+         "min": 0,
+         "max": 100,
+         "step": 5,
+         "value": 50,
+         "fmt": "{v}%"
+        }
+       ],
+       "outputs": [
+        {
+         "id": "weeks",
+         "label": "Weeks until it pays for itself, at €12 an hour",
+         "f": "price / (saved * 12)",
+         "fmt": "{v:1} weeks",
+         "note": "At a cleaner's rate. {{scenario}}",
+         "src": "https://example.org/wages"
+        },
+        {
+         "id": "saved",
+         "label": "Hours saved a week",
+         "f": "hours * constructor / 100",
+         "fmt": "{v:2} h",
+         "src": "https://example.org/hours"
+        },
+        {
+         "id": "capped",
+         "label": "Hours saved in a year, up to 200",
+         "f": "min(200, round(saved * 52))",
+         "fmt": "{v} h",
+         "src": "https://example.org/year"
+        }
+       ],
+       "note": "Numbers made up for the test."
+      },
+      {
+       "type": "p",
+       "text": "The rate is the largest unknown. {{judgment}}"
+      }
+     ],
+     "src": [
+      {
+       "label": "Example test bench",
+       "url": "https://example.org/payback",
+       "type": "test"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "todo",
+   "title": "To do",
+   "sections": [
+    {
+     "id": "before",
+     "title": "Before you buy",
+     "short": "Before buying",
+     "blocks": [
+      {
+       "type": "checklist",
+       "items": [
+        "Measure the **lowest** sofa.",
+        "Read the [return terms](https://example.org/returns) {{good}}",
+        "Ask whether the filter can be washed, how often, and what a new one costs, because the shop page leaves all three out.",
+        "Averyveryveryveryverylongwordthatneverbreaks"
+       ]
+      }
+     ],
+     "src": [
+      {
+       "label": "Example test bench",
+       "url": "https://example.org/before",
+       "type": "test"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "views",
+   "title": "Views",
+   "sections": [
+    {
+     "id": "homes",
+     "title": "By kind of home",
+     "short": "Homes",
+     "blocks": [
+      {
+       "type": "tabs",
+       "tabs": [
+        {
+         "label": "Flat",
+         "blocks": [
+          {
+           "type": "p",
+           "text": "One floor, so one map is enough."
+          },
+          {
+           "type": "bars",
+           "title": "Dust left after a pass",
+           "fmt": "{v}%",
+           "items": [
+            {
+             "l": "Slow pass",
+             "v": 4
+            },
+            {
+             "l": "Quick pass",
+             "v": 19
+            },
+            {
+             "l": "No pass",
+             "v": 100
+            }
+           ]
+          },
+          {
+           "type": "calc",
+           "inputs": [
+            {
+             "id": "rooms",
+             "label": "Rooms",
+             "min": 1,
+             "max": 9,
+             "step": 1,
+             "value": 3,
+             "fmt": "{v} rooms"
+            }
+           ],
+           "outputs": [
+            {
+             "id": "minutes",
+             "label": "A full clean",
+             "f": "rooms * 7.5",
+             "fmt": "{v:1} min",
+             "src": "https://example.org/rooms"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "label": "House with stairs and a garden door",
+         "blocks": [
+          {
+           "type": "compare",
+           "dims": [
+            {
+             "id": "cost",
+             "label": "Cost"
+            },
+            {
+             "id": "effort",
+             "label": "Effort"
+            }
+           ],
+           "options": [
+            {
+             "id": "mop",
+             "name": "Mop",
+             "scores": {
+              "cost": [
+               4,
+               "high"
+              ],
+              "effort": [
+               2,
+               "low"
+              ]
+             },
+             "verdict": "Mop works.",
+             "why": "Seen on the test bench.",
+             "points": [
+              [
+               "good",
+               "Holds up over a year."
+              ]
+             ],
+             "src": "https://example.org/mop"
+            },
+            {
+             "id": "robot",
+             "name": "Robot",
+             "scores": {
+              "cost": [
+               1,
+               "high"
+              ],
+              "effort": [
+               5,
+               "low"
+              ]
+             },
+             "verdict": "Robot works.",
+             "why": "Seen on the test bench.",
+             "points": [
+              [
+               "good",
+               "Holds up over a year."
+              ]
+             ],
+             "src": "https://example.org/robot"
+            }
+           ]
+          },
+          {
+           "type": "range",
+           "title": "Runtime on one charge",
+           "fmt": "{v} min",
+           "ends": [
+            "on full power",
+            "on eco"
+           ],
+           "items": [
+            {
+             "l": "Small",
+             "lo": 12,
+             "hi": 40
+            },
+            {
+             "l": "Large",
+             "lo": 18,
+             "hi": 65
+            }
+           ]
+          },
+          {
+           "type": "checklist",
+           "items": [
+            "Buy a second dock.",
+            "Block the stairs."
+           ]
+          }
+         ]
+        },
+        {
+         "label": "Shared",
+         "blocks": [
+          {
+           "type": "p",
+           "text": "Agree on the hours first."
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "src": [
+      {
+       "label": "Example test bench",
+       "url": "https://example.org/homes",
+       "type": "test"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "title": "Before you decide",
+   "sections": [
+    {
+     "id": "limits",
+     "title": "What this can't tell you",
+     "short": "Limits",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Anything: the numbers are invented."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -4,6 +4,7 @@
 // its broken blocks, with `skipped` naming what is missing; a broken frame gives no brief.
 import { Validator, type OutputUnit } from '@cfworker/json-schema';
 import schema from '../brief.schema.json' with { type: 'json' };
+import { compile, cycleIn } from './formula.ts';
 import { markIds } from './markdown.ts';
 import { bytes, describer, isHttpsUrl, isObject, langRepeats, missingKey, pointer, sentences, type Node, type Place } from './schema-errors.ts';
 
@@ -43,19 +44,19 @@ const deref = (node?: Node): Node | undefined => (node?.$ref ? deref(defs[node.$
 const outline = structuredClone(schema) as unknown as Node & { $defs: Record<string, Node> };
 outline.$id = schema.$id.replace(/\.json$/, '.outline.json');
 outline.$defs.block = {};
+outline.$defs.tabBlock = {};
 const frame = new Validator(outline as never, '2020-12', false);
 const blockTypes = new Map((defs.block.oneOf as Node[]).map(entry => [
   (entry.properties!.type as { const: string }).const,
-  { entry, validator: new Validator({ ...entry, $defs: schema.$defs } as never, '2020-12', false) },
+  { entry, validator: new Validator({ ...entry, $defs: outline.$defs } as never, '2020-12', false) },
 ]));
 export const BLOCK_TYPES = [...blockTypes.keys()];
-const typeList = `one of ${BLOCK_TYPES.join(', ')}`;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const items = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 // What an entry of each list is called in an error; any other list has items.
-const ENTRY: Record<string, string> = { parts: 'part', sections: 'section', blocks: 'block', src: 'source', facts: 'key fact', rows: 'row', dims: 'dimension', options: 'option', points: 'point' };
+const ENTRY: Record<string, string> = { parts: 'part', sections: 'section', blocks: 'block', src: 'source', facts: 'key fact', rows: 'row', dims: 'dimension', options: 'option', points: 'point', inputs: 'input', presets: 'preset', outputs: 'output', tabs: 'tab' };
 
 // Where a path into the brief points: list entries make up the place ("part 1, section 2"), object
 // keys the field ("hero.title"). An entry that is wrong as a whole is blamed on its list.
@@ -84,6 +85,8 @@ const says = (errors: OutputUnit[], root: Node, where: string, whole: string) =>
 // Rules of one block type that its schema entry can't express. Only run on a block that already
 // matches its entry. A type with nothing to add has no line here. `pills` are the brief's own ids.
 type Scored = { id: string; scores: Obj; points: [string, string][]; src: string };
+type Input = { id: string; min: number; max: number; step: number; value: number; presets?: [string, number][] };
+type Output = { id: string; f: string; src: string };
 const BLOCK_RULES: Record<string, (b: Block, where: string, pills: string[]) => string[]> = {
   table(b, where) {
     const n = (b.cols as string[]).length, errors: string[] = [];
@@ -120,11 +123,47 @@ const BLOCK_RULES: Record<string, (b: Block, where: string, pills: string[]) => 
     });
     return errors;
   },
+  calc(b, where) {
+    const errors: string[] = [], inputs = b.inputs as Input[], outputs = b.outputs as Output[], places = new Map<string, string>();
+    const add = (id: string, place: string) => {
+      if (places.has(id)) errors.push(`${where}, ${place}: \`id\` "${id}" is already used by ${places.get(id)}; give each input and output its own.`);
+      else places.set(id, place);
+    };
+    inputs.forEach(({ id, min, max, step, value, presets = [] }, i) => {
+      const at = `${where}, input ${i + 1}`;
+      add(id, `input ${i + 1}`);
+      if (min >= max) { errors.push(`${at}: \`min\` is ${min}, not below \`max\` (${max}); give the slider room to move.`); return; }
+      // The slider stops only at min, min + step and so on; any other number would turn into the nearest of those.
+      const fits = (what: string, v: number) => {
+        const steps = (v - min) / step;
+        if (v < min || v > max) errors.push(`${at}: ${what} is ${v}, outside ${min} to ${max}; move it inside or widen \`min\` and \`max\`.`);
+        else if (Math.abs(steps - Math.round(steps)) > 1e-6) errors.push(`${at}: ${what} is ${v}, which steps of ${step} from ${min} don't reach; change it or \`step\`.`);
+      };
+      fits('`value`', value);
+      presets.forEach(([, v], p) => fits(`preset ${p + 1}`, v));
+    });
+    outputs.forEach(({ id }, i) => add(id, `output ${i + 1}`));
+    const uses = new Map<string, string[]>();
+    outputs.forEach(({ id, f, src }, i) => {
+      const at = `${where}, output ${i + 1}`;
+      try {
+        const { names } = compile(f);
+        if (places.get(id) === `output ${i + 1}`) uses.set(id, names); // not a repeated id
+        for (const n of names) if (!places.has(n)) errors.push(`${at}: \`f\` uses \`${n}\`, which isn't an input or output of this block; use one of ${[...places.keys()].slice(0, 12).join(', ')}, or add it to \`inputs\`.`);
+      } catch (e) { errors.push(`${at}: \`f\` ${(e as Error).message}.`); }
+      if (!isHttpsUrl(src)) errors.push(`${at}: \`src\` must be an https URL.`);
+    });
+    const cycle = cycleIn(uses);
+    if (cycle) errors.push(`${where}, ${places.get(cycle[0])}: \`f\` goes round in a circle (${cycle.join(' → ')}); work one of them out from the inputs alone.`);
+    return errors;
+  },
 };
 
-function blockErrors(b: unknown, where: string, pills: string[]): string[] {
+function blockErrors(b: unknown, where: string, pills: string[], inTab: boolean): string[] {
+  const typeList = `one of ${BLOCK_TYPES.filter(t => !inTab || t !== 'tabs').join(', ')}`;
   if (!isObject(b)) return [`${where}: a block must be an object with a \`type\`, ${typeList}.`];
   if (b.type === undefined) return [`${where}: \`type\` is missing; add ${typeList}.`];
+  if (inTab && b.type === 'tabs') return [`${where}: a tab can't hold more tabs; put these blocks straight in the tab, or make each of these a tab of the outer block.`];
   const known = blockTypes.get(b.type as string);
   if (!known) return [`${where}: \`type\` is ${JSON.stringify(b.type)}, which isn't a block type; use ${typeList}.`];
   const errors = says(known.validator.validate(b).errors, known.entry, where, `${where}: a block must be an object.`);
@@ -158,6 +197,31 @@ function markErrors(v: unknown, known: string[], where: string): string[] {
   return [...new Set(marksIn(v))].filter(id => !known.includes(id))
     .map(id => `${where}: \`{{${id}}}\` isn't a pill of this brief; add \`${id}\` to \`pills\` or use one of ${known.join(', ')}.`);
 }
+
+// ---------- a block and what's in it ----------
+
+// A block's errors, and what of it can be shown: tabs without the broken blocks in them and without
+// a tab left empty; any other block whole or not at all.
+function checkBlock(b: unknown, where: string, pills: string[], known: string[], inTab = false): { errors: string[]; shown: unknown[] } {
+  const errors = blockErrors(b, where, pills, inTab), whole = errors.length === 0;
+  if (inTab || !isObject(b) || b.type !== 'tabs') {
+    if (whole) errors.push(...markErrors(b, known, where));
+    return { errors, shown: errors.length ? [] : [b] };
+  }
+  const tabs = items(b.tabs).map((tab, i) => {
+    const { blocks } = isObject(tab) ? tab : {};
+    return { ...tab as Obj, blocks: items(blocks).flatMap((x, j) => {
+      const inner = checkBlock(x, `${where}, tab ${i + 1}, block ${j + 1}`, pills, known, true);
+      errors.push(...inner.errors);
+      return inner.shown;
+    }) };
+  }).filter(tab => tab.blocks.length);
+  return { errors, shown: whole && tabs.length ? [{ ...b, tabs }] : [] };
+}
+
+/** How many callouts a block is or, for tabs, holds. */
+const calloutsIn = (b: unknown): number => (!isObject(b) ? 0 : b.type === 'callout' ? 1
+  : b.type === 'tabs' ? items(b.tabs).flatMap(t => items(isObject(t) ? t.blocks : [])).filter(x => isObject(x) && x.type === 'callout').length : 0);
 
 // ---------- structure ----------
 
@@ -310,13 +374,13 @@ function check(json: unknown): BriefResult {
         if (errs.length) bad.add(field);
         inside.push(...errs);
       }
-      const blocks = items(section.blocks).filter((b, bi) => {
-        const here = `${where}, block ${bi + 1}`;
-        if (isObject(b) && b.type === 'callout') callouts++;
-        const errs = blockErrors(b, here, Object.keys(pills));
-        if (!errs.length) errs.push(...markErrors(b, known, here));
+      let lost = false; // a block, or one in a tab
+      const blocks = items(section.blocks).flatMap((b, bi) => {
+        const { errors: errs, shown } = checkBlock(b, `${where}, block ${bi + 1}`, Object.keys(pills), known);
+        callouts += calloutsIn(b);
         inside.push(...errs);
-        return errs.length === 0;
+        lost ||= errs.length > 0;
+        return shown;
       });
       if (isObject(s) && needsSource(at)) {
         inside.push(`${where}: \`src\` is missing; add ${describe(defs.section.properties!.src)}.`);
@@ -330,7 +394,7 @@ function check(json: unknown): BriefResult {
 
       const gone = blocks.length === 0 || repeated.has(section) || ['section', 'id', 'title', 'short'].some(f => bad.has(f));
       const missing: LeftOut['missing'] = gone ? ['section'] : [
-        ...(bad.has('lede') || blocks.length < items(section.blocks).length ? ['content' as const] : []),
+        ...(bad.has('lede') || lost ? ['content' as const] : []),
         ...(bad.has('src') || src.length < items(section.src).length ? ['sources' as const] : []),
       ];
       if (missing.length) {

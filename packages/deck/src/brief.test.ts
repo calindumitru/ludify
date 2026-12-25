@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import schema from '../brief.schema.json' with { type: 'json' };
 import emptySection from '../fixtures/empty-section-brief.json' with { type: 'json' };
 import hostile from '../fixtures/hostile-brief.json' with { type: 'json' };
+import interactive from '../fixtures/interactive-brief.json' with { type: 'json' };
 import quick from '../fixtures/quick-brief.json' with { type: 'json' };
 import ro from '../fixtures/ro-brief.json' with { type: 'json' };
 import thorough from '../fixtures/thorough-brief.json' with { type: 'json' };
@@ -124,7 +125,7 @@ describe('marks in the text', () => {
 
 describe('the blocks', () => {
   it('has a renderer for every type the schema has', () => {
-    const b: Json = { text: 'words', title: 'words', tone: 'tip', items: [{ t: 'words', d: 'words' }], cols: ['words'], rows: [['words']] };
+    const b: Json = { text: 'words', title: 'words', tone: 'tip', items: [{ t: 'words', d: 'words' }], cols: ['words'], rows: [['words']], outputs: [{ id: 'a', f: '1' }], tabs: [{ label: 'words', blocks: [] }] };
     for (const type of BLOCK_TYPES) expect(drawn([{ ...b, type }]).children.length, type).toBeGreaterThan(1); // more than the section's title
   });
 
@@ -207,15 +208,49 @@ describe('the visual blocks', () => {
   });
 });
 
+describe('the blocks you operate', () => {
+  const out = (id: string, f: string, fmt: string) => ({ id, label: id, f, fmt, src: 'https://example.org/a' });
+
+  it('a calculator opens with its results worked out from where the sliders start', () => {
+    const inputs = [{ id: 'n', label: 'Hours', help: '**all** of them', min: 0, max: 10, step: 0.5, value: 2, fmt: '{v} h', presets: [['A lot', 8]] }];
+    const box = drawn([{ type: 'calc', inputs, outputs: [out('net', 'year - 4', '€{v:2}'), out('year', 'n * 12', '{v}'), out('none', '1 / (n - 2)', '{v}%')], note: 'Made up' }]);
+    expect(texts(box, 'output')).toEqual(['€20.00', '24', '–']);
+    const slider = box.querySelector('input')!;
+    expect([slider.min, slider.max, slider.step, slider.value, slider.getAttribute('aria-valuetext')]).toEqual(['0', '10', '0.5', '2', '2 h']);
+    expect([slider.labels![0].textContent, box.querySelector(`#${slider.getAttribute('aria-describedby')}`)!.textContent]).toEqual(['Hours', 'all of them']);
+    expect(texts(box, '.calc-pre button')).toEqual(['A lot']);
+    expect(box.querySelectorAll('a')).toHaveLength(3);
+  });
+
+  it('a checklist is a box to tick per item', () => {
+    const box = drawn([{ type: 'checklist', items: ['**One**', 'Two'] }]);
+    expect(texts(box, 'li label:has(input[type=checkbox])').map(s => s.trim())).toEqual(['One', 'Two']);
+  });
+
+  it('tabs open on the first, and draw every block but more tabs', () => {
+    const inner = { type: 'tabs', tabs: [{ label: 'deep', blocks: [{ type: 'p', text: 'deep' }] }] };
+    const box = drawn([{ type: 'tabs', tabs: [{ label: 'A', blocks: [{ type: 'p', text: 'one' }, inner] }, { label: 'B', blocks: [{ type: 'h', text: 'two' }] }] }]);
+    const tabs = [...box.querySelectorAll('[role=tab]')], panels = [...box.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+    expect(tabs.map(t => [t.textContent, t.getAttribute('aria-selected'), t.getAttribute('aria-controls')])).toEqual([['A', 'true', panels[0].id], ['B', 'false', panels[1].id]]);
+    expect(panels.map(p => [p.textContent, p.hidden])).toEqual([['one', false], ['two', true]]);
+  });
+
+  it('gives no two elements the same id', () => {
+    const ids = [...page(interactive).querySelectorAll('[id]')].map(e => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
 describe('a hostile brief', () => {
   it('comes out as text: no markup, no attribute and no link the renderer does not write itself', () => {
     const main = page(hostile);
     const tags = new Set(['HEADER', 'SECTION', 'ARTICLE', 'H1', 'H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'B', 'SPAN', 'DIV', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD',
       'DL', 'DT', 'DD', 'DETAILS', 'SUMMARY', 'STRONG', 'CODE', 'A',
-      'FIGURE', 'FIGCAPTION', 'BUTTON', 'I']);
+      'FIGURE', 'FIGCAPTION', 'BUTTON', 'I', 'INPUT', 'LABEL', 'OUTPUT']);
     for (const e of main.querySelectorAll('*')) {
       expect(tags, e.outerHTML).toContain(e.tagName);
-      for (const a of e.attributes) expect(['class', 'id', 'style', 'scope', 'href', 'target', 'rel', 'type', 'role', 'hidden', 'aria-hidden', 'aria-pressed', 'aria-expanded', 'aria-live'], `${a.name} on ${e.outerHTML}`).toContain(a.name);
+      for (const a of e.attributes) expect(['class', 'id', 'style', 'scope', 'href', 'target', 'rel', 'type', 'role', 'hidden', 'aria-hidden', 'aria-pressed', 'aria-expanded', 'aria-live',
+        'for', 'min', 'max', 'step', 'value', 'tabindex', 'aria-valuetext', 'aria-describedby', 'aria-label', 'aria-labelledby', 'aria-controls', 'aria-selected', 'data-id', 'data-f', 'data-fmt', 'data-v'], `${a.name} on ${e.outerHTML}`).toContain(a.name);
       if (e.tagName === 'A') expect(e.getAttribute('href')).toMatch(/^https:\/\//);
     }
     expect(main.querySelector('h2')!.textContent).toBe('<img src=x onerror=window.pwned=1>');
@@ -227,6 +262,7 @@ describe('a hostile brief', () => {
     expect(main.querySelector('header .mark')!.textContent).toBe('<svg onload=window.pwned=1>');
     expect(main.querySelector('h1 .pill')!.className).toBe('pill');
     expect(main.textContent).not.toContain('an unknown block draws nothing');
+    expect(main.textContent).not.toContain('a tab in a tab draws nothing');
   });
 });
 

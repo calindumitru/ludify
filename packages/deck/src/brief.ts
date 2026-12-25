@@ -3,13 +3,15 @@
 // escapeHtml; every class and colour is this file's own. A brief that skipped the validator still
 // draws safely.
 import { formatValue } from './format.ts';
+import { calculator } from './formula.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown, type Marks } from './markdown.ts';
 import { fill, mergeBriefUi, type BriefUi } from './ui.ts';
 import type { Block, Brief, LeftOut, Part, Section, Source } from './validate-brief.ts';
 
 type Item = { t: string; d: string };
-// What a block needs to draw itself: `md` for the brief's text, `ui` for the engine's own words.
-type Draw = { md: (s: unknown) => string; ui: BriefUi };
+// What a block needs to draw itself: `md` for the brief's text, `ui` for the engine's own words, `id`
+// for an element id nothing else on the page has.
+type Draw = { md: (s: unknown) => string; ui: BriefUi; id: () => string };
 
 const list = <T>(x: unknown): T[] => (Array.isArray(x) ? x : []);
 /** The value under a key the brief chose, only if the map itself has it (never `constructor`). */
@@ -48,12 +50,37 @@ function scoreHtml(score: unknown, label: unknown, ui: BriefUi): string {
     + `<span class="cmp-n">${on}/5 <span>${esc(own(ui.confidence as Record<string, string>, sure) ?? '')}</span></span></td>`;
 }
 
+function sourceHtml(src: unknown, ui: BriefUi): string {
+  const url = httpsUrl(src);
+  return url ? `<p class="b-from">${esc(ui.source)}: ${linkHtml(url, esc(new URL(url).hostname))}</p>` : '';
+}
+
 function optionHtml(o: Option, { md, ui }: Draw): string {
-  const url = httpsUrl(o.src);
   return `<div class="cmp-more" hidden><p><b>${esc(o.name)}:</b> ${md(o.verdict)}</p><p>${md(o.why)}</p>`
     + `<ul class="b-list">${list<unknown>(o.points).map(p => `<li>${md(`{{${list(p)[0]}}}`)} ${md(list(p)[1])}</li>`).join('')}</ul>`
-    + `${url ? `<p class="cmp-src">${esc(ui.source)}: ${linkHtml(url, esc(new URL(url).hostname))}</p>` : ''}</div>`;
+    + `${sourceHtml(o.src, ui)}</div>`;
 }
+
+// ---------- the calculator ----------
+// The page works the results out again from the attributes written here (src/brief-page.ts): each
+// slider's data-id and data-fmt, and each result's data-id, data-f (its formula, as text) and data-fmt.
+type Input = { id: string; label: string; help?: string; min: number; max: number; step: number; value: number; fmt: string; presets?: [string, number][] };
+type Output = { id: string; label: string; f: string; fmt: string; note?: string; src: string };
+
+/** A result in its template, or a dash when it has no value, as after a division by zero. */
+export const resultText = (fmt: string, x: number) => (Number.isFinite(x) ? formatValue(fmt, x) : '–');
+
+function inputHtml(i: Input, { md, id }: Draw): string {
+  const slider = id(), help = id(), value = shown(i.fmt, i.value), presets = list<unknown>(i.presets);
+  return `<div class="calc-in"><p><label for="${slider}">${esc(i.label)}</label> <b>${value}</b></p>`
+    + `<input type="range" id="${slider}" min="${num(i.min)}" max="${num(i.max)}" step="${num(i.step) || 1}" value="${num(i.value)}" aria-valuetext="${value}"`
+    + `${i.help ? ` aria-describedby="${help}"` : ''} data-id="${esc(i.id)}" data-fmt="${esc(i.fmt)}">${i.help ? `<p class="b-note" id="${help}">${md(i.help)}</p>` : ''}`
+    + `${presets.length ? `<div class="calc-pre" role="group" aria-label="${esc(i.label)}">${presets.map(p => `<button type="button" data-v="${num(list(p)[1])}">${esc(list(p)[0])}</button>`).join('')}</div>` : ''}</div>`;
+}
+
+const outputHtml = (o: Output, x: number, { md, ui }: Draw) => `<div class="calc-out"><p><span>${esc(o.label)}</span> `
+  + `<output data-id="${esc(o.id)}" data-f="${esc(o.f)}" data-fmt="${esc(o.fmt)}">${esc(resultText(String(o.fmt), x))}</output></p>`
+  + `${o.note ? `<p class="b-note">${md(o.note)}</p>` : ''}${sourceHtml(o.src, ui)}</div>`;
 
 // ---------- blocks ----------
 // One renderer per block type. A new type is one entry here, one in brief.schema.json, and one in
@@ -112,6 +139,21 @@ const BLOCKS: Record<string, (b: Block, draw: Draw) => string> = {
       + `<p class="b-key">${esc(ui.scoreNote)} <span class="mark">${esc(ui.judgment)}</span>${low ? ` <span class="k-low" aria-hidden="true">${esc(own(ui.confidence as Record<string, string>, 'low'))}</span>` : ''}</p>`
       + `<div aria-live="polite">${options.map(o => optionHtml(o, draw)).join('')}</div>${numbersButton(ui)}</div>`;
   },
+  calc(b, draw) {
+    const inputs = list<Input>(b.inputs), outputs = list<Output>(b.outputs);
+    const results = calculator(outputs)(new Map(inputs.map(i => [i.id, num(i.value)])));
+    return `<div class="b-calc">${inputs.map(i => inputHtml(i, draw)).join('')}<div class="calc-outs">${outputs.map((o, i) => outputHtml(o, results[i], draw)).join('')}</div>`
+      + `${b.note ? `<p class="b-note">${draw.md(b.note)}</p>` : ''}</div>`;
+  },
+  checklist: (b, { md }) => `<ul class="b-checks">${list(b.items).map(x => `<li><label><input type="checkbox"> <span>${md(x)}</span></label></li>`).join('')}</ul>`,
+  // The first tab starts open. A tab holds any block but tabs, so this can't go round.
+  tabs(b, draw) {
+    const tabs = list<{ label: string; blocks: Block[] }>(b.tabs).map(t => ({ ...t, tab: draw.id(), panel: draw.id() }));
+    const button = (t: typeof tabs[number], i: number) => `<button type="button" role="tab" id="${t.tab}" aria-controls="${t.panel}" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${esc(t.label)}</button>`;
+    const panel = (t: typeof tabs[number], i: number) => `<div role="tabpanel" id="${t.panel}" aria-labelledby="${t.tab}" tabindex="0"${i ? ' hidden' : ''}>`
+      + `${list<Block>(t.blocks).map(x => (x?.type === 'tabs' ? '' : blockHtml(x, draw))).join('')}</div>`;
+    return `<div class="b-tabs"><div role="tablist">${tabs.map(button).join('')}</div>${tabs.map(panel).join('')}</div>`;
+  },
 };
 
 const blockHtml = (b: Block, draw: Draw) => own(BLOCKS, b?.type)?.(b, draw) ?? '';
@@ -161,7 +203,8 @@ function drawing(brief: Brief): Draw {
     const pill = own(brief.pills, id);
     return pill ? `<span class="pill${TONES.has(pill.tone) ? ` t-${pill.tone}` : ''}">${esc(pill.label)}</span>` : null;
   };
-  return { ui, md: s => renderMarkdown(s, marks) };
+  let ids = 0;
+  return { ui, md: s => renderMarkdown(s, marks), id: () => `b-${++ids}` };
 }
 
 /** The side contents: the slim bar's button (phone), then every section's short name under its part. */

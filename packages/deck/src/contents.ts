@@ -33,7 +33,8 @@ export function marker() {
 
 // ---------- the saved place ----------
 // Like a deck's progress: one localStorage entry per brief, its key made from the content. The entry
-// is an object, so more can be kept beside `at`, the id of the section being read ('' in the opening).
+// is an object, so more can be kept beside `at`, the id of the section being read ('' in the opening): `ticks` and
+// `values`, every checklist item's tick and every slider's number, in the page's order.
 
 /** The brief's own key: a 53-bit hash (cyrb53) of its parts. crypto.subtle would be async. */
 export function placeKey(parts: unknown): string {
@@ -60,6 +61,19 @@ export function readPlace(key: string): string {
   return typeof at === 'string' ? at : '';
 }
 
-export function savePlace(key: string, at: string): void {
-  try { localStorage.setItem(key, JSON.stringify({ ...load(key), at })); } catch { /* storage is blocked: no place kept */ }
+export const savePlace = (key: string, at: string): void => save(key, { at });
+
+/** The reader's checklist ticks and slider numbers, in the page's order. */
+export type Answers = { ticks: boolean[]; values: number[] };
+
+/** The answers kept; NaN for a slider's number that can't be read. */
+export function readAnswers(key: string): Answers {
+  const { ticks, values } = load(key), list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
+  return { ticks: list(ticks).map(x => x === true), values: list(values).map(x => (typeof x === 'number' ? x : NaN)) };
+}
+
+export const saveAnswers = (key: string, { ticks, values }: Answers): void => save(key, { ticks, values });
+
+function save(key: string, some: Record<string, unknown>): void {
+  try { localStorage.setItem(key, JSON.stringify({ ...load(key), ...some })); } catch { /* storage is blocked: nothing kept */ }
 }
