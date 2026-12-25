@@ -1,13 +1,13 @@
 // Shows a brief on its own in the deck's page: its language and title, the deck's bar and buttons
 // put away, the brief drawn into main with its contents beside it, links opened the way the deck
-// opens them, and the visuals' buttons. A chat grows a message to fit its content, so main is a
+// opens them, and what the reader presses. A chat grows a message to fit its content, so main is a
 // scrolling area of a fixed height (brief.css): that is what lets the contents stay in view.
-import { briefHtml, contentsHtml, resultText } from './brief.ts';
+import { briefHtml, contentsHtml, doneText, resultText } from './brief.ts';
 import { marker, placeKey, readAnswers, readPlace, saveAnswers, savePlace } from './contents.ts';
 import { formatValue } from './format.ts';
 import { calculator } from './formula.ts';
 import { openLink } from './links.ts';
-import { deckLang } from './ui.ts';
+import { deckLang, mergeBriefUi, type BriefUi } from './ui.ts';
 import type { Brief } from './validate-brief.ts';
 
 // "Show numbers" swaps a visual for its table. A tap on an option of the score grid, anywhere on its
@@ -50,9 +50,25 @@ function moveTab(e: KeyboardEvent): void {
   next.click();
 }
 
+// Copy puts a plan's text on the clipboard. A host can block that; then the text is selected, for the
+// reader to copy, and the line under the button says so.
+async function pressCopy(target: Element, ui: BriefUi): Promise<void> {
+  const box = target.closest('button')?.closest('.plan-copy');
+  if (!box) return;
+  const said = box.querySelector('[role="status"]')!, text = box.querySelector('.copy-t')!;
+  said.textContent = ''; // so a second press is announced too
+  try {
+    await navigator.clipboard.writeText(text.textContent!);
+    said.textContent = ui.plan.copied;
+  } catch {
+    getSelection()!.selectAllChildren(text);
+    said.textContent = ui.plan.copyBlocked;
+  }
+}
+
 // The sliders and the ticks: puts back the kept ones, works the results out as a slider moves, and
 // keeps every change.
-function answers(main: HTMLElement, key: string): void {
+function answers(main: HTMLElement, key: string, ui: BriefUi): void {
   const all = (sel: string, within: Element = main) => [...within.querySelectorAll<HTMLInputElement>(sel)];
   const ticks = all('input[type="checkbox"]'), sliders = all('input[type="range"]'), kept = readAnswers(key);
   ticks.forEach((t, i) => { t.checked = kept.ticks[i] ?? false; });
@@ -71,10 +87,13 @@ function answers(main: HTMLElement, key: string): void {
     }];
   }));
   if (kept.values.length) for (const run of work.values()) run();
+  const plan = main.querySelector('.b-plan'), steps = plan ? all('input', plan) : [];
+  const count = () => { if (plan) plan.querySelector('.plan-n')!.textContent = doneText(ui, steps.filter(s => s.checked).length, steps.length); };
+  count();
   const keep = () => saveAnswers(key, { ticks: ticks.map(t => t.checked), values: sliders.map(s => s.valueAsNumber) });
 
   main.addEventListener('input', e => work.get((e.target as Element).closest('.b-calc')!)?.());
-  main.addEventListener('change', keep);
+  main.addEventListener('change', () => { count(); keep(); });
   main.addEventListener('click', e => {
     const preset = (e.target as Element).closest<HTMLElement>('.calc-pre button');
     if (!preset) return;
@@ -88,7 +107,7 @@ export function showBrief(brief: Brief): void {
   document.documentElement.lang = deckLang(brief.lang);
   document.body.classList.add('brief');
   for (const chrome of document.querySelectorAll<HTMLElement>('.bar, #nav')) chrome.hidden = true;
-  const main = document.getElementById('main')!;
+  const main = document.getElementById('main')!, ui = mergeBriefUi(brief.ui);
   main.innerHTML = briefHtml(brief);
   document.title = main.querySelector('h1')!.textContent!;
   document.addEventListener('click', e => {
@@ -97,12 +116,13 @@ export function showBrief(brief: Brief): void {
     else {
       pressVisual(e.target as Element);
       pressTab(e.target as Element);
+      void pressCopy(e.target as Element, ui);
     }
   });
   main.addEventListener('keydown', moveTab);
   scrollTo(0, 0);
   const key = placeKey(brief.parts);
-  answers(main, key); // before the place, because the numbers can change how tall the text is
+  answers(main, key, ui); // before the place, because the numbers can change how tall the text is
   sideContents(key, brief, main);
 }
 
@@ -161,7 +181,7 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): void {
   // A control can shorten the text, and the area then stands at its end without the reader going
   // there; so the section being read counts as chosen, before the control does anything.
   const hold = (e: Event) => {
-    if (marked >= 0 && mark.chosen() === null && (e.target as Element).closest('button, input')) mark.choose(marked, spot());
+    if (marked >= 0 && mark.chosen() === null && (e.target as Element).closest('button, input, summary')) mark.choose(marked, spot());
   };
   for (const act of ['click', 'input']) main.addEventListener(act, hold, true);
   opener.addEventListener('click', () => open(!nav.classList.contains('open')));

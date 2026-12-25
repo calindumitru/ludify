@@ -13,7 +13,7 @@ import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
 // Hosts cache a UI resource by its URI, so a player change that old pages can't take bumps it.
-export const PLAYER_URI = 'ui://ludify/deck-player-v8.html';
+export const PLAYER_URI = 'ui://ludify/deck-player-v9.html';
 export const FORM_URI = 'ui://ludify/plan-form-v2.html';
 
 // The engine's stylesheet loads its fonts from Google Fonts; the host's sandbox allows only these.
@@ -138,7 +138,9 @@ export function createServer(): McpServer {
   const server = new McpServer({ name: 'ludify', version: '0.1.0' });
 
   registerAppResource(server, 'Ludify deck player', PLAYER_URI, { description: 'Plays a Ludify deck.' }, async () => ({
-    contents: [{ uri: PLAYER_URI, mimeType: RESOURCE_MIME_TYPE, text: PLAYER_HTML, _meta: { ui: { csp: { resourceDomains: FONT_ORIGINS } } } }],
+    contents: [{ uri: PLAYER_URI, mimeType: RESOURCE_MIME_TYPE, text: PLAYER_HTML,
+      // clipboardWrite: an action plan's Copy buttons. A host may ignore it; the page then selects the text.
+      _meta: { ui: { csp: { resourceDomains: FONT_ORIGINS }, permissions: { clipboardWrite: {} } } } }],
   }));
 
   registerAppResource(server, 'Ludify narrowing form', FORM_URI, { description: 'Asks what the research should cover.' }, async () => ({

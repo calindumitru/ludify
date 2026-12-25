@@ -106,7 +106,7 @@
         "showNumbers": { "$ref": "#/$defs/plain" },
         "scoreNote": { "$ref": "#/$defs/plain" },
         "confidence": {
-          "description": "how sure a score is, in words, as plain text without HTML tags",
+          "description": "how sure a score or the answer is, in words, as plain text without HTML tags",
           "type": "object",
           "properties": {
             "low": { "$ref": "#/$defs/plain" },
@@ -116,6 +116,32 @@
           "additionalProperties": false
         },
         "source": { "$ref": "#/$defs/plain" },
+        "answer": {
+          "description": "the labels of the answer's lines, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "title": { "$ref": "#/$defs/plain" },
+            "changes": { "$ref": "#/$defs/plain" },
+            "fallback": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        },
+        "plan": {
+          "description": "the action plan's labels and messages, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "done": { "$ref": "#/$defs/plain" },
+            "after": { "$ref": "#/$defs/plain" },
+            "why": { "$ref": "#/$defs/plain" },
+            "where": { "$ref": "#/$defs/plain" },
+            "bring": { "$ref": "#/$defs/plain" },
+            "watch": { "$ref": "#/$defs/plain" },
+            "copy": { "$ref": "#/$defs/plain" },
+            "copied": { "$ref": "#/$defs/plain" },
+            "copyBlocked": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        },
         "skippedNote": { "$ref": "#/$defs/plain" },
         "skipped": {
           "description": "what the note at the top says a section is missing, as plain text without HTML tags",
@@ -144,23 +170,24 @@
       "additionalProperties": false
     },
     "hero": {
-      "description": "the opening: {\"kicker\", \"title\", \"lead\", \"facts\", \"disclaimer\"}",
+      "description": "the opening: {\"kicker\", \"title\", \"lead\", \"answer\", \"disclaimer\"}",
       "type": "object",
-      "required": ["title", "lead", "disclaimer"],
+      "required": ["title", "lead", "answer", "disclaimer"],
       "properties": {
         "kicker": { "$ref": "#/$defs/text" },
         "title": { "$ref": "#/$defs/text" },
         "lead": { "$ref": "#/$defs/text" },
-        "facts": {
-          "description": "a list of up to 3 key facts, each {\"v\": the number or the fact, \"l\": what it is}",
-          "type": "array",
-          "maxItems": 3,
-          "items": {
-            "type": "object",
-            "required": ["v", "l"],
-            "properties": { "v": { "$ref": "#/$defs/text" }, "l": { "$ref": "#/$defs/text" } },
-            "additionalProperties": false
-          }
+        "answer": {
+          "description": "the answer, the only place a brief leans: {\"text\", \"sure\", \"changes\", \"fallback\"}",
+          "type": "object",
+          "required": ["text", "sure"],
+          "properties": {
+            "text": { "description": "text on what the evidence favours, or the main takeaway", "$ref": "#/$defs/text" },
+            "sure": { "description": "\"low\", \"medium\" or \"high\", for how sure the answer is", "enum": ["low", "medium", "high"] },
+            "changes": { "description": "text on what would change the answer", "$ref": "#/$defs/text" },
+            "fallback": { "description": "text on what to do if the answer falls through", "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
         },
         "disclaimer": {
           "description": "text on what the brief is not, such as advice for the reader's own case",
@@ -186,7 +213,7 @@
       "additionalProperties": false
     },
     "section": {
-      "description": "One titled stretch of the brief. Every section needs src, except `decisions` and `limits`.",
+      "description": "One titled stretch of the brief. Every section needs src, except `decisions`, `plan` and `limits`.",
       "type": "object",
       "required": ["id", "title", "short", "blocks"],
       "properties": {
@@ -558,10 +585,71 @@
                 "properties": {
                   "label": { "$ref": "#/$defs/label" },
                   "blocks": {
-                    "description": "a list of blocks of any type but tabs",
+                    "description": "a list of blocks of any type but tabs and plan",
                     "type": "array",
                     "minItems": 1,
                     "items": { "$ref": "#/$defs/tabBlock" }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "The action plan: what the reader should do, once, in the `plan` section",
+          "type": "object",
+          "required": ["type", "steps"],
+          "properties": {
+            "type": { "const": "plan" },
+            "steps": {
+              "description": "a list of 1 to 12 steps, each {\"t\", \"why\", \"when\", \"where\", \"bring\", \"watch\", \"copy\", \"src\"}",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "required": ["t", "why"],
+                "properties": {
+                  "t": { "description": "the step, as plain text without HTML tags, Markdown or {{…}}", "$ref": "#/$defs/label" },
+                  "why": { "$ref": "#/$defs/text" },
+                  "when": {
+                    "description": "a date as text, or an order as {\"after\": the number of an earlier step}",
+                    "$comment": "validateBrief asks a date for the step's src or an estimate marker, and an order for a step before this one.",
+                    "type": ["string", "object"],
+                    "minLength": 1,
+                    "required": ["after"],
+                    "properties": { "after": { "description": "the number of an earlier step, counting from 1", "type": "integer", "minimum": 1 } },
+                    "additionalProperties": false
+                  },
+                  "where": { "$ref": "#/$defs/text" },
+                  "bring": {
+                    "description": "a list of texts, one per thing to bring",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "$ref": "#/$defs/text" }
+                  },
+                  "watch": { "$ref": "#/$defs/text" },
+                  "copy": {
+                    "description": "a list of texts to copy, each {\"l\": what it is for, \"text\": the phrase or the whole message}",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "required": ["l", "text"],
+                      "properties": {
+                        "l": { "$ref": "#/$defs/label" },
+                        "text": { "description": "the text to copy, line breaks kept, as plain text without HTML tags, Markdown or {{…}}", "$ref": "#/$defs/label" }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "src": {
+                    "description": "an https URL",
+                    "$comment": "The pattern of a source's url; validateBrief parses it.",
+                    "type": "string",
+                    "pattern": "^https://[^\\s/?#@]+(?:[/?#][^\\s]*)?$"
                   }
                 },
                 "additionalProperties": false
@@ -573,9 +661,9 @@
       ]
     },
     "tabBlock": {
-      "description": "any block but tabs",
+      "description": "any block but tabs and plan",
       "$ref": "#/$defs/block",
-      "not": { "properties": { "type": { "const": "tabs" } } }
+      "not": { "properties": { "type": { "enum": ["tabs", "plan"] } } }
     }
   }
 }

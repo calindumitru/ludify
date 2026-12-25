@@ -10,9 +10,9 @@ const harness = (await build({ entryPoints: [entry], bundle: true, format: 'iife
 
 export type Opts = { width: number; height?: number; host?: string; dark?: boolean; reduce?: boolean; storage?: boolean; again?: Page };
 
-// With `storage` the host sits on a real origin, so localStorage works in the frame; without it the
+// With `storage` the host sits on a real https origin, so localStorage and the clipboard work in the frame; without it the
 // host is about:blank, where every use of localStorage throws. `again` reopens the chat in that page.
-const ORIGIN = 'http://host.test/', BLANK = '<!doctype html><body style="margin:0"></body>';
+const ORIGIN = 'https://host.test/', BLANK = '<!doctype html><body style="margin:0"></body>';
 
 export async function openInHost(browser: Browser, html: string, result: unknown, name: string, errs: string[], { width, height = 780, host, dark, reduce, storage, again }: Opts) {
   const page = again ?? await browser.newPage({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: reduce ? 'reduce' : 'no-preference' });

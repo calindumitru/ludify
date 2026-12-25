@@ -12,11 +12,12 @@
     "kicker": "Reading and learning with ADHD · evidence review · October 2026",
     "title": "How to set up your reading so it holds your attention",
     "lead": "What the research supports, what it rules out and what nobody has tested, for an adult who reads long documents alone. Each part stands on its own: go straight to the one you need.",
-    "facts": [
-      { "v": "d = 0.43", "l": "is how much more steeply people with ADHD discount a delayed reward, adults as much as children" },
-      { "v": "g = -0.33", "l": "is what interesting but irrelevant extras cost learning, in general" },
-      { "v": "No study", "l": "has tested adults with ADHD reading documents" }
-    ],
+    "answer": {
+      "text": "Short stretches, each ending in a question you answer from memory. Of everything tested, this has the most behind it and costs the least to set up.",
+      "sure": "medium",
+      "changes": "A controlled study on adults with ADHD reading documents: none exists yet, so this joins two bodies of research.",
+      "fallback": "Read with one other person in the room, each on your own text."
+    },
     "disclaimer": "Designed from the evidence on attention and learning. It isn't a treatment, it doesn't replace a clinician, and nothing here is proven for ADHD."
   },
   "parts": [
@@ -271,6 +272,19 @@
                 ["How you check yourself {{you}}", "Questions you write, or ones an app gives you", "How much of the material is yours to choose"],
                 ["Sound {{you}}", "Silence, read-aloud, or steady noise", "Whether noise calms you or pulls you away"]
               ] }
+          ]
+        },
+        {
+          "id": "plan",
+          "title": "What to do",
+          "short": "What to do",
+          "blocks": [
+            { "type": "plan", "steps": [
+              { "t": "Pick one document you have been putting off", "why": "A real one, so that you find out whether this works for you." },
+              { "t": "Cut it into stretches of ten minutes", "why": "Each stretch needs an end you can see from its start.", "when": {"after": 1} },
+              { "t": "Write one question at the end of each stretch", "why": "Answering from memory is the part with the most evidence behind it.", "when": {"after": 2}, "watch": "Questions you can answer by looking back at the page." },
+              { "t": "Try it for two weeks, then change one thing", "why": "With two changes at once you can't tell which one helped.", "when": "Two weeks from the first stretch {{judgment}}" }
+            ] }
           ]
         },
         {

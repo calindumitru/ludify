@@ -92,6 +92,18 @@ export const DEFAULT_BRIEF_UI = {
   scoreNote: 'Scores from 0 to 5, and verdicts',
   confidence: { low: 'low confidence', medium: 'medium confidence', high: 'high confidence' },
   source: 'Source',
+  answer: { title: 'The answer', changes: 'What would change it', fallback: 'If it falls through' },
+  plan: {
+    done: '{n} of {total} done',
+    after: 'after step {n}',
+    why: 'Why',
+    where: 'Where',
+    bring: 'Bring',
+    watch: 'Watch for',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyBlocked: 'Copying is blocked here. The text is selected, so copy it yourself.',
+  },
   skippedNote: 'Some of this brief had a problem and is left out:',
   skipped: { section: 'the whole section', content: 'some of its content', sources: 'one or more sources' },
 };

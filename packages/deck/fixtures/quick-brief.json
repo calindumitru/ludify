@@ -10,11 +10,12 @@
     "kicker": "Heat pumps · an older house · 24 Dec 2026",
     "title": "Is a heat pump worth it for your house?",
     "lead": "What it costs, what it saves and what has to be true of the house first. Written for someone replacing a gas boiler in the next two years.",
-    "facts": [
-      { "v": "€12,000", "l": "is the median price of an air-source heat pump, installed" },
-      { "v": "3.2", "l": "units of heat come out for every unit of electricity over a year, in field trials" },
-      { "v": "Insulation first", "l": "changes the size you need, so it changes the price" }
-    ],
+    "answer": {
+      "text": "An air-source heat pump, once the roof and the walls are insulated. In a leaky house you pay for a bigger one and it still runs at its worst.",
+      "sure": "medium",
+      "changes": "Heat loss already below 60 W per m², or an insulation quote so high that it won't pay back in ten years. {{judgment}}",
+      "fallback": "Keep the boiler, insulate this year and measure again."
+    },
     "disclaimer": "General information from public sources, not a survey of your house. An installer has to measure the heat loss before any of these numbers is yours."
   },
   "parts": [
@@ -124,6 +125,20 @@
                 ["When to ask for quotes {{you}}", "This month, or after insulating", "How old the boiler is"],
                 ["Which kind {{you}}", "Air-source or ground-source", "Whether a rig can reach the garden"]
               ] }
+          ]
+        },
+        {
+          "id": "plan",
+          "title": "What to do",
+          "short": "What to do",
+          "blocks": [
+            { "type": "plan", "steps": [
+              { "t": "Find your last three gas bills", "why": "They show how much heat the house really uses, which sets the size of the pump." },
+              { "t": "Ask three installers for a heat-loss visit", "why": "Without a measured heat loss a quote is a guess, and the first number tends to stick. {{judgment}}", "when": "By the end of January {{judgment}}", "where": "Your town's list of certified installers. Ask for a visit, not a price by phone.", "bring": ["The three gas bills", "A floor plan, or the floor area of each room", "The year the walls and windows were last changed"], "watch": "A quote that names a model before anyone has measured a room.", "copy": [{"l": "On the phone", "text": "Do you measure the heat loss room by room before you quote?"}, {"l": "The message to installers", "text": "Hello,\n\nI'm replacing a gas boiler in a house from 1974, about 140 m² on two floors, and I'm considering an air-source heat pump.\n\nCould you visit in January to measure the heat loss room by room? I'd like the quote to list, on separate lines:\n\n- the heat loss in kW, and the outdoor temperature you assumed\n- the pump model, and its efficiency at a flow temperature of 45 °C\n- which radiators you would change, and what each one costs\n- what insulating the roof first would do to the size\n\nI have the gas bills for the last three years and a floor plan, and I can send both before the visit. I'm asking three installers and will decide in February.\n\nThank you"}], "src": "https://example.org/certified-installers" },
+              { "t": "Get the insulation priced", "why": "It changes the size of the pump, so it has to be known before you compare quotes.", "when": {"after": 2} },
+              { "t": "Apply for the grant", "why": "The money is only paid for work that starts after the approval.", "when": "Applications close on 31 March", "where": "The energy agency's website", "watch": "Signing a contract before the approval arrives.", "src": "https://example.org/grant" },
+              { "t": "Sign with one installer", "why": "By now you have the heat loss, three prices and the grant.", "when": {"after": 4} }
+            ] }
           ]
         },
         {

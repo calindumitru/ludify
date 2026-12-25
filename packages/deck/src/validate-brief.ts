@@ -22,7 +22,8 @@ export type Block = { type: string; [field: string]: unknown };
 export type Source = { label: string; url?: string; type: string };
 export type Section = { id: string; title: string; short: string; lede?: string; blocks: Block[]; src?: Source[] };
 export type Part = { id: string; title: string; intro?: string; sections: Section[] };
-export type Hero = { kicker?: string; title: string; lead: string; facts?: { v: string; l: string }[]; disclaimer: string };
+export type Answer = { text: string; sure: 'low' | 'medium' | 'high'; changes?: string; fallback?: string };
+export type Hero = { kicker?: string; title: string; lead: string; answer: Answer; disclaimer: string };
 // A section that is missing, or is missing something: its place in the brief as written, and its name
 // if it has one. Why goes to the model, never to the page.
 export type LeftOut = { part: number; section: number; name?: string; missing: ('section' | 'content' | 'sources')[] };
@@ -56,7 +57,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const items = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 // What an entry of each list is called in an error; any other list has items.
-const ENTRY: Record<string, string> = { parts: 'part', sections: 'section', blocks: 'block', src: 'source', facts: 'key fact', rows: 'row', dims: 'dimension', options: 'option', points: 'point', inputs: 'input', presets: 'preset', outputs: 'output', tabs: 'tab' };
+const ENTRY: Record<string, string> = { parts: 'part', sections: 'section', blocks: 'block', src: 'source', rows: 'row', dims: 'dimension', options: 'option', points: 'point', inputs: 'input', presets: 'preset', outputs: 'output', tabs: 'tab', steps: 'step', copy: 'copy text' };
 
 // Where a path into the brief points: list entries make up the place ("part 1, section 2"), object
 // keys the field ("hero.title"). An entry that is wrong as a whole is blamed on its list.
@@ -77,7 +78,9 @@ function locate(root: Node, path: string[], start: string): Place {
     desc = describe(child);
     node = deref(child);
   }
-  return { where, field, desc, depth: path.length, unknown: "isn't a field here" };
+  const unknown = where === 'brief' && field === 'hero.facts'
+    ? 'gave way to `hero.answer`: say there what the evidence favours, and put the facts in their sections' : "isn't a field here";
+  return { where, field, desc, depth: path.length, unknown };
 }
 
 const says = (errors: OutputUnit[], root: Node, where: string, whole: string) => sentences(errors, path => locate(root, path, where), whole);
@@ -160,10 +163,11 @@ const BLOCK_RULES: Record<string, (b: Block, where: string, pills: string[]) => 
 };
 
 function blockErrors(b: unknown, where: string, pills: string[], inTab: boolean): string[] {
-  const typeList = `one of ${BLOCK_TYPES.filter(t => !inTab || t !== 'tabs').join(', ')}`;
+  const typeList = `one of ${BLOCK_TYPES.filter(t => !inTab || !['tabs', 'plan'].includes(t)).join(', ')}`;
   if (!isObject(b)) return [`${where}: a block must be an object with a \`type\`, ${typeList}.`];
   if (b.type === undefined) return [`${where}: \`type\` is missing; add ${typeList}.`];
   if (inTab && b.type === 'tabs') return [`${where}: a tab can't hold more tabs; put these blocks straight in the tab, or make each of these a tab of the outer block.`];
+  if (inTab && b.type === 'plan') return [`${where}: a tab can't hold the action plan; put it straight in the \`plan\` section.`];
   const known = blockTypes.get(b.type as string);
   if (!known) return [`${where}: \`type\` is ${JSON.stringify(b.type)}, which isn't a block type; use ${typeList}.`];
   const errors = says(known.validator.validate(b).errors, known.entry, where, `${where}: a block must be an object.`);
@@ -198,15 +202,61 @@ function markErrors(v: unknown, known: string[], where: string): string[] {
     .map(id => `${where}: \`{{${id}}}\` isn't a pill of this brief; add \`${id}\` to \`pills\` or use one of ${known.join(', ')}.`);
 }
 
+// ---------- the action plan ----------
+
+const isPlan = (b: unknown): b is Obj => isObject(b) && b.type === 'plan';
+
+// What the schema can't say of a step. A date is honest about where it comes from: the step's source,
+// or a marker saying it's an estimate. An order is data, {"after": 2}, so no language has to be read.
+function stepRules(s: { when?: string | { after: number }; src?: string }, before: number, known: string[], where: string): string[] {
+  const errors = markErrors(s, known, where), { when, src } = s;
+  if (src !== undefined && !isHttpsUrl(src)) errors.push(`${where}: \`src\` must be an https URL.`);
+  if (typeof when === 'object') {
+    if (when.after > before) errors.push(`${where}: \`when.after\` is ${when.after}, which isn't a step before this one; ${before ? 'name an earlier step' : 'leave `when` out'} or change the order.`);
+  } else if (when !== undefined && src === undefined && !markIds(when).some(id => MARKERS.includes(id)))
+    errors.push(`${where}: \`when\` doesn't say where the date comes from; add the step's \`src\` if a rule or an office set it, {{judgment}} or {{scenario}} in \`when\` if you estimated it, or write an order as {"after": <step number>}.`);
+  return errors;
+}
+
+// A block's errors, what of it can be shown, and whether that is less than was written.
+type Checked = { errors: string[]; shown: unknown[]; lost: boolean };
+
+// The plan's errors, and the plan without its broken steps. The steps left close up, so an order
+// follows the step it names to its new number, and goes if that step did. Over 12 steps costs nothing.
+function checkPlan(b: Obj, where: string, known: string[]): Checked {
+  const { entry, validator } = blockTypes.get('plan')!;
+  const steps = items(b.steps), errors: string[] = [], byStep = steps.map((): string[] => []);
+  let lost = false;
+  for (const e of validator.validate(b).errors) {
+    const [list, i] = pointer(e.instanceLocation), errs = says([e], entry, where, `${where}: a block must be an object.`);
+    if (list === 'steps' && i !== undefined) byStep[Number(i)].push(...errs);
+    else {
+      errors.push(...errs);
+      lost ||= errs.length > 0 && e.keyword !== 'maxItems';
+    }
+  }
+  steps.forEach((s, i) => { if (!byStep[i].length) byStep[i].push(...stepRules(s as Obj, i, known, `${where}, step ${i + 1}`)); });
+  errors.push(...byStep.flat());
+  const kept = (steps as Obj[]).flatMap((s, i) => (byStep[i].length ? [] : [{ s, n: i + 1 }]));
+  const shown = kept.map(({ s }) => {
+    if (!isObject(s.when)) return s;
+    const { when: { after }, ...rest } = s as Obj & { when: { after: number } }, now = kept.findIndex(k => k.n === after) + 1;
+    return { ...rest, ...(now && { when: { after: now } }) };
+  });
+  lost ||= !shown.length;
+  return { errors, shown: lost ? [] : [{ ...b, steps: shown }], lost: lost || shown.length < steps.length };
+}
+
 // ---------- a block and what's in it ----------
 
 // A block's errors, and what of it can be shown: tabs without the broken blocks in them and without
-// a tab left empty; any other block whole or not at all.
-function checkBlock(b: unknown, where: string, pills: string[], known: string[], inTab = false): { errors: string[]; shown: unknown[] } {
+// a tab left empty; a plan without its broken steps; any other block whole or not at all.
+function checkBlock(b: unknown, where: string, pills: string[], known: string[], inTab = false): Checked {
+  if (isPlan(b) && !inTab) return checkPlan(b, where, known);
   const errors = blockErrors(b, where, pills, inTab), whole = errors.length === 0;
   if (inTab || !isObject(b) || b.type !== 'tabs') {
     if (whole) errors.push(...markErrors(b, known, where));
-    return { errors, shown: errors.length ? [] : [b] };
+    return { errors, shown: errors.length ? [] : [b], lost: errors.length > 0 };
   }
   const tabs = items(b.tabs).map((tab, i) => {
     const { blocks } = isObject(tab) ? tab : {};
@@ -216,7 +266,7 @@ function checkBlock(b: unknown, where: string, pills: string[], known: string[],
       return inner.shown;
     }) };
   }).filter(tab => tab.blocks.length);
-  return { errors, shown: whole && tabs.length ? [{ ...b, tabs }] : [] };
+  return { errors, shown: whole && tabs.length ? [{ ...b, tabs }] : [], lost: errors.length > 0 };
 }
 
 /** How many callouts a block is or, for tabs, holds. */
@@ -225,9 +275,9 @@ const calloutsIn = (b: unknown): number => (!isObject(b) ? 0 : b.type === 'callo
 
 // ---------- structure ----------
 
-// "Decisions for you" and Limits close the brief. They are the brief's own words on what it found,
-// so neither needs a source; every other section does.
-const CLOSING = ['decisions', 'limits'];
+// "Decisions for you", the action plan and Limits close the brief. They are the brief's own words on
+// what it found, so none needs a source; every other section does.
+const CLOSING = ['decisions', 'plan', 'limits'];
 const isClosing = (s: unknown) => isObject(s) && CLOSING.includes(s.id as string);
 
 type At = { section: Obj; where: string };
@@ -241,14 +291,19 @@ function structureRules(parts: { sections: unknown[] }[], all: At[]): string[] {
     errors.push(`The brief has ${plural(topics, 'topic part')}; it needs ${min} to ${max} before the closing part, so ${topics < min ? 'split the topic further' : 'merge some'}.`);
   parts.forEach((p, i) => {
     if (!closing[i] && p.sections.some(isClosing))
-      errors.push(`part ${i + 1}: \`decisions\` and \`limits\` need a closing part of their own; move the other sections to an earlier part.`);
+      errors.push(`part ${i + 1}: \`decisions\`, \`plan\` and \`limits\` need a closing part of their own; move the other sections to an earlier part.`);
   });
 
   const at = (id: string) => all.findIndex(x => x.section.id === id);
-  const limits = at('limits'), decisions = at('decisions'), last = all.length - 1;
+  const limits = at('limits'), decisions = at('decisions'), plan = at('plan'), last = all.length - 1;
   if (limits < 0) errors.push("The brief has no limits section; end it with a closing part whose last section has `id: \"limits\"` and says what the research can't tell the reader.");
   else if (limits !== last) errors.push(`${all[limits].where}: \`limits\` must be the brief's last section; move it to the end.`);
-  else if (decisions >= 0 && decisions !== last - 1) errors.push(`${all[decisions].where}: \`decisions\` must come right before \`limits\`; move it there.`);
+  else {
+    if (decisions >= 0 && plan < 0) errors.push(`${all[decisions].where}: \`decisions\` needs an action plan after it; add a section with \`id: "plan"\` and one \`plan\` block between \`decisions\` and \`limits\`.`);
+    if (plan >= 0 && decisions < 0) errors.push(`${all[plan].where}: \`plan\` comes only after \`decisions\`; add that section before it, or remove \`plan\` if the user isn't deciding anything.`);
+    if (plan >= 0 && plan !== last - 1) errors.push(`${all[plan].where}: \`plan\` must come right before \`limits\`; move it there.`);
+    else if (plan >= 0 && decisions >= 0 && decisions !== last - 2) errors.push(`${all[decisions].where}: \`decisions\` must come right before \`plan\`; move it there.`);
+  }
   return errors;
 }
 
@@ -345,7 +400,7 @@ function check(json: unknown): BriefResult {
     if (errs.length === 0) continue; // it only says that something under it failed
     if (head === 'ui') badUi.push(path.slice(1));
     else if (head === 'pills') badPills.add(p);
-    else if (['false', 'maxItems'].includes(e.keyword)) continue; // an unknown field is never drawn; a key fact too many still is
+    else if (e.keyword === 'false') continue; // an unknown field is never drawn
     else if (place?.includes('.')) faults.set(place, (faults.get(place) ?? new Set()).add(at[4] === 'src' && at[5] ? `src.${at[5]}` : at[4] ?? 'section'));
     else if (at[0] === 'hero' || at[0] === 'parts') broken = true;
   }
@@ -374,14 +429,21 @@ function check(json: unknown): BriefResult {
         if (errs.length) bad.add(field);
         inside.push(...errs);
       }
-      let lost = false; // a block, or one in a tab
+      let lost = false; // a block, one in a tab, or a step
       const blocks = items(section.blocks).flatMap((b, bi) => {
-        const { errors: errs, shown } = checkBlock(b, `${where}, block ${bi + 1}`, Object.keys(pills), known);
+        const { errors: errs, shown, lost: less } = checkBlock(b, `${where}, block ${bi + 1}`, Object.keys(pills), known);
         callouts += calloutsIn(b);
+        const extra = !isPlan(b) ? '' : section.id !== 'plan' ? 'a `plan` block goes only in the `plan` section; move it there, or use `steps` for how one thing is done'
+          : items(section.blocks).findIndex(isPlan) < bi ? 'the brief already has its `plan` block; put every step in that one' : '';
+        if (extra) errs.unshift(`${where}, block ${bi + 1}: ${extra}.`);
         inside.push(...errs);
-        lost ||= errs.length > 0;
-        return shown;
+        lost ||= less || extra !== '';
+        return extra ? [] : shown;
       });
+      if (section.id === 'plan' && blocks.length && !items(section.blocks).some(isPlan)) {
+        inside.push(`${where}: the \`plan\` section has no \`plan\` block; add {"type": "plan", "steps"} with ${describe((blockTypes.get('plan')!.entry.properties!).steps)}.`);
+        lost = true;
+      }
       if (isObject(s) && needsSource(at)) {
         inside.push(`${where}: \`src\` is missing; add ${describe(defs.section.properties!.src)}.`);
         bad.add('src');
