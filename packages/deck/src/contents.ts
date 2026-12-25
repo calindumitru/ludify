@@ -1,24 +1,28 @@
 // Which entry of a brief's contents is marked, and the reader's saved place. No page in here: the
 // caller (brief-page.ts) measures and scrolls.
 
-/** The scrolling area: how far down it is, the furthest it goes, and where each section starts in it. */
-export type View = { top: number; max: number; tops: number[] };
+/** The scrolling area: how far down it is and the furthest it goes. */
+export type Spot = { top: number; max: number };
+/** The same, with where each section starts in it. */
+export type View = Spot & { tops: number[] };
 
 // A section counts as being read once its start is this close to the top, in pixels.
 const NEAR = 80;
 
 /** Marks the section being read, by index; -1 is the opening, before the first section. */
 export function marker() {
-  let chosen: { i: number; top: number } | null = null;
+  let chosen: { i: number; top: number; max: number } | null = null;
   return {
-    /** The reader picked an entry, and the area now stands at `top`. */
-    choose(i: number, top: number) { chosen = { i, top }; },
+    /** The reader picked an entry, and the area now stands at `top` of `max`. */
+    choose(i: number, { top, max }: Spot) { chosen = { i, top, max }; },
     /** The text changed size and may have moved the area by itself; that is not the reader scrolling. */
-    settle(top: number) { if (chosen) chosen.top = top; },
+    settle({ top, max }: Spot) { if (chosen) chosen = { i: chosen.i, top, max }; },
     /** The picked entry, until the reader scrolls by hand. */
     chosen: () => chosen?.i ?? null,
-    /** The area scrolled: the section to mark. Anywhere but where the pick left it, the reader moved. */
+    /** The area scrolled: the section to mark. Anywhere but where the pick left it, the reader moved,
+        unless `max` changed too: then the text changed size, and its scroll came before `settle`. */
     moved({ top, max, tops }: View): number {
+      if (chosen && max !== chosen.max) chosen = { i: chosen.i, top, max };
       if (chosen && Math.abs(top - chosen.top) <= 1) return chosen.i;
       chosen = null;
       if (top > 0 && top >= max - 1) return tops.length - 1; // the last sections can't reach the top
