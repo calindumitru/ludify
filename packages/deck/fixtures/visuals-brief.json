@@ -5,6 +5,10 @@
   "hero": {
     "title": "Every visual, at its limits",
     "lead": "Made-up numbers that push the bars, the ranges and the score grid to their edges.",
+    "answer": {
+      "text": "Nothing to choose here: every number is invented.",
+      "sure": "low"
+    },
     "disclaimer": "A test page: none of these numbers is real."
   },
   "parts": [

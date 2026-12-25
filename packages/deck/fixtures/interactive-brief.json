@@ -10,6 +10,11 @@
  "hero": {
   "title": "Everything you can operate",
   "lead": "Made-up numbers behind a calculator, a checklist and tabs.",
+  "answer": {
+    "text": "The robot pays back in about 33 weeks, on made-up numbers.",
+    "sure": "low",
+    "changes": "Move the sliders: fewer hours saved a week and it takes longer."
+  },
   "disclaimer": "A test page: none of these numbers is real."
  },
  "parts": [

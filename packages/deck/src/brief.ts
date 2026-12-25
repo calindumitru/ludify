@@ -6,7 +6,7 @@ import { formatValue } from './format.ts';
 import { calculator } from './formula.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown, type Marks } from './markdown.ts';
 import { fill, mergeBriefUi, type BriefUi } from './ui.ts';
-import type { Block, Brief, LeftOut, Part, Section, Source } from './validate-brief.ts';
+import type { Answer, Block, Brief, LeftOut, Part, Section, Source } from './validate-brief.ts';
 
 type Item = { t: string; d: string };
 // What a block needs to draw itself: `md` for the brief's text, `ui` for the engine's own words, `id`
@@ -82,6 +82,30 @@ const outputHtml = (o: Output, x: number, { md, ui }: Draw) => `<div class="calc
   + `<output data-id="${esc(o.id)}" data-f="${esc(o.f)}" data-fmt="${esc(o.fmt)}">${esc(resultText(String(o.fmt), x))}</output></p>`
   + `${o.note ? `<p class="b-note">${md(o.note)}</p>` : ''}${sourceHtml(o.src, ui)}</div>`;
 
+// ---------- the action plan ----------
+// Every step starts closed. The page (src/brief-page.ts) keeps the ticks and the count, and copies.
+type Step = { t: string; why: string; when?: string | { after: number }; where?: string; bring?: string[]; watch?: string; copy?: { l: string; text: string }[]; src?: string };
+
+/** "2 of 6 done". */
+export const doneText = (ui: BriefUi, n: number, total: number) => fill(ui.plan.done, { n, total });
+
+function copyHtml(c: { l: string; text: string }, { ui, id }: Draw): string {
+  const label = id(), button = id();
+  return `<div class="plan-copy"><p><b id="${label}">${esc(c?.l)}</b> <button type="button" id="${button}" aria-labelledby="${button} ${label}">${esc(ui.plan.copy)}</button></p>`
+    + `<p class="b-note" role="status"></p><p class="copy-t">${esc(c?.text)}</p></div>`;
+}
+
+function stepHtml(s: Step, i: number, draw: Draw): string {
+  const { md, ui, id } = draw, title = id();
+  const when = typeof s.when === 'string' ? md(s.when) : s.when ? esc(fill(ui.plan.after, { n: num(s.when.after) })) : '';
+  const line = (label: string, html: string) => `<dt>${esc(label)}</dt><dd>${html}</dd>`;
+  const bring = list<string>(s.bring);
+  return `<li><label><input type="checkbox" aria-labelledby="${title}"></label><details><summary><span><b id="${title}">${i + 1}. ${esc(s.t)}</b>${when && ` <span class="plan-when">${when}</span>`}</span></summary>`
+    + `<dl>${line(ui.plan.why, md(s.why))}${s.where ? line(ui.plan.where, md(s.where)) : ''}`
+    + `${bring.length ? line(ui.plan.bring, `<ul>${bring.map(x => `<li>${md(x)}</li>`).join('')}</ul>`) : ''}${s.watch ? line(ui.plan.watch, md(s.watch)) : ''}</dl>`
+    + `${list<{ l: string; text: string }>(s.copy).map(c => copyHtml(c, draw)).join('')}${sourceHtml(s.src, ui)}</details></li>`;
+}
+
 // ---------- blocks ----------
 // One renderer per block type. A new type is one entry here, one in brief.schema.json, and one in
 // BLOCK_RULES (validate-brief.ts) if its schema entry can't say everything.
@@ -154,6 +178,10 @@ const BLOCKS: Record<string, (b: Block, draw: Draw) => string> = {
       + `${list<Block>(t.blocks).map(x => (x?.type === 'tabs' ? '' : blockHtml(x, draw))).join('')}</div>`;
     return `<div class="b-tabs"><div role="tablist">${tabs.map(button).join('')}</div>${tabs.map(panel).join('')}</div>`;
   },
+  plan(b, draw) {
+    const steps = list<Step>(b.steps);
+    return `<div class="b-plan"><p class="plan-n" role="status">${esc(doneText(draw.ui, 0, steps.length))}</p><ol>${steps.map((s, i) => stepHtml({ ...s }, i, draw)).join('')}</ol></div>`;
+  },
 };
 
 const blockHtml = (b: Block, draw: Draw) => own(BLOCKS, b?.type)?.(b, draw) ?? '';
@@ -180,10 +208,21 @@ const partHtml = (p: Part, i: number, draw: Draw) => `<section class="b-part" st
   + (p.intro ? `<p class="b-intro">${draw.md(p.intro)}</p>` : '')
   + `${list<Section>(p.sections).map(s => sectionHtml(s, draw)).join('')}</section>`;
 
-function heroHtml({ hero: h }: Brief, { md }: Draw): string {
-  const facts = list<{ v: string; l: string }>(h.facts);
+// How sure the answer is shows as one to three bars and in words.
+const SURE = ['low', 'medium', 'high'];
+function answerHtml(a: Answer | undefined, { md, ui }: Draw): string {
+  if (!a) return '';
+  const level = SURE.indexOf(a.sure);
+  const more = (label: string, text?: string) => (text ? `<p><b>${esc(label)}:</b> ${md(text)}</p>` : '');
+  return `<div class="b-answer"><h2>${esc(ui.answer.title)}</h2><p class="ans-t">${md(a.text)}</p>`
+    + `${level < 0 ? '' : `<p class="ans-sure"><span class="pips" aria-hidden="true">${SURE.map((_, i) => (i <= level ? '<i class="on"></i>' : '<i></i>')).join('')}</span> ${esc(own(ui.confidence as Record<string, string>, a.sure))}</p>`}`
+    + `${more(ui.answer.changes, a.changes)}${more(ui.answer.fallback, a.fallback)}</div>`;
+}
+
+function heroHtml({ hero: h }: Brief, draw: Draw): string {
+  const { md } = draw;
   return `<header class="b-hero">${h.kicker ? `<p class="b-kicker">${md(h.kicker)}</p>` : ''}<h1>${md(h.title)}</h1><p class="lead">${md(h.lead)}</p>`
-    + (facts.length ? `<ul class="b-facts">${facts.map(f => `<li><b>${md(f.v)}</b> ${md(f.l)}</li>`).join('')}</ul>` : '')
+    + answerHtml(h.answer, draw)
     + `<p class="b-disc">${md(h.disclaimer)}</p></header>`;
 }
 

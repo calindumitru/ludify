@@ -11,6 +11,11 @@
   "hero": {
     "title": "Cum alegi o bicicletă pentru oraș",
     "lead": "Cât costă, ce verifici și unde o ții. Pentru cineva care merge zilnic la serviciu.",
+    "answer": {
+      "text": "O bicicletă la mâna a doua, pe mărimea ta.",
+      "sure": "high",
+      "changes": "Dacă ai pante mari în fiecare zi."
+    },
     "disclaimer": "Informații generale, nu o recomandare de model."
   },
   "parts": [

@@ -462,8 +462,10 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
   - **Its block,** `plan`, appears once and only there: 1 to 12 steps, never padded, so one real
     step is a plan of one.
     `{"type": "plan", "steps": [{"t", "why", "when"?, "where"?, "bring"?: [...], "watch"?,
-    "copy"?: [{"l", "text"}], "src"?}]}`. `when` is a date or an order ("after step 2"). `copy` is a
-    phrase or a whole message, with a Copy button.
+    "copy"?: [{"l", "text"}], "src"?}]}`. `when` is a date as text, or an order as
+    data: `{"after": 2}`, the number of an earlier step, which the engine words in the brief's
+    language ("after step 2"), so the validator never has to read the text to tell them apart.
+    `copy` is a phrase or a whole message, with a Copy button.
   - **Dates are honest.** A date from a rule or an office carries the step's `src`; one the model
     estimated carries `{{judgment}}` or `{{scenario}}`. The validator asks for one or the other on
     every `when` except an order.

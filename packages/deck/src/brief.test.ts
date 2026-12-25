@@ -25,16 +25,19 @@ const drawn = (blocks: Json[], more: Json = {}) =>
 const texts = (box: Element, sel: string) => [...box.querySelectorAll(sel)].map(e => e.textContent!.trim());
 
 describe('the page', () => {
-  it('opens on the hero, the key facts as a plain list', () => {
+  it('opens on the hero, with the answer, how sure it is in words, what would change it and the fallback', () => {
     const hero = page(quick).querySelector('header')!;
     expect(hero.querySelector('h1')!.textContent).toBe(quick.hero.title);
-    expect(texts(hero, 'ul > li')).toEqual(quick.hero.facts.map(f => `${f.v} ${f.l}`));
+    const { text, changes, fallback } = quick.hero.answer;
+    expect(texts(hero, '.b-answer > *')).toEqual(['The answer', text, 'medium confidence', `What would change it: ${changes.replace('{{judgment}}', 'judgment')}`, `If it falls through: ${fallback}`]);
+    const bare = page({ ...quick, hero: { ...quick.hero, answer: { text: 'x', sure: 'high' } } });
+    expect(texts(bare, '.b-answer > *')).toEqual(['The answer', 'x', 'high confidence']);
     expect(hero.textContent).toContain(quick.hero.disclaimer);
   });
 
   it('goes through the parts in order, their sections under them', () => {
     const main = page(thorough);
-    expect(texts(main, 'h2')).toEqual(thorough.parts.map(p => p.title));
+    expect(texts(main, '.b-part > h2')).toEqual(thorough.parts.map(p => p.title));
     expect([...main.querySelectorAll('.b-sec')].map(e => e.id)).toEqual(thorough.parts.flatMap(p => p.sections.map(s => `sec-${s.id}`)));
   });
 
@@ -44,13 +47,13 @@ describe('the page', () => {
   });
 
   it('folds the sources of a section into one closed line, each with its type', () => {
-    const [install, , , , , decisions] = page(quick).querySelectorAll('.b-sec');
+    const [install, , , , , decisions, plan] = page(quick).querySelectorAll('.b-sec');
     const src = install.querySelector('details')!;
     expect(src.open).toBe(false);
     expect(src.querySelector('summary')!.textContent).toBe('Sources (2)');
     expect(texts(src, 'li')).toEqual(['National installer survey 2026 · Official source', 'Your quote from March · From your notes · unverified']);
     expect(src.querySelector('a')!.href).toBe('https://example.org/installer-survey-2026');
-    expect(decisions.querySelector('details')).toBeNull();
+    expect([decisions, plan].map(s => s.querySelector('.b-src'))).toEqual([null, null]);
   });
 });
 
@@ -125,7 +128,7 @@ describe('marks in the text', () => {
 
 describe('the blocks', () => {
   it('has a renderer for every type the schema has', () => {
-    const b: Json = { text: 'words', title: 'words', tone: 'tip', items: [{ t: 'words', d: 'words' }], cols: ['words'], rows: [['words']], outputs: [{ id: 'a', f: '1' }], tabs: [{ label: 'words', blocks: [] }] };
+    const b: Json = { text: 'words', title: 'words', tone: 'tip', items: [{ t: 'words', d: 'words' }], cols: ['words'], rows: [['words']], outputs: [{ id: 'a', f: '1' }], tabs: [{ label: 'words', blocks: [] }], steps: [{ t: 'words' }] };
     for (const type of BLOCK_TYPES) expect(drawn([{ ...b, type }]).children.length, type).toBeGreaterThan(1); // more than the section's title
   });
 
@@ -236,8 +239,44 @@ describe('the blocks you operate', () => {
   });
 
   it('gives no two elements the same id', () => {
-    const ids = [...page(interactive).querySelectorAll('[id]')].map(e => e.id);
-    expect(new Set(ids).size).toBe(ids.length);
+    for (const brief of [interactive, quick]) {
+      const ids = [...page(brief).querySelectorAll('[id]')].map(e => e.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+});
+
+describe('the action plan', () => {
+  const steps = [
+    { t: 'Ask', why: 'It is **free**' },
+    { t: 'Go', why: 'w', when: 'May {{judgment}}', where: 'There', bring: ['One', 'Two'], watch: 'Out', copy: [{ l: 'By phone', text: 'Hi\n\n**there** <b>' }], src: 'https://example.org/a' },
+    { t: 'Sign', why: 'w', when: { after: 2 } },
+  ];
+  const plan = (more?: Json) => drawn([{ type: 'plan', steps }], more);
+
+  it('starts with every step closed and nothing done', () => {
+    const box = plan();
+    expect(box.querySelector('.plan-n')!.textContent).toBe('0 of 3 done');
+    expect([...box.querySelectorAll('details')].map(d => d.open)).toEqual([false, false, false]);
+    expect(texts(box, 'summary')).toEqual(['1. Ask', '2. Go May judgment', '3. Sign after step 2']);
+    expect([...box.querySelectorAll('input')].map(i => box.querySelector(`#${i.getAttribute('aria-labelledby')}`)!.textContent)).toEqual(['1. Ask', '2. Go', '3. Sign']);
+  });
+
+  it('opens a step on what it has, and nothing for what it lacks', () => {
+    const [bare, full] = [...plan().querySelectorAll('details')];
+    expect(texts(bare, 'dt, dd')).toEqual(['Why', 'It is free']);
+    expect(bare.children).toHaveLength(2);
+    expect(texts(full, 'dt')).toEqual(['Why', 'Where', 'Bring', 'Watch for']);
+    expect(texts(full, 'dd li')).toEqual(['One', 'Two']);
+    expect(full.querySelector('a')!.href).toBe('https://example.org/a');
+    expect(full.querySelector('.copy-t')!.textContent).toBe('Hi\n\n**there** <b>');
+    const named = full.querySelector('button')!.getAttribute('aria-labelledby')!.split(' ').map(id => full.querySelector(`#${id}`)!.textContent);
+    expect(named).toEqual(['Copy', 'By phone']);
+  });
+
+  it("words the order and the count in the brief's language", () => {
+    const box = plan({ ui: ro.ui });
+    expect([box.querySelector('.plan-n')!.textContent, texts(box, '.plan-when')[1]]).toEqual(['0 din 3 făcute', 'după pasul 2']);
   });
 });
 
@@ -253,7 +292,7 @@ describe('a hostile brief', () => {
         'for', 'min', 'max', 'step', 'value', 'tabindex', 'aria-valuetext', 'aria-describedby', 'aria-label', 'aria-labelledby', 'aria-controls', 'aria-selected', 'data-id', 'data-f', 'data-fmt', 'data-v'], `${a.name} on ${e.outerHTML}`).toContain(a.name);
       if (e.tagName === 'A') expect(e.getAttribute('href')).toMatch(/^https:\/\//);
     }
-    expect(main.querySelector('h2')!.textContent).toBe('<img src=x onerror=window.pwned=1>');
+    expect(main.querySelector('.b-part > h2')!.textContent).toBe('<img src=x onerror=window.pwned=1>');
     expect(main.querySelector('.lead')!.textContent).toBe(hostile.hero.lead);
   });
 
@@ -278,6 +317,6 @@ describe('the strings', () => {
   it('are all translated in the Romanian fixture, which shows every one that can show', () => {
     expect(keys(ro.ui).sort()).toEqual(keys(DEFAULT_BRIEF_UI).sort());
     const text = page(ro).textContent! + contentsHtml(ro as Json);
-    for (const s of ['Cuprins', 'Surse (1)', ...Object.values(ro.ui.sources), 'De reținut.', 'Oprește-te.', 'apreciere', 'ipoteză', ro.ui.showNumbers, ro.ui.scoreNote, `${ro.ui.source}: `, ...Object.values(ro.ui.confidence)]) expect(text).toContain(s);
+    for (const s of ['Cuprins', 'Surse (1)', ...Object.values(ro.ui.sources), 'De reținut.', 'Oprește-te.', 'apreciere', 'ipoteză', ro.ui.showNumbers, ro.ui.scoreNote, `${ro.ui.source}: `, ...Object.values(ro.ui.answer), '0 din 3 făcute', 'după pasul 2', ...['why', 'where', 'bring', 'watch', 'copy'].map(k => ro.ui.plan[k as 'why']), ...Object.values(ro.ui.confidence)]) expect(text).toContain(s);
   });
 });

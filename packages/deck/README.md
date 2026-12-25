@@ -39,13 +39,14 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
 `<script type="application/json" id="brief">` block has one, and plays the deck otherwise.
 
 - `brief.schema.json` is the format, with one `oneOf` entry per block type (`p`, `h`, `list`,
-  `steps`, `table`, `callout`, `terms`, `bars`, `range`, `compare`, `calc`, `checklist`, `tabs`).
+  `steps`, `table`, `callout`, `terms`, `bars`, `range`, `compare`, `calc`, `checklist`, `tabs`, `plan`).
 - `src/validate-brief.ts` checks a brief against it and against the rules a schema can't express
-  (parts, the closing part, ceilings for the depth, ids, sources, pills, 96 KB at most). Each error
+  (parts, the closing part, ceilings for the depth, ids, sources, pills, the plan's dates and orders, 96 KB at most). Each error
   names the place ("part 2, section 1, block 3") and the fix. It also returns what can still be shown:
-  a broken block goes (inside a tab, only that block; then a tab left empty, and tabs with none left), a section left empty or without a usable id, title or short name goes, and so
+  a broken block goes (inside a tab, only that block; then a tab left empty, and tabs with none left; in a plan, only the broken steps), a section left empty or without a usable id, title or short name goes, and so
   does a broken lede or source, with `skipped` naming the sections; a cap that's exceeded, `ui`, `pills`,
-  `lang` and `depth` cost nothing. A broken hero, part or limits section gives no brief.
+  `lang` and `depth` cost nothing. A broken hero (its answer too), part or limits section gives no brief, and neither does
+  `decisions` without `plan` or the other way round.
 - `src/brief.ts` draws it, `src/brief.css` styles it, and its English strings are
   `DEFAULT_BRIEF_UI` in `src/ui.ts`.
 - `src/formula.ts` reads and works out a calculator's formulas; it has the language's limits (300
@@ -53,7 +54,8 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
 - `src/brief-page.ts` puts the side contents beside it. The brief scrolls inside a fixed height
   (600 px, or 520 px under 640 px wide), because a chat grows a message to fit and nothing would stay
   in view. `src/contents.ts` decides which entry is marked and keeps the reader's place,
-  checklist ticks and slider numbers in `localStorage`, as one object under `ludify:brief:<hash of the parts>`.
+  ticks (checklist items and plan steps) and slider numbers in `localStorage`, as one object under `ludify:brief:<hash of the parts>`.
+- A plan's Copy button uses the clipboard. Where the host blocks it, the page selects the text and says so.
 
 A new block type is one entry in the schema's `block`, one renderer in `BLOCKS` (`src/brief.ts`) and,
 when its schema entry can't say everything, one check in `BLOCK_RULES` (`src/validate-brief.ts`).

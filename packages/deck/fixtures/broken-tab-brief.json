@@ -4,6 +4,11 @@
   "hero": {
     "title": "Picking a bike for the city",
     "lead": "What it costs, what to check and where to keep it. For someone riding to work every day.",
+    "answer": {
+      "text": "A used bike with hub gears, in your size.",
+      "sure": "high",
+      "changes": "Steep streets every day."
+    },
     "disclaimer": "General information, not advice on a model."
   },
   "parts": [

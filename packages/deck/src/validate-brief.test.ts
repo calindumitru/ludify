@@ -37,16 +37,16 @@ describe('valid briefs', () => {
     expect(validateBrief(JSON.stringify(quick)).brief).toEqual(quick);
   });
 
-  it('needs only the frame: no pills, ui, kicker, facts, intro or lede', () => {
+  it('needs only the frame: no pills, ui, kicker, intro or lede', () => {
     expect(errorsAfter(b => {
       for (const p of b.parts) { delete p.intro; for (const s of p.sections) { delete s.lede; if (s.src) s.blocks = [{ type: 'p', text: 'x' }]; } }
-      b.parts[3].sections.shift();
-      delete b.pills; delete b.hero.kicker; delete b.hero.facts;
+      b.parts[3].sections.splice(0, 2);
+      delete b.pills; delete b.hero.kicker;
     })).toEqual([]);
   });
 
   it('is a valid draft 2020-12 schema that another validator agrees with', () => {
-    const check = new Ajv2020({ allErrors: true }).compile(schema);
+    const check = new Ajv2020({ allErrors: true, allowUnionTypes: true }).compile(schema);
     for (const b of [quick, thorough, ro, visuals, interactive]) expect(check(b), JSON.stringify(check.errors)).toBe(true);
     const bad = structuredClone(quick) as Json;
     bad.parts[0].sections[0].blocks[0].type = 'panels';
@@ -93,15 +93,22 @@ describe('size', () => {
 
 describe('the frame', () => {
   it('needs a hero with a title, a lead and a disclaimer', () => {
-    expect(errorsAfter(b => { delete b.hero; })).toEqual(['brief: `hero` is missing; add the opening: {"kicker", "title", "lead", "facts", "disclaimer"}.']);
+    expect(errorsAfter(b => { delete b.hero; })).toEqual(['brief: `hero` is missing; add the opening: {"kicker", "title", "lead", "answer", "disclaimer"}.']);
     expect(errorsAfter(b => { delete b.hero.disclaimer; })).toEqual(["brief: `hero.disclaimer` is missing; add text on what the brief is not, such as advice for the reader's own case."]);
     expect(errorsAfter(b => { b.hero.disclaimer = ''; })).toEqual(["brief: `hero.disclaimer` must be text on what the brief is not, such as advice for the reader's own case."]);
   });
 
-  it('takes up to 3 key facts', () => {
-    const facts = 'a list of up to 3 key facts, each {"v": the number or the fact, "l": what it is}';
-    expect(errorsAfter(b => { b.hero.facts.push({ v: '4', l: 'one too many' }); })).toEqual([`brief: \`hero.facts\` must be ${facts}.`]);
-    expect(errorsAfter(b => { delete b.hero.facts[1].l; })).toEqual([`key fact 2: \`l\` is missing; add ${TEXT}.`]);
+  it('opens with an answer that says how sure it is', () => {
+    expect(errorsAfter(b => { b.hero.answer = { text: 'x', sure: 'low' }; })).toEqual([]);
+    expect(errorsAfter(b => { delete b.hero.answer; })).toEqual(['brief: `hero.answer` is missing; add the answer, the only place a brief leans: {"text", "sure", "changes", "fallback"}.']);
+    expect(errorsAfter(b => { b.hero.answer.sure = 'very'; delete b.hero.answer.text; })).toEqual([
+      'brief: `hero.answer.text` is missing; add text on what the evidence favours, or the main takeaway.',
+      'brief: `hero.answer.sure` must be "low", "medium" or "high", for how sure the answer is.',
+    ]);
+  });
+
+  it('turns down the old key facts, and says what replaced them', () => {
+    expect(errorsAfter(b => { b.hero.facts = [{ v: '4', l: 'x' }]; })).toEqual(['brief: `hero.facts` gave way to `hero.answer`: say there what the evidence favours, and put the facts in their sections; remove it.']);
   });
 
   it('needs a depth', () => {
@@ -131,17 +138,17 @@ describe('parts', () => {
     })).toEqual(['The brief has 7 topic parts; it needs 3 to 6 before the closing part, so merge some.']);
   });
 
-  it('counts the closing part apart, whether decisions and limits share it or not', () => {
+  it('counts the closing part apart, whether its sections share it or not', () => {
     expect(errorsAfter(b => {
-      const [decisions, limits] = b.parts[3].sections;
-      b.parts[3] = { id: 'a', title: 'A', sections: [decisions] };
+      const [decisions, plan, limits] = b.parts[3].sections;
+      b.parts[3] = { id: 'a', title: 'A', sections: [decisions, plan] };
       b.parts.push({ id: 'b', title: 'B', sections: [limits] });
     })).toEqual([]);
   });
 
   it('keeps topic sections out of the closing part', () => {
     expect(errorsAfter(b => { b.parts[3].sections.unshift(section('extra')); })).toEqual([
-      'part 4: `decisions` and `limits` need a closing part of their own; move the other sections to an earlier part.',
+      'part 4: `decisions`, `plan` and `limits` need a closing part of their own; move the other sections to an earlier part.',
     ]);
   });
 });
@@ -156,10 +163,23 @@ describe('sections', () => {
     ]);
   });
 
-  it('puts decisions right before limits', () => {
+  it('puts decisions, the plan and limits in that order', () => {
     expect(errorsAfter(b => { b.parts.unshift({ id: 'first', title: 'F', sections: [b.parts[3].sections.shift()] }); })).toEqual([
-      'part 1, section 1: `decisions` must come right before `limits`; move it there.',
+      'part 1, section 1: `decisions` must come right before `plan`; move it there.',
     ]);
+    expect(errorsAfter(b => { const s = b.parts[3].sections; [s[0], s[1]] = [s[1], s[0]]; })).toEqual([
+      'part 4, section 1: `plan` must come right before `limits`; move it there.',
+    ]);
+  });
+
+  it('takes decisions and the plan together, or neither', () => {
+    expect(errorsAfter(b => { b.parts[3].sections.splice(1, 1); })).toEqual([
+      'part 4, section 1: `decisions` needs an action plan after it; add a section with `id: "plan"` and one `plan` block between `decisions` and `limits`.',
+    ]);
+    expect(errorsAfter(b => { b.parts[3].sections.splice(0, 1); })).toEqual([
+      "part 4, section 1: `plan` comes only after `decisions`; add that section before it, or remove `plan` if the user isn't deciding anything.",
+    ]);
+    expect(errorsAfter(b => { b.parts[3].sections.splice(0, 2); })).toEqual([]);
   });
 
   it('gives each section its own id', () => {
@@ -191,7 +211,7 @@ describe('sections', () => {
 describe('sources', () => {
   const src = (s: Json) => errorsAfter(b => { b.parts[0].sections[1].src = s; });
 
-  it('are needed on every section but decisions and limits', () => {
+  it('are needed on every section but the closing ones', () => {
     const missing = 'part 1, section 2: `src` is missing; add a list of sources, each {"label", "url", "type"}.';
     expect(src(undefined)).toEqual([missing]);
     expect(src([])).toEqual([missing]);
@@ -246,7 +266,7 @@ describe('pills', () => {
 
 describe('blocks', () => {
   it('are one of the known types', () => {
-    const types = 'p, h, list, steps, table, callout, terms, bars, range, compare, calc, checklist, tabs';
+    const types = 'p, h, list, steps, table, callout, terms, bars, range, compare, calc, checklist, tabs, plan';
     expect(block({ type: 'panels', items: [] })).toEqual([`part 1, section 1, block 1: \`type\` is "panels", which isn't a block type; use one of ${types}.`]);
     expect(block({ text: 'x' })).toEqual([`part 1, section 1, block 1: \`type\` is missing; add one of ${types}.`]);
     expect(block('text')).toEqual([`part 1, section 1, block 1: a block must be an object with a \`type\`, one of ${types}.`]);
@@ -393,6 +413,56 @@ describe('a calculator', () => {
   });
 });
 
+describe('the action plan', () => {
+  const at = 'part 4, section 2, block 1', step = { t: 'Do it', why: 'x' };
+  const plan = (...steps: Json[]) => errorsAfter(b => { b.parts[3].sections[1].blocks = [{ type: 'plan', steps }]; });
+
+  it('has 1 to 12 steps', () => {
+    const steps = 'a list of 1 to 12 steps, each {"t", "why", "when", "where", "bring", "watch", "copy", "src"}';
+    expect(plan(step)).toEqual([]);
+    expect(plan(...Array(12).fill(step))).toEqual([]);
+    for (const n of [0, 13]) expect(plan(...Array(n).fill(step)), String(n)).toEqual([`${at}: \`steps\` must be ${steps}.`]);
+    expect(plan('Do it')).toEqual([`${at}: \`steps\` must be ${steps}.`]);
+  });
+
+  it('names the step and the field that is wrong', () => {
+    expect(plan(step, { t: 'x' })).toEqual([`${at}, step 2: \`why\` is missing; add ${TEXT}.`]);
+    expect(plan({ ...step, t: '**x**' })).toEqual([`${at}, step 1: \`t\` must be the step, as plain text without HTML tags, Markdown or {{…}}.`]);
+    expect(plan({ ...step, copy: [{ l: 'a', text: 'b' }, { l: 'a' }] })).toEqual([`${at}, step 1, copy text 2: \`text\` is missing; add the text to copy, line breaks kept, as plain text without HTML tags, Markdown or {{…}}.`]);
+    expect(plan({ ...step, copy: [{ l: 'a', text: 'b {{judgment}}' }] })).toHaveLength(1);
+    expect(plan({ ...step, src: 'http://example.org/' }, { ...step, src: 'https://[bad/' })).toEqual([1, 2].map(n => `${at}, step ${n}: \`src\` must be an https URL.`));
+    expect(plan({ ...step, watch: '{{nope}}' })).toEqual([expect.stringMatching(/^part 4, section 2, block 1, step 1: `{{nope}}` isn't a pill/)]);
+    expect(plan({ ...step, note: 'x' })).toEqual([`${at}, step 1: \`note\` isn't a field here; remove it.`]);
+  });
+
+  it('asks every date for the source or an estimate marker', () => {
+    const honest = (n: number) => `${at}, step ${n}: \`when\` doesn't say where the date comes from; add the step's \`src\` if a rule or an office set it, {{judgment}} or {{scenario}} in \`when\` if you estimated it, or write an order as {"after": <step number>}.`;
+    expect(plan({ ...step, when: '31 March', src: 'https://example.org/' }, { ...step, when: 'In May {{judgment}}' }, { ...step, when: '{{scenario}} June' })).toEqual([]);
+    expect(plan({ ...step, when: '31 March' }, { ...step, when: 'after step 1' }, { ...step, when: 'May {{good}}' }, { ...step, when: 'May `{{judgment}}`' })).toEqual([1, 2, 3, 4].map(honest));
+  });
+
+  it('takes an order as the number of an earlier step', () => {
+    expect(plan(step, { ...step, when: { after: 1 } })).toEqual([]);
+    expect(plan({ ...step, when: { after: 1 } }, { ...step, when: { after: 3 } }, step)).toEqual([
+      `${at}, step 1: \`when.after\` is 1, which isn't a step before this one; leave \`when\` out or change the order.`,
+      `${at}, step 2: \`when.after\` is 3, which isn't a step before this one; name an earlier step or change the order.`,
+    ]);
+    expect(plan(step, { ...step, when: { after: '1' } }, { ...step, when: {} }, { ...step, when: 3 })).toEqual([
+      `${at}, step 2: \`when.after\` must be the number of an earlier step, counting from 1.`,
+      `${at}, step 3: \`when.after\` is missing; add the number of an earlier step, counting from 1.`,
+      `${at}, step 4: \`when\` must be a date as text, or an order as {"after": the number of an earlier step}.`,
+    ]);
+  });
+
+  it('appears once, and only in its section', () => {
+    const b = { type: 'plan', steps: [step] };
+    expect(block(b)).toEqual(['part 1, section 1, block 1: a `plan` block goes only in the `plan` section; move it there, or use `steps` for how one thing is done.']);
+    expect(errorsAfter(x => { x.parts[3].sections[1].blocks.push(b); })).toEqual(['part 4, section 2, block 2: the brief already has its `plan` block; put every step in that one.']);
+    expect(errorsAfter(x => { x.parts[3].sections[1].blocks = [{ type: 'p', text: 'x' }]; })).toEqual([expect.stringMatching(/^part 4, section 2: the `plan` section has no `plan` block; add {"type": "plan", "steps"} with a list of 1 to 12 steps/)]);
+    expect(block({ type: 'tabs', tabs: [{ label: 'A', blocks: [b] }, { label: 'B', blocks: [{ type: 'p', text: 'x' }] }] })).toEqual(["part 1, section 1, block 1, tab 1, block 1: a tab can't hold the action plan; put it straight in the `plan` section."]);
+  });
+});
+
 describe('tabs', () => {
   const at = 'part 1, section 1, block 1', p = { type: 'p', text: 'x' };
   const tabs = (...blocks: Json[]) => block({ type: 'tabs', tabs: [{ label: 'A', blocks }, { label: 'B', blocks: [p] }] });
@@ -409,7 +479,7 @@ describe('tabs', () => {
 
   it('are 2 or more, each with a label and blocks', () => {
     expect(block({ type: 'tabs', tabs: [{ label: 'A', blocks: [p] }] })).toEqual([`${at}: \`tabs\` must be a list of 2 or more tabs, each {"label", "blocks"}.`]);
-    expect(tabs()).toEqual([`${at}, tab 1: \`blocks\` must be a list of blocks of any type but tabs.`]);
+    expect(tabs()).toEqual([`${at}, tab 1: \`blocks\` must be a list of blocks of any type but tabs and plan.`]);
     expect(block({ type: 'tabs', tabs: [{ label: 'A', blocks: [p] }, { blocks: [p] }] })).toEqual([`${at}, tab 2: \`label\` is missing; add plain text without HTML tags, Markdown or {{…}}.`]);
   });
 
@@ -465,6 +535,25 @@ describe('a partly broken brief', () => {
     expect(b.parts[0].sections[0].blocks).toEqual(interactive.parts[0].sections[0].blocks.slice(1));
   });
 
+  it('leaves out only the broken steps of a plan, and an order follows its step to the new number', () => {
+    const plan = (steps: Json[]) => partial(b => { b.parts[3].sections[1].blocks[0].steps = steps; });
+    const s = (t: string, more: Json = {}) => ({ t, why: 'x', ...more });
+    const b = plan([s('a'), { t: 'b' }, s('c'), s('d', { when: { after: 3 } }), s('e', { when: { after: 2 } }), s('f', { when: 'May' })]);
+    expect(b.parts[3].sections[1].blocks[0].steps).toEqual([s('a'), s('c'), s('d', { when: { after: 2 } }), s('e')]);
+    expect(b.skipped).toEqual([{ part: 4, section: 2, name: 'What to do', missing: ['content'] }]);
+    const none = plan([{ t: 'b' }]);
+    expect(ids(none).slice(-2)).toEqual(['decisions', 'limits']);
+    expect(none.skipped).toEqual([{ part: 4, section: 2, name: 'What to do', missing: ['section'] }]);
+  });
+
+  it('leaves out a plan in the wrong place, and keeps the steps over 12', () => {
+    const plan = quick.parts[3].sections[1].blocks[0] as Json;
+    expect(partial(b => { b.parts[0].sections[0].blocks.push(plan); }).parts).toEqual(quick.parts);
+    expect(partial(b => { b.parts[3].sections[1].blocks.push(plan); }).parts).toEqual(quick.parts);
+    const long = partial(b => { b.parts[3].sections[1].blocks[0].steps = Array(13).fill({ t: 'x', why: 'x' }); });
+    expect([long.parts[3].sections[1].blocks[0].steps.length, long.skipped]).toEqual([13, undefined]);
+  });
+
   it('leaves out a section left empty', () => {
     const b = partial(() => {}, emptySection);
     expect(ids(b)).toEqual(['buying', 'size', 'lock', 'limits']);
@@ -485,27 +574,31 @@ describe('a partly broken brief', () => {
     expect(validateBrief(brokenFrame).brief).toBeNull();
     none(b => { delete b.hero; });
     none(b => { b.hero.disclaimer = ''; });
+    none(b => { delete b.hero.answer; });
+    none(b => { b.hero.answer.sure = 'very'; });
+    none(b => { b.hero.answer.text += ' {{nope}}'; });
+    none(b => { b.parts[3].sections.splice(1, 1); });
     none(b => { b.hero.lead += ' {{nope}}'; });
     none(b => { delete b.parts; });
     none(b => { delete b.parts[1].title; });
     none(b => { b.parts[1].sections = []; });
     none(b => { b.parts.splice(1, 1); });
     none(b => { b.parts[3].sections.pop(); });
-    none(b => { delete b.parts[3].sections[1].title; });
+    none(b => { delete b.parts[3].sections[2].title; });
     none(b => { b.parts[3].sections.reverse(); });
   });
 
   it('keeps the limits section without one broken block of several', () => {
-    const b = partial(x => { x.parts[3].sections[1].blocks.push({ type: 'p' }); });
-    expect(b.parts[3].sections[1]).toEqual(quick.parts[3].sections[1]);
-    expect(b.skipped).toEqual([{ part: 4, section: 2, name: "What this can't tell you", missing: ['content'] }]);
+    const b = partial(x => { x.parts[3].sections[2].blocks.push({ type: 'p' }); });
+    expect(b.parts[3].sections[2]).toEqual(quick.parts[3].sections[2]);
+    expect(b.skipped).toEqual([{ part: 4, section: 3, name: "What this can't tell you", missing: ['content'] }]);
   });
 
   it('leaves out a section without a usable id, title or short name', () => {
     expect(partial(b => { delete b.parts[0].sections[0].title; }).skipped).toEqual([{ part: 1, section: 1, name: 'Install price', missing: ['section'] }]);
     expect(partial(b => { b.parts[0].sections[1] = 7; }).skipped).toEqual([{ part: 1, section: 2, missing: ['section'] }]);
     const b = partial(x => { x.parts[2].sections[0].id = 'install'; });
-    expect(ids(b)).toEqual(['install', 'running', 'insulation', 'words', 'decisions', 'limits']);
+    expect(ids(b)).toEqual(['install', 'running', 'insulation', 'words', 'decisions', 'plan', 'limits']);
     expect(b.skipped).toEqual([{ part: 3, section: 1, name: 'Air-source or ground-source', missing: ['section'] }]);
   });
 
@@ -525,7 +618,7 @@ describe('a partly broken brief', () => {
       for (let i = 0; i < 4; i++) x.parts[0].sections[0].blocks.push({ type: 'callout', tone: 'tip', text: 'x' });
       for (const id of ['a', 'b', 'c']) x.pills[id] = { label: id, tone: 'good' };
     });
-    expect([ids(b).length, b.parts[0].sections[0].blocks.length, Object.keys(b.pills).length]).toEqual([15, 7, 6]);
+    expect([ids(b).length, b.parts[0].sections[0].blocks.length, Object.keys(b.pills).length]).toEqual([16, 7, 6]);
     expect(b.skipped).toBeUndefined();
   });
 

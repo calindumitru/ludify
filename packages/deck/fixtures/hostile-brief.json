@@ -11,7 +11,9 @@
     "showNumbers": "<img src=x onerror=window.pwned=1>",
     "scoreNote": "<script>window.pwned=1</script>",
     "confidence": { "low": "</span><img src=x onerror=window.pwned=1>", "__proto__": { "polluted": "yes" } },
-    "source": "<img src=x onerror=window.pwned=1>"
+    "source": "<img src=x onerror=window.pwned=1>",
+    "answer": { "title": "<img src=x onerror=window.pwned=1>", "changes": "<script>window.pwned=1</script>", "__proto__": { "polluted": "yes" } },
+    "plan": { "done": "<img src=x onerror=window.pwned=1> {n}", "after": "<img src=x onerror=window.pwned=1> {n}", "why": "<svg onload=window.pwned=1>", "copy": "<img src=x onerror=window.pwned=1>", "copied": "<img src=x onerror=window.pwned=1>", "copyBlocked": "<img src=x onerror=window.pwned=1>" }
   },
   "pills": {
     "good": { "label": "<img src=x onerror=window.pwned=1>", "tone": "good\" onmouseover=\"window.pwned=1" },
@@ -22,7 +24,12 @@
     "kicker": "<img src=x onerror=window.pwned=1>",
     "title": "</title><script>window.pwned=1</script> {{good}}",
     "lead": "[click](javascript:window.pwned=1) [data](data:text/html,<script>window.pwned=1</script>) [plain](http://example.org/) <iframe src=javascript:window.pwned=1>",
-    "facts": [{ "v": "<script>window.pwned=1</script>", "l": "**<img src=x onerror=window.pwned=1>** {{bad}} {{judgment}} {{scenario}} {{constructor}} {{__proto__}}" }],
+    "answer": {
+      "text": "**<img src=x onerror=window.pwned=1>** {{bad}} {{judgment}} {{scenario}} {{constructor}} {{__proto__}}",
+      "sure": "high\" onmouseover=\"window.pwned=1",
+      "changes": "[x](javascript:window.pwned=1)",
+      "fallback": "<script>window.pwned=1</script>"
+    },
     "disclaimer": "`<script>window.pwned=1</script>` <details open ontoggle=window.pwned=1>"
   },
   "parts": [
@@ -53,6 +60,7 @@
               "outputs": [{"id": "__proto__", "label": "<img src=x onerror=window.pwned=1>", "f": "constructor.constructor('window.pwned=1')()", "fmt": "\" onclick=\"window.pwned=1", "note": "<img src=x onerror=window.pwned=1>", "src": "javascript:window.pwned=1"}, {"id": "constructor", "label": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "f": "2 + 3", "fmt": "<img src=x onerror=window.pwned=1> {v}", "src": "https://example.org/"}, {"id": "\" onclick=\"window.pwned=1", "f": 7}], "note": "<img src=x onerror=window.pwned=1>"},
             {"type": "checklist", "items": ["<img src=x onerror=window.pwned=1>", "[x](javascript:window.pwned=1)", 42, null, "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks"]},
             {"type": "tabs", "tabs": [{"label": "<img src=x onerror=window.pwned=1>", "blocks": [{"type": "p", "text": "<img src=x onerror=window.pwned=1>"}, {"type": "tabs", "tabs": [{"label": "a tab in a tab draws nothing", "blocks": []}]}, null]}, {"label": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "blocks": 7}]},
+            {"type": "plan", "steps": [{"t": "<img src=x onerror=window.pwned=1>", "why": "[x](javascript:window.pwned=1)", "when": "<img src=x onerror=window.pwned=1>", "where": "<img src=x onerror=window.pwned=1>", "bring": ["<img src=x onerror=window.pwned=1>", null, "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks"], "watch": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "copy": [{"l": "<img src=x onerror=window.pwned=1>", "text": "<img src=x onerror=window.pwned=1>\nAveryveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks"}, null], "src": "javascript:window.pwned=1"}, {"t": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "why": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "when": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "copy": [{"l": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks", "text": "Averyveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks"}], "src": "https://example.org/"}, {"t": null, "when": {"after": "\" onclick=\"window.pwned=1"}, "copy": 7, "bring": 7}, null]},
             { "type": "constructor", "text": "an unknown block draws nothing" },
             { "type": "p", "text": "Averyveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryverylongwordthatneverbreaks" }
           ],

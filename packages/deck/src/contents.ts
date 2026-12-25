@@ -34,7 +34,7 @@ export function marker() {
 // ---------- the saved place ----------
 // Like a deck's progress: one localStorage entry per brief, its key made from the content. The entry
 // is an object, so more can be kept beside `at`, the id of the section being read ('' in the opening): `ticks` and
-// `values`, every checklist item's tick and every slider's number, in the page's order.
+// `values`, every checklist item's and plan step's tick and every slider's number, in the page's order.
 
 /** The brief's own key: a 53-bit hash (cyrb53) of its parts. crypto.subtle would be async. */
 export function placeKey(parts: unknown): string {
@@ -63,7 +63,7 @@ export function readPlace(key: string): string {
 
 export const savePlace = (key: string, at: string): void => save(key, { at });
 
-/** The reader's checklist ticks and slider numbers, in the page's order. */
+/** The reader's ticks and slider numbers, in the page's order. */
 export type Answers = { ticks: boolean[]; values: number[] };
 
 /** The answers kept; NaN for a slider's number that can't be read. */

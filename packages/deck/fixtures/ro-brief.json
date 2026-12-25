@@ -18,6 +18,18 @@
     "scoreNote": "Note de la 0 la 5 și verdicte",
     "confidence": { "low": "încredere mică", "medium": "încredere medie", "high": "încredere mare" },
     "source": "Sursa",
+    "answer": { "title": "Răspunsul", "changes": "Ce l-ar schimba", "fallback": "Dacă nu merge" },
+    "plan": {
+      "done": "{n} din {total} făcute",
+      "after": "după pasul {n}",
+      "why": "De ce",
+      "where": "Unde",
+      "bring": "Ia cu tine",
+      "watch": "Ai grijă la",
+      "copy": "Copiază",
+      "copied": "Copiat",
+      "copyBlocked": "Aici nu se poate copia automat. Textul e selectat, copiază-l tu."
+    },
     "skippedNote": "O parte din text avea o problemă și lipsește:",
     "skipped": { "section": "toată secțiunea", "content": "o parte din conținut", "sources": "una sau mai multe surse" }
   },
@@ -32,10 +44,12 @@
     "kicker": "Somn și memorie · 24 decembrie 2026",
     "title": "Cum te ajută somnul să înveți",
     "lead": "Ce fixează somnul, cât ai nevoie și ce îl strică. Pentru cineva care învață seara, după serviciu.",
-    "facts": [
-      { "v": "7 ore", "l": "este minimul recomandat pe noapte pentru un adult" },
-      { "v": "Prima noapte", "l": "după ce ai învățat contează cel mai mult" }
-    ],
+    "answer": {
+      "text": "Învață seara și culcă-te la aceeași oră. Prima noapte de după contează mai mult decât încă o oră de studiu.",
+      "sure": "high",
+      "changes": "Dacă dormi deja sub șase ore, începe cu ora de culcare, nu cu programul de studiu. {{judgment}}",
+      "fallback": "Mută învățatul dimineața, înainte de serviciu."
+    },
     "disclaimer": "Informații generale din surse publice, nu un sfat medical."
   },
   "parts": [
@@ -121,6 +135,18 @@
           "short": "Decizii",
           "blocks": [
             { "type": "table", "cols": ["Decizia", "Variantele", "Ce o schimbă"], "rows": [["Când înveți {{tu}}", "Dimineața sau seara", "Programul de la serviciu"], ["Ora de culcare {{tu}}", "Fixă sau după nevoie", "Copiii"]] }
+          ]
+        },
+        {
+          "id": "plan",
+          "title": "Ce faci acum",
+          "short": "Ce faci",
+          "blocks": [
+            { "type": "plan", "steps": [
+              { "t": "Alege o oră de culcare", "why": "O oră fixă e mai ușor de ținut decât un număr de ore." },
+              { "t": "Mută recapitularea seara", "why": "Prima noapte după ce ai învățat contează cel mai mult.", "when": "Din prima săptămână a lunii {{judgment}}", "where": "La birou, nu în pat", "bring": ["Notițele de peste zi", "Un ceas deșteptător"], "watch": "Ecranul de după recapitulare.", "copy": [{"l": "Mesaj pentru cei din casă", "text": "De luni învăț între 20:00 și 21:00 și mă culc la 22:30.\n\nNu mă sunați în ora aceea."}], "src": "https://example.org/recapitulare" },
+              { "t": "Verifică după două săptămâni", "why": "Atunci vezi dacă ții minte mai mult.", "when": {"after": 2} }
+            ] }
           ]
         },
         {
