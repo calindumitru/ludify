@@ -39,23 +39,25 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
 `<script type="application/json" id="brief">` block has one, and plays the deck otherwise.
 
 - `brief.schema.json` is the format, with one `oneOf` entry per block type (`p`, `h`, `list`,
-  `steps`, `table`, `callout`, `terms`, `bars`, `range`, `compare`).
+  `steps`, `table`, `callout`, `terms`, `bars`, `range`, `compare`, `calc`, `checklist`, `tabs`).
 - `src/validate-brief.ts` checks a brief against it and against the rules a schema can't express
   (parts, the closing part, ceilings for the depth, ids, sources, pills, 96 KB at most). Each error
   names the place ("part 2, section 1, block 3") and the fix. It also returns what can still be shown:
-  a broken block goes, a section left empty or without a usable id, title or short name goes, and so
+  a broken block goes (inside a tab, only that block; then a tab left empty, and tabs with none left), a section left empty or without a usable id, title or short name goes, and so
   does a broken lede or source, with `skipped` naming the sections; a cap that's exceeded, `ui`, `pills`,
   `lang` and `depth` cost nothing. A broken hero, part or limits section gives no brief.
 - `src/brief.ts` draws it, `src/brief.css` styles it, and its English strings are
   `DEFAULT_BRIEF_UI` in `src/ui.ts`.
+- `src/formula.ts` reads and works out a calculator's formulas; it has the language's limits (300
+  characters, 32 brackets deep) and shows a division by zero as no value.
 - `src/brief-page.ts` puts the side contents beside it. The brief scrolls inside a fixed height
   (600 px, or 520 px under 640 px wide), because a chat grows a message to fit and nothing would stay
-  in view. `src/contents.ts` decides which entry is marked and keeps the reader's place in
-  `localStorage`, as an object under `ludify:brief:<hash of the parts>`.
+  in view. `src/contents.ts` decides which entry is marked and keeps the reader's place,
+  checklist ticks and slider numbers in `localStorage`, as one object under `ludify:brief:<hash of the parts>`.
 
 A new block type is one entry in the schema's `block`, one renderer in `BLOCKS` (`src/brief.ts`) and,
 when its schema entry can't say everything, one check in `BLOCK_RULES` (`src/validate-brief.ts`).
-`fixtures/` has a quick, a thorough, a Romanian and a hostile brief, one that pushes the visual blocks to their limits, two partly broken ones and one with a broken frame; `packages/server`'s
+`fixtures/` has a quick, a thorough, a Romanian and a hostile brief, one that pushes the visual blocks to their limits, one with everything you can operate, three partly broken ones and one with a broken frame; `packages/server`'s
 `scripts/brief-check.ts` shows them in a browser.
 
 ## Inside a host

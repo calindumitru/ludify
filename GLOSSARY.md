@@ -60,13 +60,23 @@ _Avoid_: Menu, sidebar, table of contents
 
 **Block**:
 One piece of a section, of a fixed type: a paragraph, a sub-heading, a list, steps, a table, a
-callout, terms, bars, a range or a score grid. The model picks the type and writes the words; the engine draws it.
+callout, terms, bars, a range, a score grid, a calculator, a checklist or tabs. The model picks the type and writes the words; the engine draws it.
 _Avoid_: Widget, component, element
 
 **Score grid**:
 How a brief's `compare` block opens: every option scored 0 to 5 on every dimension at once, as pips,
 the low-confidence ones hatched. A tap on an option opens its verdict, why and points.
 _Avoid_: Explorer, matrix, scorecard
+
+**Calculator**:
+A brief's `calc` block: sliders the reader sets to their own numbers, with named presets, and the
+results worked out from them.
+_Avoid_: Simulator, tool, widget
+
+**Formula**:
+What a calculator's result is worked out from, as text: numbers, the ids of its sliders and results,
+`+ - * / ( )`, `min`, `max` and `round`. Ludify reads it itself; it's never run as code.
+_Avoid_: Expression, script
 
 **Pill**:
 A short status word in a brief's text, with a dot in one of five tones (good, caution, bad, unknown,

@@ -2,8 +2,10 @@
 // put away, the brief drawn into main with its contents beside it, links opened the way the deck
 // opens them, and the visuals' buttons. A chat grows a message to fit its content, so main is a
 // scrolling area of a fixed height (brief.css): that is what lets the contents stay in view.
-import { briefHtml, contentsHtml } from './brief.ts';
-import { marker, placeKey, readPlace, savePlace } from './contents.ts';
+import { briefHtml, contentsHtml, resultText } from './brief.ts';
+import { marker, placeKey, readAnswers, readPlace, saveAnswers, savePlace } from './contents.ts';
+import { formatValue } from './format.ts';
+import { calculator } from './formula.ts';
 import { openLink } from './links.ts';
 import { deckLang } from './ui.ts';
 import type { Brief } from './validate-brief.ts';
@@ -23,6 +25,65 @@ function pressVisual(target: Element): void {
   });
 }
 
+// Tabs: a press opens one and closes the rest. The arrow keys, Home and End go between them, and only
+// the open one is in the Tab order.
+function pressTab(target: Element): void {
+  const pressed = target.closest<HTMLElement>('[role="tab"]');
+  if (!pressed) return;
+  for (const tab of pressed.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')) {
+    const open = tab === pressed;
+    tab.setAttribute('aria-selected', String(open));
+    tab.tabIndex = open ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !open;
+  }
+}
+
+function moveTab(e: KeyboardEvent): void {
+  const tab = (e.target as Element).closest('[role="tab"]');
+  if (!tab || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  const tabs = [...tab.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')], i = tabs.indexOf(tab as HTMLElement);
+  const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: -1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  const next = tabs.at(to % tabs.length)!;
+  next.focus();
+  next.click();
+}
+
+// The sliders and the ticks: puts back the kept ones, works the results out as a slider moves, and
+// keeps every change.
+function answers(main: HTMLElement, key: string): void {
+  const all = (sel: string, within: Element = main) => [...within.querySelectorAll<HTMLInputElement>(sel)];
+  const ticks = all('input[type="checkbox"]'), sliders = all('input[type="range"]'), kept = readAnswers(key);
+  ticks.forEach((t, i) => { t.checked = kept.ticks[i] ?? false; });
+  sliders.forEach((s, i) => { if (Number.isFinite(kept.values[i])) s.value = String(kept.values[i]); });
+
+  const work = new Map([...main.querySelectorAll('.b-calc')].map(box => {
+    const outputs = [...box.querySelectorAll('output')], inputs = all('input', box);
+    const results = calculator(outputs.map(o => ({ id: o.dataset.id!, f: o.dataset.f! })));
+    return [box, () => {
+      for (const i of inputs) {
+        const text = formatValue(i.dataset.fmt, i.valueAsNumber);
+        i.closest('.calc-in')!.querySelector('b')!.textContent = text;
+        i.setAttribute('aria-valuetext', text);
+      }
+      results(new Map(inputs.map(i => [i.dataset.id!, i.valueAsNumber]))).forEach((x, n) => { outputs[n].textContent = resultText(outputs[n].dataset.fmt!, x); });
+    }];
+  }));
+  if (kept.values.length) for (const run of work.values()) run();
+  const keep = () => saveAnswers(key, { ticks: ticks.map(t => t.checked), values: sliders.map(s => s.valueAsNumber) });
+
+  main.addEventListener('input', e => work.get((e.target as Element).closest('.b-calc')!)?.());
+  main.addEventListener('change', keep);
+  main.addEventListener('click', e => {
+    const preset = (e.target as Element).closest<HTMLElement>('.calc-pre button');
+    if (!preset) return;
+    preset.closest('.calc-in')!.querySelector('input')!.value = preset.dataset.v!;
+    work.get(preset.closest('.b-calc')!)!();
+    keep();
+  });
+}
+
 export function showBrief(brief: Brief): void {
   document.documentElement.lang = deckLang(brief.lang);
   document.body.classList.add('brief');
@@ -33,14 +94,20 @@ export function showBrief(brief: Brief): void {
   document.addEventListener('click', e => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
     if (a) openLink(e, a);
-    else pressVisual(e.target as Element);
+    else {
+      pressVisual(e.target as Element);
+      pressTab(e.target as Element);
+    }
   });
+  main.addEventListener('keydown', moveTab);
   scrollTo(0, 0);
-  sideContents(brief, main);
+  const key = placeKey(brief.parts);
+  answers(main, key); // before the place, because the numbers can change how tall the text is
+  sideContents(key, brief, main);
 }
 
 // The contents beside main: marks the section being read, goes to a chosen one, and keeps the place.
-function sideContents(brief: Brief, main: HTMLElement): void {
+function sideContents(key: string, brief: Brief, main: HTMLElement): void {
   const nav = document.createElement('nav');
   nav.className = 'b-nav';
   nav.innerHTML = contentsHtml(brief);
@@ -52,7 +119,7 @@ function sideContents(brief: Brief, main: HTMLElement): void {
   nav.setAttribute('aria-label', opener.querySelector('span')!.textContent!);
   const entries = [...toc.querySelectorAll<HTMLElement>('[data-sec]')];
   const sections = [...main.querySelectorAll<HTMLElement>('.b-sec')];
-  const key = placeKey(brief.parts), mark = marker();
+  const mark = marker();
   const startOf = (e: HTMLElement) => e.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
 
   // Marks entry i; the opening (-1) shows the first, which is where the reader is heading.
@@ -91,6 +158,12 @@ function sideContents(brief: Brief, main: HTMLElement): void {
     show(mark.moved({ ...spot(), tops: sections.map(startOf) }));
     if (marked !== was) keep();
   }, { passive: true });
+  // A control can shorten the text, and the area then stands at its end without the reader going
+  // there; so the section being read counts as chosen, before the control does anything.
+  const hold = (e: Event) => {
+    if (marked >= 0 && mark.chosen() === null && (e.target as Element).closest('button, input')) mark.choose(marked, spot());
+  };
+  for (const act of ['click', 'input']) main.addEventListener(act, hold, true);
   opener.addEventListener('click', () => open(!nav.classList.contains('open')));
   toc.addEventListener('click', e => {
     const i = entries.indexOf((e.target as Element).closest<HTMLElement>('[data-sec]')!);

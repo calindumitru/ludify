@@ -66,7 +66,7 @@ try {
   t = Date.now();
   const big = await checkBigBrief(client);
   console.log(`ok: a brief of ${big} bytes gets through (${Date.now() - t} ms)`);
-  for (const name of ['broken-block-brief.json', 'empty-section-brief.json']) {
+  for (const name of ['broken-block-brief.json', 'broken-tab-brief.json', 'empty-section-brief.json']) {
     t = Date.now();
     const shown = await checkPartialBrief(client, name);
     console.log(`ok: ${name} shows on the first try (${Date.now() - t} ms):\n${shown.replace(/^/gm, '    ')}`);

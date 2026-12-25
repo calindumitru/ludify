@@ -132,7 +132,6 @@ body.brief main:focus-visible{outline-offset:-3px}
 .brief .nums .k-low{display:none}
 .brief .cmp-more{border-inline-start:3px solid var(--wc);padding-inline-start:.8rem;margin:.8rem 0 .4rem}
 .brief .cmp-more p{margin:.3rem 0}
-.brief .cmp-src{font-size:.85rem;color:var(--muted)}
 @container (min-width:34rem){
   .brief .b-cmp thead{position:static;display:block;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;padding-bottom:.4rem}
   .brief .b-cmp tr{grid-template-columns:minmax(0,1.8fr) repeat(var(--n),minmax(0,1fr));align-items:center}
@@ -140,6 +139,31 @@ body.brief main:focus-visible{outline-offset:-3px}
   .brief .b-cmp th[scope="row"]{grid-column:auto}
   .brief .cmp-l{display:none}
 }
+
+/* The calculator: what you move, then what it comes to, set off by the part's colour. */
+.brief .b-from{font-size:.85rem;color:var(--muted)}
+.brief .b-calc{margin:1.1rem 0}
+.brief .calc-in{margin-bottom:1.1rem}
+.brief .b-calc p{margin:0}
+.brief .b-calc p:has(>label),.brief .calc-out p:has(>output){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1rem;line-height:1.35}
+.brief .b-calc :is(b,output){margin-inline-start:auto;text-align:end;font-weight:700;font-variant-numeric:tabular-nums;min-width:0}
+.brief .b-calc input{display:block;width:100%;height:44px;margin:0;accent-color:var(--wc);cursor:pointer}
+.brief .calc-pre{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.4rem}
+.brief :is(.calc-pre button,[role="tab"]){min-height:44px;max-width:100%;padding:.3rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:.9rem;line-height:1.25;cursor:pointer}
+.brief .calc-outs{border-inline-start:3px solid var(--wc);padding-inline-start:.8rem}
+.brief .calc-out+.calc-out{margin-top:.8rem}
+.brief .calc-out output{font-size:1.25rem}
+.brief .b-calc>.b-note{margin-top:.8rem}
+
+.brief .b-checks{list-style:none;padding:0;margin:.8rem 0}
+.brief .b-checks label{display:flex;gap:.7rem;min-height:44px;padding:.5rem 0;cursor:pointer}
+.brief .b-checks input{flex-shrink:0;width:1.35rem;height:1.35rem;margin:.1rem 0 0;accent-color:var(--wc);cursor:pointer}
+.brief .b-checks span{min-width:0}
+
+.brief .b-tabs{margin:1.1rem 0}
+.brief [role="tablist"]{display:flex;flex-wrap:wrap;gap:.4rem;border-bottom:2px solid var(--wc);padding-bottom:.5rem}
+.brief [role="tab"][aria-selected="true"]{border-color:var(--wc);background:color-mix(in srgb,var(--wc) 16%,var(--bg));font-weight:700}
+.brief [role="tabpanel"]{padding-top:.2rem}
 
 /* pills: a small word in its tone, with a dot; markers: a small grey label */
 .brief .pill{display:inline-block;font:700 .78em/1.2 var(--f-body)}

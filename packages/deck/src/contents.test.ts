@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { marker, placeKey, readPlace, savePlace } from './contents.ts';
+import { marker, placeKey, readAnswers, readPlace, saveAnswers, savePlace } from './contents.ts';
 
 // Five sections in a 600 px area: the text is 2,000 px tall, so it scrolls to 1,400 and the last two
 // (at 1,500 and 1,700) can never reach the top.
@@ -87,9 +87,22 @@ describe('the saved place', () => {
     }
   });
 
+  it('shares its entry with the ticks and the slider numbers', () => {
+    const kept = store();
+    savePlace(a, 'costs');
+    saveAnswers(a, { ticks: [true, false], values: [2.5, 0] });
+    savePlace(a, 'limits');
+    expect([readPlace(a), readAnswers(a), readAnswers(b), kept.size]).toEqual(['limits', { ticks: [true, false], values: [2.5, 0] }, { ticks: [], values: [] }, 1]);
+    kept.set(a, '{"ticks":[1,true],"values":["5",null,7]}');
+    expect(readAnswers(a)).toEqual({ ticks: [false, true], values: [NaN, NaN, 7] });
+    kept.set(a, '{"ticks":{"length":9},"values":"77"}');
+    expect(readAnswers(a)).toEqual({ ticks: [], values: [] });
+  });
+
   it('is none, and no error, when storage is blocked', () => {
     vi.stubGlobal('localStorage', { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } });
     savePlace(a, 'costs');
-    expect(readPlace(a)).toBe('');
+    saveAnswers(a, { ticks: [true], values: [1] });
+    expect([readPlace(a), readAnswers(a)]).toEqual(['', { ticks: [], values: [] }]);
   });
 });

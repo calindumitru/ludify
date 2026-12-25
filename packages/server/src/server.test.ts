@@ -67,7 +67,7 @@ describe('ludify_guide over MCP', () => {
 describe('ludify_render over MCP', () => {
   it('lists a read-only tool that opens the deck player', async () => {
     const c = await client();
-    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v7.html');
+    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v8.html');
   });
 
   it('plays a valid deck: the deck goes to the player in _meta', async () => {
@@ -99,6 +99,12 @@ describe('ludify_render over MCP', () => {
   it('shows a brief with one broken block on the first try, without it', async () => {
     const text = await checkPartialBrief(await client(), 'broken-block-brief.json');
     expect(text).toMatch(/^The brief is showing inline: 4 sections in 4 parts\. Something is left out of 1 section, and a note at the top of the brief names it for the user\./);
+  });
+
+  it('shows tabs with one broken block in them, without that block', async () => {
+    const text = await checkPartialBrief(await client(), 'broken-tab-brief.json');
+    expect(text).toMatch(/^The brief is showing inline: 4 sections in 4 parts\. Something is left out of 1 section/);
+    expect(text).toContain('\n- part 2, section 1, block 1, tab 1, block 2: `fmt` must be');
   });
 
   it('shows a brief without a section left empty', async () => {
