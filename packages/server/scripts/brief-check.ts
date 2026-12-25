@@ -455,6 +455,7 @@ for (const width of [PHONE, DESKTOP]) {
 // validator's words; the contents has only the sections shown, and the last one works and is kept.
 for (const [file, lead, item] of [
   ['broken-block-brief', 'O parte din text avea o problemă și lipsește:', 'Prețul de cumpărare: o parte din conținut'],
+  ['broken-tab-brief', 'Some of this brief had a problem and is left out:', 'The size of the frame: some of its content'],
   ['empty-section-brief', 'Some of this brief had a problem and is left out:', 'What upkeep costs: the whole section'],
 ]) for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
   const name = `${file} ${width}px ${dark ? 'dark' : 'light'}`, result = renderBrief(await loadDeck(`${file}.json`));
@@ -471,6 +472,14 @@ for (const [file, lead, item] of [
   if (JSON.stringify(got.note) !== JSON.stringify([lead, item])) errs.push(`${name}: the note says ${JSON.stringify(got.note)}`);
   if (JSON.stringify(got.entries) !== JSON.stringify(got.sections) || got.sections.length !== 4) errs.push(`${name}: the contents has ${got.entries.join(', ')} for ${got.sections.join(', ')}`);
   if (/part \d, section|block \d|isn't a|give one per|`/.test(got.text)) errs.push(`${name}: the validator's words show`);
+  if (file === 'broken-tab-brief') {
+    const tabs = () => frame.evaluate(() => [...document.querySelectorAll('[role="tab"], [role="tabpanel"]:not([hidden]) > *')].map(e => e.textContent!.trim()).join(' / '));
+    const drawn = await tabs();
+    await frame.locator('[role="tab"]').nth(1).click();
+    const second = await tabs();
+    if (drawn !== 'Step-through / Diamond / Easy to get on with a full bag. / Stand over it.' || second !== 'Step-through / Diamond / Lighter and stiffer.') errs.push(`${name}: the tabs show "${drawn}", then "${second}"`);
+    await frame.locator('[role="tab"]').first().click();
+  }
   const w = await sideways(frame, name, errs), { lowest, low } = await contrast(frame);
   if (low.length) errs.push(`${name}: hard to read: ${low.join(', ')}`);
   await page.screenshot({ path: `${shots}/${file}-${width}-${dark ? 'dark' : 'light'}.png`, clip: { x: 0, y: 0, width, height: width < 640 ? 520 : 600 } });

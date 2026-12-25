@@ -43,7 +43,7 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
 - `src/validate-brief.ts` checks a brief against it and against the rules a schema can't express
   (parts, the closing part, ceilings for the depth, ids, sources, pills, 96 KB at most). Each error
   names the place ("part 2, section 1, block 3") and the fix. It also returns what can still be shown:
-  a broken block goes, a section left empty or without a usable id, title or short name goes, and so
+  a broken block goes (inside a tab, only that block; then a tab left empty, and tabs with none left), a section left empty or without a usable id, title or short name goes, and so
   does a broken lede or source, with `skipped` naming the sections; a cap that's exceeded, `ui`, `pills`,
   `lang` and `depth` cost nothing. A broken hero, part or limits section gives no brief.
 - `src/brief.ts` draws it, `src/brief.css` styles it, and its English strings are
@@ -57,7 +57,7 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
 
 A new block type is one entry in the schema's `block`, one renderer in `BLOCKS` (`src/brief.ts`) and,
 when its schema entry can't say everything, one check in `BLOCK_RULES` (`src/validate-brief.ts`).
-`fixtures/` has a quick, a thorough, a Romanian and a hostile brief, one that pushes the visual blocks to their limits, one with everything you can operate, two partly broken ones and one with a broken frame; `packages/server`'s
+`fixtures/` has a quick, a thorough, a Romanian and a hostile brief, one that pushes the visual blocks to their limits, one with everything you can operate, three partly broken ones and one with a broken frame; `packages/server`'s
 `scripts/brief-check.ts` shows them in a browser.
 
 ## Inside a host

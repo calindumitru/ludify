@@ -71,7 +71,7 @@ From the repo root:
 - `npm run smoke`: `scripts/smoke.ts` (the Worker in `wrangler dev`, called over MCP: `ludify_plan`
   with two extras, in Romanian, and with bad ones, `ludify_guide`,
   then `ludify_render` with `packages/deck/fixtures/quick-deck.json`, a broken copy on attempts 1 and 2, and
-  `partial-deck.json` on attempt 2, then briefs: the thorough fixture, one of 60 KB, two partly
+  `partial-deck.json` on attempt 2, then briefs: the thorough fixture, one of 60 KB, three partly
   broken ones, one with a broken frame, one broken all over,
   and neither a deck nor a brief) and `scripts/player-check.ts` (the
   results, the partial deck too, played in a stand-in host at 375 px, with Send to chat posting

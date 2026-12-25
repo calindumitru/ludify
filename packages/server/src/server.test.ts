@@ -101,6 +101,12 @@ describe('ludify_render over MCP', () => {
     expect(text).toMatch(/^The brief is showing inline: 4 sections in 4 parts\. Something is left out of 1 section, and a note at the top of the brief names it for the user\./);
   });
 
+  it('shows tabs with one broken block in them, without that block', async () => {
+    const text = await checkPartialBrief(await client(), 'broken-tab-brief.json');
+    expect(text).toMatch(/^The brief is showing inline: 4 sections in 4 parts\. Something is left out of 1 section/);
+    expect(text).toContain('\n- part 2, section 1, block 1, tab 1, block 2: `fmt` must be');
+  });
+
   it('shows a brief without a section left empty', async () => {
     const text = await checkPartialBrief(await client(), 'empty-section-brief.json');
     expect(text).toMatch(/^The brief is showing inline: 4 sections in 4 parts\. Something is left out/);
