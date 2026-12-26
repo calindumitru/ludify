@@ -3,7 +3,7 @@
 // message. Every string from the model is set as text, never as markup.
 import { App } from '@modelcontextprotocol/ext-apps/app-with-deps';
 import { fillsComposer } from '../host.ts';
-import { formUi, planMessage, type Depth, type Extra, type Plan, type Words } from '../plan.ts';
+import { formUi, planMessage, type Depth, type Extra, type Format, type Plan, type Words } from '../plan.ts';
 
 // Shown before a plan arrives, so always in English; the rest is FORM_UI in ../plan.ts.
 const WORDS = {
@@ -33,10 +33,10 @@ const textQ = (id: string, q: string, multi: boolean) => el('div', { class: 'q' 
   el('label', { for: id }, q),
   multi ? el('textarea', { id, name: id, rows: '2', maxlength: '500' }) : el('input', { id, name: id, type: 'text', maxlength: '200', autocomplete: 'off' }));
 
-const choiceQ = (name: string, q: string, opts: [string, string][], checked?: string) => el('fieldset', { class: 'q' },
+const choiceQ = (name: string, q: string, opts: [value: string, label: string, note?: string][], checked?: string) => el('fieldset', { class: 'q' },
   el('legend', {}, q),
-  el('div', { class: 'opts' }, ...opts.map(([value, label]) =>
-    el('label', { class: 'opt' }, el('input', { type: 'radio', name, value, checked: value === checked }), el('span', {}, label)))));
+  el('div', { class: 'opts' }, ...opts.map(([value, label, note]) =>
+    el('label', { class: 'opt' }, el('input', { type: 'radio', name, value, checked: value === checked }), el('span', {}, label, ...(note ? [' ', el('small', {}, note)] : []))))));
 
 const extraQ = (x: Extra, i: number) => x.type === 'choice'
   ? choiceQ(`x${i}`, x.q, x.opts.map(o => [o, o]))
@@ -49,7 +49,8 @@ function show(plan: Plan, composer: boolean) {
   const copy = el('pre', { class: 'copy', id: 'copy', hidden: true });
   const form = el('form', { id: 'form', 'aria-labelledby': 'topic' },
     textQ('deciding', ui.deciding, true),
-    choiceQ('depth', ui.depth, [['quick', ui.quick], ['thorough', ui.thorough]], 'quick'),
+    choiceQ('format', ui.format, [['deck', ui.deck, ui.deckNote], ['brief', ui.brief], ['both', ui.both]], 'deck'),
+    choiceQ('depth', ui.depth, [['quick', ui.quick], ['thorough', ui.thorough, ui.thoroughNote]], 'quick'),
     textQ('know', ui.know, true),
     ...plan.extras.map(extraQ),
     el('div', { class: 'send' }, send, composer ? el('p', { class: 'note', id: 'note' }, ui.composerNote) : '', status, copy));
@@ -74,6 +75,7 @@ function show(plan: Plan, composer: boolean) {
     const val = (k: string) => String(data.get(k) ?? '');
     const text = planMessage(plan, {
       deciding: val('deciding'),
+      format: (val('format') || 'deck') as Format,
       depth: (val('depth') || 'quick') as Depth,
       know: val('know'),
       extras: plan.extras.map((_, i) => val(`x${i}`)),

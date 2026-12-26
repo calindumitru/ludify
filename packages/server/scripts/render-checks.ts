@@ -267,15 +267,24 @@ export const PLAN_RO = {
   extras: [{ type: 'text', q: 'Ce suprafață are casa, în m²?' }],
   lang: 'ro',
   ui: {
-    deciding: 'Ce vrei să decizi?',
-    depth: 'Cât de în profunzime să mergem?',
+    deciding: 'Ce ai de decis sau ce vrei să înțelegi?',
+    format: 'Ce să fac?',
+    depth: 'Cât de în profunzime să meargă cercetarea?',
     know: 'Ce știi deja?',
-    quick: 'Rapid: 2 lumi, cam 12 cartonașe, o căutare mai scurtă',
-    thorough: 'Amănunțit: 4 lumi, 25-30 de cartonașe, o căutare mai largă, cu mai multe surse primare',
+    deck: 'Un pachet: subiectul e nou pentru mine, vreau să intru în el',
+    brief: 'Un brief: știu bazele, vreau în profunzime',
+    both: 'Amândouă odată',
+    deckNote: 'poți cere brieful după aceea',
+    deckWord: 'un pachet',
+    briefWord: 'un brief',
+    bothWord: 'un pachet și un brief',
+    quick: 'Rapid: o căutare mai scurtă, esențialul',
+    thorough: 'Amănunțit: o căutare mai largă, mai multe surse primare',
+    thoroughNote: 'Durează mai mult și poate atinge limitele de utilizare ale planurilor gratuite.',
     quickWord: 'rapid',
     thoroughWord: 'amănunțit',
     kicker: 'Ludify · înainte de cercetare',
-    lead: 'Câteva întrebări, ca cercetarea să se potrivească deciziei tale. Sari peste oricare vrei.',
+    lead: 'Câteva întrebări, ca cercetarea să ți se potrivească. Sari peste oricare vrei.',
     submit: 'Începe cercetarea',
     composerNote: 'Răspunsurile tale ajung în caseta de mesaj; apasă Enter acolo ca să le trimiți.',
     sent: 'Trimis în chat ✓',
@@ -313,7 +322,7 @@ export async function checkPlan(client: Client) {
   const text = textOf(result.content);
   assert.notEqual(result.isError, true, text);
   assert.deepEqual((result._meta as { plan?: unknown })?.plan, PLAN_INPUT, 'the plan reaches the form in _meta');
-  for (const q of [FIXED.deciding, FIXED.depth, FIXED.know, ...PLAN_INPUT.extras.map(x => x.q)])
+  for (const q of [...Object.values(FIXED), ...PLAN_INPUT.extras.map(x => x.q)])
     assert.ok(text.includes(q), `the text fallback asks "${q}"`);
   assert.match(text, /Romania \/ Italy \/ Elsewhere/, 'the text fallback lists a choice\'s options');
   assert.match(text, /primary/, 'the method prefers primary sources');

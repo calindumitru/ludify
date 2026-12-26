@@ -160,9 +160,13 @@ Changes for Ludify:
 **Decided** 2026-10-31 (ticket [#12](https://github.com/calindumitru/ludify/issues/12)).
 
 - **The narrowing form** fixes the scope before research starts. Three questions are always asked:
-  what you're deciding, how deep, what you already know. The model may add up to three
+  what you're deciding or want to understand, how deep, what you already know. The model may add up to three
   topic-specific ones (e.g. country, house size) as JSON, validated like a deck (types, at most
   three, plain text).
+  **Decided** 2026-12-25 (found in [#99](https://github.com/calindumitru/ludify/issues/99)): **the
+  first question and the intro don't assume a decision.** The question is "What are you deciding, or
+  what do you want to understand?"; the intro is "A few questions so the research fits you. Skip any
+  you like."
 - **Language:** **Decided** 2026-11-01 ([#53](https://github.com/calindumitru/ludify/issues/53)).
   `ludify_plan` takes an optional `lang` and `ui`, like a deck (§4): the model writes the form's
   own words in the user's language, any language, and Ludify stores no translations. `ui` covers
@@ -187,7 +191,7 @@ Changes for Ludify:
   model-written "dig deeper" threads (plain text, validated like the rest). The user ticks the ones
   they want and Send to chat posts them; the model replies by going deeper or offering a follow-up
   deck. Recall answers are never totalled into a score. The form doesn't change: the model judges
-  from the "what you're deciding" answer whether the user is only learning. The validator requires
+  from the answer to the first question whether the user is only learning. The validator requires
   one of the two endings, plus the limits card. On thorough depth, that brief has no "Decisions for
   you" section (§7).
   **Decided** 2026-12-25 ([#103](https://github.com/calindumitru/ludify/issues/103)): **the summary

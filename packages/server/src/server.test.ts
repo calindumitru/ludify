@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import worker from './index.ts';
 import { checkBadBrief, checkBigBrief, checkBothGuides, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkGuideThenBrief, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkPartialBrief, checkTool, checkValid, connect, loadBoth, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
 import type { Brief } from '@ludify/deck/validate-brief';
+import { FORM_UI } from './plan.ts';
 import { plan, PLAYER_URI, render, renderCall } from './server.ts';
 
 // The Worker's own fetch handler, called in-process: the same requests `wrangler dev` would get.
@@ -17,7 +18,7 @@ describe('the tool list over MCP', () => {
 describe('ludify_plan over MCP', () => {
   it('opens the narrowing form, with the questions and the research method as text', async () => {
     const { uri, text } = await checkPlan(await client());
-    expect(uri).toBe('ui://ludify/plan-form-v2.html');
+    expect(uri).toBe('ui://ludify/plan-form-v3.html');
     expect(text).toMatch(/^The narrowing form for "Heat pumps for an old house" is showing\./);
   });
 
@@ -25,7 +26,7 @@ describe('ludify_plan over MCP', () => {
     expect(await checkPlanErrors(await client())).toMatch(/^The narrowing form was not shown because of these problems:\n- /);
   });
 
-  it('asks only the three fixed questions when there are no extras', async () => {
+  it('asks only the four fixed questions when there are no extras', async () => {
     const result = await (await client()).callTool({ name: 'ludify_plan', arguments: { topic: 'Heat pumps' } });
     expect(result.isError).toBeFalsy();
     expect(result._meta).toEqual({ plan: { topic: 'Heat pumps', extras: [] } });
@@ -56,6 +57,7 @@ describe('ludify_plan over MCP', () => {
     const props = tools.find(t => t.name === 'ludify_plan')!.inputSchema.properties as Record<string, { description: string }>;
     expect(props.lang.description).toMatch(/isn't English/);
     for (const k of Object.keys(PLAN_RO.ui)) expect(props.ui.description).toContain(`"${k}":`);
+    expect(Object.keys(PLAN_RO.ui).sort()).toEqual(Object.keys(FORM_UI).sort());
   });
 });
 
