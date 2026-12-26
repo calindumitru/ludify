@@ -36,9 +36,12 @@ Each of these maps to a row of `evidence.md`; keep them on.
   The map shows a plain ✓ on each finished world. The deck ends on the `summary` card: its world's
   recap shows on the card, nothing comes after it, and while another world is unfinished a quiet
   button (and → or a swipe) leads there. Its Send to chat button posts the picks, or the threads the
-  reader ticked, as the user's message (inside a host only; it stays off until a thread is ticked). Recall answers are never totalled; there are
+  reader ticked, as the user's message (inside a host only; it stays off until a thread is ticked or a card is marked). Recall answers are never totalled; there are
   no collectibles, no end-of-deck reward screen and no celebration effects (`evidence.md` rows 13,
   15 and 19).
+- Every card but the summary has a quiet Go deeper mark, saved with the progress. It earns nothing and
+  nothing counts it. The summary lists the marked cards, Send to chat posts them after the picks or
+  threads, and Write the brief posts the same under a request for the brief, even with nothing marked.
 
 ## Worlds
 

@@ -23,13 +23,15 @@ export type Source = { label: string; url?: string; type: string };
 export type Section = { id: string; title: string; short: string; lede?: string; blocks: Block[]; src?: Source[] };
 export type Part = { id: string; title: string; intro?: string; sections: Section[] };
 export type Answer = { text: string; sure: 'low' | 'medium' | 'high'; changes?: string; fallback?: string };
+/** What the reader marked in the deck before this brief, and the section that goes deepest on it. */
+export type Wanted = { l: string; section: string };
 export type Hero = { kicker?: string; title: string; lead: string; answer: Answer; disclaimer: string };
 // A section that is missing, or is missing something: its place in the brief as written, and its name
 // if it has one. Why goes to the model, never to the page.
 export type LeftOut = { part: number; section: number; name?: string; missing: ('section' | 'content' | 'sources')[] };
 export type Brief = {
   lang: string; depth: keyof typeof CEILINGS; ui?: Record<string, unknown>;
-  pills?: Record<string, { label: string; tone: string }>; hero: Hero; parts: Part[];
+  pills?: Record<string, { label: string; tone: string }>; hero: Hero; wanted?: Wanted[]; parts: Part[];
   /** Only on a partly broken brief; not a field a model can send. */
   skipped?: LeftOut[];
 };
@@ -57,7 +59,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const items = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 // What an entry of each list is called in an error; any other list has items.
-const ENTRY: Record<string, string> = { parts: 'part', sections: 'section', blocks: 'block', src: 'source', rows: 'row', dims: 'dimension', options: 'option', points: 'point', inputs: 'input', presets: 'preset', outputs: 'output', tabs: 'tab', steps: 'step', copy: 'copy text' };
+const ENTRY: Record<string, string> = { wanted: 'wanted topic', parts: 'part', sections: 'section', blocks: 'block', src: 'source', rows: 'row', dims: 'dimension', options: 'option', points: 'point', inputs: 'input', presets: 'preset', outputs: 'output', tabs: 'tab', steps: 'step', copy: 'copy text' };
 
 // Where a path into the brief points: list entries make up the place ("part 1, section 2"), object
 // keys the field ("hero.title"). An entry that is wrong as a whole is blamed on its list.
@@ -387,7 +389,7 @@ function check(json: unknown): BriefResult {
   // What those errors cost: the whole brief (the hero or a part), or a field of a section or `ui`,
   // or a pill. `faults` holds a section's broken fields, a source as "src.<index>".
   let broken = false;
-  const faults = new Map<string, Set<string>>(), badUi: string[][] = [], badPills = new Set<string>();
+  const faults = new Map<string, Set<string>>(), badUi: string[][] = [], badPills = new Set<string>(), badWanted = new Set<number>();
   for (const e of frame.validate(input).errors) {
     const path = pointer(e.instanceLocation), missing = missingKey(e);
     const [head, p, key, s] = path;
@@ -401,6 +403,7 @@ function check(json: unknown): BriefResult {
     if (head === 'ui') badUi.push(path.slice(1));
     else if (head === 'pills') badPills.add(p);
     else if (e.keyword === 'false') continue; // an unknown field is never drawn
+    else if (head === 'wanted') badWanted.add(Number(p));
     else if (place?.includes('.')) faults.set(place, (faults.get(place) ?? new Set()).add(at[4] === 'src' && at[5] ? `src.${at[5]}` : at[4] ?? 'section'));
     else if (at[0] === 'hero' || at[0] === 'parts') broken = true;
   }
@@ -415,6 +418,10 @@ function check(json: unknown): BriefResult {
   const parts = items(input.parts).map(p => (isObject(p) ? { ...p, sections: items(p.sections) } : { sections: [] }) as Obj & { sections: unknown[] });
   const inside: string[] = [], all: At[] = parts.flatMap((part, pi) => part.sections.map((s, si) => ({ section: isObject(s) ? s : {}, where: `part ${pi + 1}, section ${si + 1}` })));
   const repeated = repeatedIds(all);
+  items(input.wanted).forEach((x, i) => {
+    if (badWanted.has(i) || all.some(({ section }) => section.id === (x as Wanted).section)) return;
+    whole.push(`wanted topic ${i + 1}: \`section\` is "${(x as Wanted).section}", which isn't a section of this brief; use a section's \`id\`.`);
+  });
   const kept: Part[] = [], skipped: LeftOut[] = [];
   let callouts = 0, next = 0;
   parts.forEach((part, pi) => {
@@ -478,8 +485,11 @@ function check(json: unknown): BriefResult {
   if (broken || heroMarks.length || structure.length) return { ok: false, errors, brief: null };
   if (kept.every(p => p.sections.every(isClosing))) return { ok: false, errors: [...errors, 'The brief has no valid section before the closing part; fix the sections above.'], brief: null };
   const ui = goodUi(input.ui, badUi);
+  // A link to a section that isn't shown is hidden, whether it was never there or was left out.
+  const shownIds = new Set(kept.flatMap(p => p.sections.map(s => s.id)));
+  const wanted = (items(input.wanted) as Wanted[]).filter((x, i) => !badWanted.has(i) && shownIds.has(x.section));
   const brief = {
-    lang: input.lang, depth: input.depth, ...(ui && { ui }), pills: goodPills(pills, badPills), hero: input.hero, parts: kept,
+    lang: input.lang, depth: input.depth, ...(ui && { ui }), pills: goodPills(pills, badPills), hero: input.hero, ...(wanted.length && { wanted }), parts: kept,
     ...(skipped.length && { skipped }),
   } as Brief;
   return { ok: false, errors, brief };

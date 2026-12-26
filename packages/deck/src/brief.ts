@@ -6,7 +6,7 @@ import { formatValue } from './format.ts';
 import { calculator } from './formula.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown, type Marks } from './markdown.ts';
 import { fill, mergeBriefUi, type BriefUi } from './ui.ts';
-import type { Answer, Block, Brief, LeftOut, Part, Section, Source } from './validate-brief.ts';
+import type { Answer, Block, Brief, LeftOut, Part, Section, Source, Wanted } from './validate-brief.ts';
 
 type Item = { t: string; d: string };
 // What a block needs to draw itself: `md` for the brief's text, `ui` for the engine's own words, `id`
@@ -243,10 +243,17 @@ function answerHtml(a: Answer | undefined, { md, ui }: Draw): string {
     + `${more(ui.answer.changes, a.changes)}${more(ui.answer.fallback, a.fallback)}</div>`;
 }
 
-function heroHtml({ hero: h }: Brief, draw: Draw): string {
+// What the reader marked in the deck before this brief, each going to its section (brief-page.ts).
+function wantedHtml(wanted: Wanted[], ui: BriefUi): string {
+  if (!wanted.length) return '';
+  return `<div class="b-want"><h2>${esc(ui.wanted)}</h2><ul>${wanted.map(w => `<li><button type="button" data-to="sec-${esc(w.section)}">${esc(w.l)}</button></li>`).join('')}</ul></div>`;
+}
+
+function heroHtml({ hero: h, wanted }: Brief, draw: Draw): string {
   const { md } = draw;
   return `<header class="b-hero">${h.kicker ? `<p class="b-kicker">${md(h.kicker)}</p>` : ''}<h1>${md(h.title)}</h1><p class="lead">${md(h.lead)}</p>`
     + answerHtml(h.answer, draw)
+    + wantedHtml(list(wanted), draw.ui)
     + `<p class="b-disc">${md(h.disclaimer)}</p></header>`;
 }
 
