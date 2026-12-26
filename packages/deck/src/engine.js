@@ -8,7 +8,7 @@ import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown as md } from './m
 import { openLink } from './links.ts';
 import { joinParts, markedCards, marksMessage, picksLines, picksMessage, plain, threadsMessage } from './picks.ts';
 import { deckLang, fill, mergeUi } from './ui.ts';
-import { pickVoice } from './voice.ts';
+import { utterance } from './voice.ts';
 import { reward } from './xp.ts';
 
 // Plays the deck in the page's JSON block.
@@ -317,11 +317,7 @@ export function playDeck() {
   function speak() {
     if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
     const txt = [...document.getElementById('card').querySelectorAll('h2, p, li, .opt span:last-child, .fb')].map(n => n.textContent).join('. ');
-    const u = new SpeechSynthesisUtterance(txt);
-    u.lang = LANG;
-    const v = pickVoice(speechSynthesis.getVoices(), LANG);
-    if (v) u.voice = v;
-    speechSynthesis.speak(u);
+    speechSynthesis.speak(utterance(txt, LANG));
   }
 
   document.addEventListener('click', e => {

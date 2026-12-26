@@ -6,7 +6,8 @@
 // and in the accessibility tree; each stacked bar is filled and marked where its numbers say. In the interactive fixture, the sliders, presets, ticks and tabs work
 // by keyboard, the visuals work inside a tab, a tab that shortens the text leaves the marked section
 // alone, and ticks and numbers come back. The quick fixture's action plan is ticked, opened and copied from by
-// keyboard, with the clipboard working and blocked, and its ticks come back. The contents stays in view to the end, marks the section being read,
+// keyboard, with the clipboard working and blocked, and its ticks come back. The read-aloud buttons start, switch and
+// stop by keyboard, and aren't there without speech. The contents stays in view to the end, marks the section being read,
 // works by keyboard, and the place comes back. The Romanian fixture shows
 // no English, a hostile brief shows as plain text, a partly broken one names what it is
 // missing at the top, and one with a broken frame shows a short note instead.
@@ -531,6 +532,67 @@ for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
   await none.frame.locator('.plan-copy button').first().click();
   await none.frame.waitForFunction(() => String(getSelection()) !== '', null, { timeout: 2000 }).catch(() => bad('without a clipboard, nothing is selected'));
   await none.page.close();
+}
+
+// Read aloud by keyboard, with the browser's speech recorded instead of heard: a button for the answer and
+// each section, one read at a time; then a browser with no speech.
+for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
+  const name = `aloud ${width}px ${dark ? 'dark' : 'light'}`, result = renderBrief(await loadDeck('visuals-brief.json'));
+  const { page, frame } = await open(result, name, width, dark);
+  await frame.evaluate(() => {
+    const log = { said: [] as SpeechSynthesisUtterance[], cancels: 0 };
+    Object.assign(window, { log });
+    speechSynthesis.speak = u => { log.said.push(u); };
+    speechSynthesis.cancel = () => { // the browser tells the stopped ones later
+      const stopped = log.said.splice(0);
+      log.cancels++;
+      setTimeout(() => stopped.forEach(u => u.dispatchEvent(new Event('error'))));
+    };
+  });
+  const buttons = frame.locator('.b-say'), n = await buttons.count(), titles = await frame.locator('.b-answer > h2, .b-sec > h3').allTextContents();
+  if (n !== titles.length) errs.push(`${name}: ${n} buttons for ${titles.length} titles`);
+  const state = async () => {
+    await page.waitForTimeout(50);
+    return { on: await buttons.evaluateAll(x => x.flatMap((b, i) => (b.getAttribute('aria-pressed') === 'true' ? [i] : []))), said: await frame.evaluate(() => (window as unknown as { log: { said: SpeechSynthesisUtterance[] } }).log.said.map(u => `${u.lang} ${u.text}`)) };
+  };
+  const expect = async (after: string, on: number[], first?: string) => {
+    const got = await state();
+    if (JSON.stringify(got.on) !== JSON.stringify(on) || got.said[0] !== first) errs.push(`${name}, ${after}: ${JSON.stringify({ on: got.on, first: got.said[0] })}, not ${JSON.stringify({ on, first })}`);
+    return got.said;
+  };
+  const press = async (i: number) => { await buttons.nth(i).focus(); await page.keyboard.press('Enter'); };
+  await press(0);
+  await expect('Enter on the answer', [0], 'en The answer');
+  await press(1);
+  const bars = await expect('Enter on a section', [1], 'en Hair on the brush');
+  if (!bars.includes('en Bristles, 51%')) errs.push(`${name}: the bars are read as ${JSON.stringify(bars)}`);
+  await frame.locator('.b-sec').first().screenshot({ path: `${shots}/aloud-${width}-${dark ? 'dark' : 'light'}.png` });
+  await press(1);
+  await expect('Enter again', []);
+  await press(2);
+  await frame.evaluate(() => (window as unknown as { log: { said: SpeechSynthesisUtterance[] } }).log.said.at(-1)!.dispatchEvent(new Event('end')));
+  await expect('the last line read', []);
+  const label = await buttons.nth(1).getAttribute('aria-label');
+  if (label !== `${DEFAULT_BRIEF_UI.speak}: ${titles[1]}`) errs.push(`${name}: the button is called "${label}"`);
+  // 44px to press, and the speaker in the middle clear of the title's words.
+  const boxes = await buttons.evaluateAll(x => x.map(b => {
+    const r = b.getBoundingClientRect(), words = document.createRange();
+    words.selectNodeContents(b.previousElementSibling!);
+    return { w: r.width, h: r.height, gap: r.left + 12 - Math.max(...[...words.getClientRects()].map(t => t.right)), off: Math.round(Math.abs((r.top + r.bottom) / 2 - (words.getClientRects()[0].top + words.getClientRects()[0].bottom) / 2)) };
+  }));
+  if (boxes.some(b => b.w < 44 || b.h < 44 || b.gap < 0 || b.off > 3)) errs.push(`${name}: the buttons are ${JSON.stringify(boxes)}`);
+  await sideways(frame, name, errs);
+  console.log(`${name}: ${n} buttons for ${titles.length} titles by keyboard; ${bars.length} lines for the bars; ${boxes[0].w}×${boxes[0].h}px, at least ${Math.round(Math.min(...boxes.map(b => b.gap)))}px from the title, at most ${Math.max(...boxes.map(b => b.off))}px off its first line`);
+  await page.close();
+}
+{
+  const page = await browser.newPage({ viewport: { width: PHONE, height: 780 } });
+  await page.addInitScript(() => { delete (window as { speechSynthesis?: unknown }).speechSynthesis; });
+  const { frame } = await open(renderBrief(quick), 'no speech', PHONE, false, { again: page });
+  const has = await frame.evaluate(() => 'speechSynthesis' in window), n = await frame.locator('.b-say').count();
+  if (has || n || !await frame.locator('.b-sec').count()) errs.push(`no speech: ${n} buttons, speech there: ${has}`);
+  console.log(`no speech: ${n} buttons`);
+  await page.close();
 }
 
 // Romanian, with a full `ui`: none of the engine's English anywhere, folded sources included.

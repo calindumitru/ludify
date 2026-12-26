@@ -57,6 +57,18 @@ body.brief main:focus-visible{outline-offset:-3px}
 .brief .b-sec{padding:1.4rem 0 .4rem}
 .brief .b-sec h3{font:750 1.2rem/1.2 var(--f-display);margin:0 0 .2rem}
 .brief .b-sec h4{font:700 1.02rem/1.3 var(--f-body);margin:1.2rem 0 .3rem}
+/* Read aloud: a small grey speaker in line with the title, a square while it reads. */
+.brief :is(.b-sec,.b-answer){position:relative}
+.brief :is(.b-sec>h3,.b-answer>h2):has(+.b-say){padding-inline-end:2.4rem}
+.brief .b-say{position:absolute;inset-inline-end:-13px;top:12px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--muted);cursor:pointer}
+.brief .b-answer>.b-say{top:-13px}
+.brief .b-say:focus-visible{outline-offset:-5px}
+.brief .b-say:is(:hover,[aria-pressed="true"]){color:var(--ink)}
+.brief .b-say::before,.brief .b-say::after{content:"";grid-area:1/1;forced-color-adjust:none}
+.brief .b-say::before{width:10px;height:14px;margin-right:7px;background:currentColor;clip-path:polygon(0 30%,40% 30%,100% 0,100% 100%,40% 70%,0 70%)}
+.brief .b-say::after{width:12px;height:12px;margin-left:4px;border:2px solid;border-color:transparent currentColor transparent transparent;border-radius:50%}
+.brief .b-say[aria-pressed="true"]::before{width:12px;height:12px;margin:0;clip-path:none;border-radius:2px}
+.brief .b-say[aria-pressed="true"]::after{display:none}
 .brief .b-lede{color:var(--muted);margin:0 0 .8rem}
 
 /* blocks */

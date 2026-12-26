@@ -32,7 +32,7 @@ as is.
   `src/guide.test.ts` fails when a schema, the English strings, an example or the brief's block table
   drifts from `@ludify/deck`.
 - `ludify_render({deck?, brief?, attempt?})`: with a `deck`, checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
-  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v11.html`),
+  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v12.html`),
   which plays it inline. On attempt 1 (the default), an invalid deck comes back as a tool error listing
   every problem, one per line, pointing to `ludify_guide` and asking for `attempt: 2`. The server
   keeps nothing between calls, so the model counts the attempts. From attempt 2 on, a deck with
@@ -84,7 +84,7 @@ From the repo root:
   threads; cards marked Go deeper, kept on reopening and posted by both buttons; screenshots in `packages/server/dist/shots/player/`), then
   `scripts/brief-check.ts` (the brief fixtures in the stand-in host at 375 and 1024 px, light and
   dark: sideways scroll, contrast, sources, links and the visuals' buttons by keyboard, labels that
-  overlap, the stacked bars' lengths, the calculator, checklist and tabs by keyboard and kept on reopening, the action plan's ticks, steps and Copy by keyboard with the clipboard working and blocked, no English in the Romanian one, the hostile one as plain text, the partly broken ones under their note; the "You wanted more on" links; the side contents in view to
+  overlap, the stacked bars' lengths, the calculator, checklist and tabs by keyboard and kept on reopening, the action plan's ticks, steps and Copy by keyboard with the clipboard working and blocked, the read-aloud buttons by keyboard, no English in the Romanian one, the hostile one as plain text, the partly broken ones under their note; the "You wanted more on" links; the side contents in view to
   the end, by keyboard, and back at the saved place on reopening; screenshots in
   `packages/server/dist/shots/brief/`), then
   `scripts/form-check.ts` (the narrowing form in the stand-in host, filled by keyboard alone at

@@ -9,6 +9,7 @@
     "judgment": "<svg onload=window.pwned=1>",
     "scenario": "</span><script>window.pwned=1</script>",
     "showNumbers": "<img src=x onerror=window.pwned=1>",
+    "speak": "<img src=x onerror=window.pwned=1>",
     "stack": { "total": "<img src=x onerror=window.pwned=1>", "missing": "<script>window.pwned=1</script>" },
     "wanted": "<img src=x onerror=window.pwned=1>",
     "scoreNote": "<script>window.pwned=1</script>",

@@ -55,6 +55,10 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
   (600 px, or 520 px under 640 px wide), because a chat grows a message to fit and nothing would stay
   in view. `src/contents.ts` decides which entry is marked and keeps the reader's place,
   ticks (checklist items and plan steps) and slider numbers in `localStorage`, as one object under `ludify:brief:<hash of the parts>`.
+- `src/aloud.ts` puts the read-aloud button beside the answer's title and every section's, where the browser has
+  speech. It reads the page as it stands: tables and visuals row by row, a comparison option by option, and
+  what's behind a press (closed steps, verdicts, every tab), but not the sources. A new block type with
+  words outside `p`, `li`, `table` and the like needs a look at `PIECES` there.
 - A plan's Copy button uses the clipboard. Where the host blocks it, the page selects the text and says so.
 
 The model reads the format in [packages/server/brief-guide.md](../server/brief-guide.md), which embeds

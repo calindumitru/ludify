@@ -21,3 +21,12 @@ export function pickVoice<V extends Voice>(voices: readonly V[], lang: string): 
   }
   return best;
 }
+
+/** `text` to be spoken in `lang`, by the best voice for it. */
+export function utterance(text: string, lang: string): SpeechSynthesisUtterance {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  const v = pickVoice(speechSynthesis.getVoices(), lang);
+  if (v) u.voice = v;
+  return u;
+}

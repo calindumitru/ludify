@@ -2,6 +2,7 @@
 // put away, the brief drawn into main with its contents beside it, links opened the way the deck
 // opens them, and what the reader presses. A chat grows a message to fit its content, so main is a
 // scrolling area of a fixed height (brief.css): that is what lets the contents stay in view.
+import { readAloud } from './aloud.ts';
 import { briefHtml, contentsHtml, doneText, resultText } from './brief.ts';
 import { marker, placeKey, readAnswers, readPlace, saveAnswers, savePlace } from './contents.ts';
 import { formatValue } from './format.ts';
@@ -123,6 +124,7 @@ export function showBrief(brief: Brief): void {
   scrollTo(0, 0);
   const key = placeKey(brief.parts);
   answers(main, key, ui); // before the place, because the numbers can change how tall the text is
+  readAloud(main, document.documentElement.lang, ui);
   sideContents(key, brief, main);
 }
 

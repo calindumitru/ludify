@@ -15,6 +15,7 @@
     "judgment": "apreciere",
     "scenario": "ipoteză",
     "showNumbers": "Arată cifrele",
+    "speak": "Citește cu voce tare",
     "stack": { "total": "Suma totală", "missing": "Lipsesc încă" },
     "scoreNote": "Note de la 0 la 5 și verdicte",
     "confidence": { "low": "încredere mică", "medium": "încredere medie", "high": "încredere mare" },
