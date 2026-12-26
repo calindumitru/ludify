@@ -5,15 +5,15 @@
 import { McpServer, createMcpHandler, type CallToolResult } from '@modelcontextprotocol/server';
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { partialDeck, validateDeck, type Deck } from '@ludify/deck/validate';
-import { validateBrief } from '@ludify/deck/validate-brief';
+import { sectionIds, validateBrief, type Brief } from '@ludify/deck/validate-brief';
 import * as z from 'zod';
 import { FORM_HTML } from './form.gen.ts';
-import { BRIEF_GUIDE, DECK_GUIDE } from './guide.gen.ts';
+import { BOTH_GUIDE, BRIEF_GUIDE, DECK_GUIDE } from './guide.gen.ts';
 import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
 // Hosts cache a UI resource by its URI, so a player change that old pages can't take bumps it.
-export const PLAYER_URI = 'ui://ludify/deck-player-v12.html';
+export const PLAYER_URI = 'ui://ludify/deck-player-v13.html';
 export const FORM_URI = 'ui://ludify/plan-form-v2.html';
 
 // The engine's stylesheet loads its fonts from Google Fonts; the host's sandbox allows only these.
@@ -35,8 +35,9 @@ const bullets = (errors: string[]) => errors.map(e => `- ${e}`).join('\n');
 // The server keeps nothing between calls, so the model says which try this is. Attempt 1 of an
 // invalid deck returns the errors; from attempt 2 on, the valid cards play under a note naming the
 // cards left out, unless a deck-level problem leaves nothing to play.
-export async function render(input: unknown, attempt = 1): Promise<CallToolResult> {
-  const result = validateDeck(input);
+// `sections` holds the ids in a brief sent with it, for the cards that name one.
+export async function render(input: unknown, attempt = 1, sections: Set<string> | null = null): Promise<CallToolResult> {
+  const result = validateDeck(input, sections);
   const played = result.ok || attempt >= 2 ? partialDeck(result) : null;
   if (!played) {
     return {
@@ -82,31 +83,40 @@ export function renderBrief(input: unknown): CallToolResult {
       _meta: { format: 'brief' },
     };
   }
-  const sections = brief.parts.reduce((n, p) => n + p.sections.length, 0);
-  const left = brief.skipped?.length ?? 0;
-  const text = `The brief is showing inline: ${sections} sections in ${brief.parts.length} parts.`
-    + (errors.length === 0 ? '' : (left
-      ? ` Something is left out of ${left} section${left === 1 ? '' : 's'}, and a note at the top of the brief names ${left === 1 ? 'it' : 'them'} for the user.`
-      : ' Nothing was left out; a broken `ui` string shows in English, and a broken `wanted` link is hidden.')
-      + ` It had these problems:\n${bullets(errors)}\n`
-      + (left ? 'Tell the user in one line that some of the brief is left out; ' : 'Tell the user in one line that the brief had small problems but nothing is missing; ')
-      + 'call ludify_render again only if they ask for a fixed brief.');
   return {
-    content: [{ type: 'text', text }],
+    content: [{ type: 'text', text: briefText(brief, errors, 'The brief is showing inline', 'call ludify_render again') }],
     // The player reads the brief from here, with `skipped` naming what is left out.
     _meta: { brief },
   };
 }
 
-// ludify_render: a deck, or a brief on its own. The two together aren't built yet, so the deck plays
-// alone and the model is told.
+// What the model hears about a brief that shows: `where` it is, and what was wrong with it.
+function briefText(brief: Brief, errors: string[], where: string, again: string): string {
+  const sections = brief.parts.reduce((n, p) => n + p.sections.length, 0);
+  const left = brief.skipped?.length ?? 0;
+  return `${where}: ${sections} sections in ${brief.parts.length} parts.`
+    + (errors.length === 0 ? '' : (left
+      ? ` Something is left out of ${left} section${left === 1 ? '' : 's'}, and a note at the top of the brief names ${left === 1 ? 'it' : 'them'} for the user.`
+      : ' Nothing was left out; a broken `ui` string shows in English, and a broken `wanted` link is hidden.')
+      + ` It had these problems:\n${bullets(errors)}\n`
+      + (left ? 'Tell the user in one line that some of the brief is left out; ' : 'Tell the user in one line that the brief had small problems but nothing is missing; ')
+      + `${again} only if they ask for a fixed brief.`);
+}
+
+// ludify_render: a deck, a brief on its own, or both, for the player's Deck and Brief tabs. The brief's
+// problems never stop the deck: without a brief to show it plays alone, and the player leaves out a
+// link to a section that isn't there.
 export async function renderCall({ deck, brief, attempt }: { deck?: unknown; brief?: unknown; attempt?: number }): Promise<CallToolResult> {
   if (deck == null && brief == null)
-    return { isError: true, content: [{ type: 'text', text: 'Nothing was shown: ludify_render needs a `deck` or a `brief`. Call it again with one of them.' }] };
+    return { isError: true, content: [{ type: 'text', text: 'Nothing was shown: ludify_render needs a `deck` or a `brief`. Call it again with one of them, or both.' }] };
   if (deck == null) return renderBrief(brief);
-  const played = await render(deck, attempt);
-  if (brief == null) return played;
-  return { ...played, content: [...played.content, { type: 'text', text: 'The brief was not shown: ludify_render takes a deck or a brief, not both in one call. Offer to show the brief in a message of its own.' }] };
+  if (brief == null) return render(deck, attempt);
+  const played = await render(deck, attempt, sectionIds(brief)), { brief: shown, errors } = validateBrief(brief);
+  const again = 'call ludify_render again, with the deck and the brief,';
+  const text = played.isError ? `This call had a brief too: ${errors.length ? `fix these problems in it, and send it again with the deck:\n${bullets(errors)}` : 'send it again with the deck.'}`
+    : shown ? briefText(shown, errors, 'The brief is in the Brief tab beside it', again)
+      : `The brief was not shown, so the deck plays without it. It has these problems:\n${bullets(errors)}\nTell the user in one line that the brief is missing; ${again} only if they ask for it.`;
+  return { ...played, content: [...played.content, { type: 'text', text }], ...(!played.isError && { _meta: { ...played._meta, ...(shown && { brief: shown }) } }) };
 }
 
 // ludify_plan: checks the model's extras like a deck; valid ones go to the form in `_meta.plan`,
@@ -134,11 +144,8 @@ export function plan(topic: unknown, extras: unknown, lang?: unknown, ui?: unkno
   return { content: [{ type: 'text', text: planText(result.plan) + note }], _meta: { plan: result.plan } };
 }
 
-// ludify_guide: only the manuals the format needs. ludify_render doesn't show a deck and a brief in one
-// call yet, so with both the model hears first how to send them.
-const BOTH = 'You are writing a deck and a brief from the same research. Write each on its own, to its own manual, and show them in two calls: '
-  + 'ludify_render with the `deck` first, then ludify_render with the `brief`. The deck manual comes first, then the brief manual.';
-export const GUIDES = { deck: DECK_GUIDE, brief: BRIEF_GUIDE, both: `${BOTH}\n\n${DECK_GUIDE}\n${BRIEF_GUIDE}` };
+// ludify_guide: only the manuals the format needs. With both the model hears first how the two go together.
+export const GUIDES = { deck: DECK_GUIDE, brief: BRIEF_GUIDE, both: `${BOTH_GUIDE}\n${DECK_GUIDE}\n${BRIEF_GUIDE}` };
 
 // Which of the two to make, the same words wherever a tool says it.
 const WHICH = 'A deck is a short game of cards that gets someone new to a topic into it, in about ten minutes; '
@@ -193,12 +200,12 @@ export function createServer(): McpServer {
   registerAppTool(server, 'ludify_render', {
     title: 'Show a Ludify deck or brief',
     description: 'Checks a Ludify deck (JSON) and plays it inline as cards the user can tap through, or checks a Ludify brief (JSON) and shows it inline as a page to browse. '
-      + 'Give a `deck` or a `brief`, not both in one call. If it can\'t be shown, returns the list of problems to fix. '
+      + 'Give a `deck`, a `brief`, or both when the user asked for both: one message then shows them under a Deck and a Brief tab. If it can\'t be shown, returns the list of problems to fix. '
       + 'For a deck, call it again with `attempt: 2` after fixing; from then on, cards that are still broken are left out with a note to the user. '
-      + 'Call ludify_guide first, with `format: "brief"` for a brief, and write to its format.',
+      + 'Call ludify_guide first, with `format: "brief"` for a brief or `"both"` for both, and write to its format.',
     inputSchema: z.object({
       deck: z.unknown().optional().describe('The deck: a JSON object with `lang`, `ui` and `worlds`, written to the format ludify_guide gives.'),
-      brief: z.unknown().optional().describe('The brief: a JSON object with `lang`, `depth`, `hero` and `parts`, written to the format ludify_guide gives with `format: "brief"`.'),
+      brief: z.unknown().optional().describe('The brief: a JSON object with `lang`, `depth`, `hero` and `parts`, written to the format ludify_guide gives with `format: "brief"`. With a `deck` in the same call, a card opens a section by naming its `id`.'),
       attempt: z.number().int().min(1).optional().describe('Which try at a deck this is: leave it out the first time, then 2, 3 and so on as the error asks. '
         + 'From 2 on, a deck that still has broken cards plays without them.'),
     }),

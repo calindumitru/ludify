@@ -364,6 +364,15 @@ const goodPills = (pills: Obj, bad: Set<string>) => Object.fromEntries(Object.en
 const SHAPE = 'a JSON object with `lang`, `depth`, `hero` and `parts`';
 const fail = (error: string): BriefResult => ({ ok: false, errors: [error], brief: null });
 
+/** The id of every section as the model wrote it, broken or not: a deck's card may name any of them.
+ * Null when a section's id can't be read, because a card may mean that one. */
+export function sectionIds(json: unknown): Set<string> | null {
+  let brief = json;
+  if (typeof json === 'string') try { brief = JSON.parse(json); } catch { return null; }
+  const ids = items(isObject(brief) && brief.parts).flatMap(p => (isObject(p) && Array.isArray(p.sections) ? p.sections : [null])).map(s => (isObject(s) ? s.id : null));
+  return ids.length && ids.every(id => typeof id === 'string') ? new Set(ids as string[]) : null;
+}
+
 // Never throws: whatever the input, the caller gets a result to show the model.
 export function validateBrief(json: unknown): BriefResult {
   try {

@@ -36,7 +36,9 @@ Changed since, for model-written decks:
 ## The brief
 
 The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the brief when the page's
-`<script type="application/json" id="brief">` block has one, and plays the deck otherwise.
+`<script type="application/json" id="brief">` block has one, and plays the deck otherwise. With both,
+`src/both.ts` puts them under a Deck and a Brief tab: a card's `brief` opens that section, a bar leads back to
+the card, and the brief's decisions open the deck's decision world.
 
 - `brief.schema.json` is the format, with one `oneOf` entry per block type (`p`, `h`, `list`,
   `steps`, `table`, `callout`, `terms`, `bars`, `range`, `stack`, `compare`, `calc`, `checklist`, `tabs`, `plan`).

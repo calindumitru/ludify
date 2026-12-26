@@ -10,7 +10,7 @@ import quick from '../fixtures/quick-brief.json' with { type: 'json' };
 import ro from '../fixtures/ro-brief.json' with { type: 'json' };
 import thorough from '../fixtures/thorough-brief.json' with { type: 'json' };
 import visuals from '../fixtures/visuals-brief.json' with { type: 'json' };
-import { validateBrief } from './validate-brief.ts';
+import { sectionIds, validateBrief } from './validate-brief.ts';
 
 type Json = any; // fixtures are edited freely to break them
 
@@ -667,5 +667,20 @@ describe('a partly broken brief', () => {
     expect(b.pills).toEqual({ ...quick.pills, good: { label: 'good', tone: 'unknown' }, you: { label: 'you', tone: 'unknown' } });
     expect(b.parts).toEqual(quick.parts);
     expect(b.skipped).toBeUndefined();
+  });
+});
+
+describe('sectionIds', () => {
+  it('has every section as the model wrote it, those left out for a problem too', () => {
+    const { brief } = validateBrief(emptySection);
+    const shown = brief!.parts.flatMap(p => p.sections.map(s => s.id)), written = [...sectionIds(emptySection)!];
+    expect(written.filter(id => !shown.includes(id))).toHaveLength(1);
+    expect([...sectionIds(JSON.stringify(brokenFrame))!]).toContain(brokenFrame.parts[0].sections[0].id);
+  });
+
+  it('says nothing when the sections, or one of their ids, can\'t be read', () => {
+    const noId: Json = structuredClone(quick);
+    delete noId.parts[1].sections[0].id;
+    for (const brief of [null, 42, 'not json', [], {}, { parts: [{}] }, { parts: [] }, noId]) expect(sectionIds(brief)).toBeNull();
   });
 });

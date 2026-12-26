@@ -1,5 +1,5 @@
-// Shows a brief on its own in the deck's page: its language and title, the deck's bar and buttons
-// put away, the brief drawn into main with its contents beside it, links opened the way the deck
+// Shows a brief: on its own in the deck's page, with its language and title and the deck's bar and buttons
+// put away, or under the Brief tab beside a deck (both.ts). The brief is drawn into main with its contents beside it, links opened the way the deck
 // opens them, and what the reader presses. A chat grows a message to fit its content, so main is a
 // scrolling area of a fixed height (brief.css): that is what lets the contents stay in view.
 import { readAloud } from './aloud.ts';
@@ -28,7 +28,7 @@ function pressVisual(target: Element): void {
 
 // Tabs: a press opens one and closes the rest. The arrow keys, Home and End go between them, and only
 // the open one is in the Tab order.
-function pressTab(target: Element): void {
+export function pressTab(target: Element): void {
   const pressed = target.closest<HTMLElement>('[role="tab"]');
   if (!pressed) return;
   for (const tab of pressed.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')) {
@@ -39,7 +39,7 @@ function pressTab(target: Element): void {
   }
 }
 
-function moveTab(e: KeyboardEvent): void {
+export function moveTab(e: KeyboardEvent): void {
   const tab = (e.target as Element).closest('[role="tab"]');
   if (!tab || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
   const tabs = [...tab.parentElement!.querySelectorAll<HTMLElement>('[role="tab"]')], i = tabs.indexOf(tab as HTMLElement);
@@ -108,10 +108,20 @@ export function showBrief(brief: Brief): void {
   document.documentElement.lang = deckLang(brief.lang);
   document.body.classList.add('brief');
   for (const chrome of document.querySelectorAll<HTMLElement>('.bar, #nav')) chrome.hidden = true;
-  const main = document.getElementById('main')!, ui = mergeBriefUi(brief.ui);
-  main.innerHTML = briefHtml(brief);
+  const main = document.getElementById('main')!;
+  drawBrief(brief, document.body, main);
   document.title = main.querySelector('h1')!.textContent!;
-  document.addEventListener('click', e => {
+}
+
+/** What the page around a brief can do with it: go to a section by its id, and stop reading aloud. */
+export type BriefPage = { goTo(id: string): void; stop(): void };
+
+/** Draws the brief into `main`, which `root` holds; `root` has the class `brief` and is on show, because the
+ * saved place needs its measures. */
+export function drawBrief(brief: Brief, root: HTMLElement, main: HTMLElement): BriefPage {
+  const ui = mergeBriefUi(brief.ui);
+  main.innerHTML = briefHtml(brief);
+  root.addEventListener('click', e => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
     if (a) openLink(e, a);
     else {
@@ -124,19 +134,20 @@ export function showBrief(brief: Brief): void {
   scrollTo(0, 0);
   const key = placeKey(brief.parts);
   answers(main, key, ui); // before the place, because the numbers can change how tall the text is
-  readAloud(main, document.documentElement.lang, ui);
-  sideContents(key, brief, main);
+  const stop = readAloud(main, deckLang(brief.lang), ui);
+  return { goTo: sideContents(key, brief, main), stop };
 }
 
 // The contents beside main: marks the section being read, goes to a chosen one, and keeps the place.
-function sideContents(key: string, brief: Brief, main: HTMLElement): void {
+// Returns the way to a section, by its id. Out of sight, main has no measures, so nothing moves the place then.
+function sideContents(key: string, brief: Brief, main: HTMLElement): (id: string) => void {
   const nav = document.createElement('nav');
   nav.className = 'b-nav';
   nav.innerHTML = contentsHtml(brief);
   main.before(nav);
   // main scrolls, so it takes the keyboard's scroll keys, and a name for whoever lands on it.
   main.tabIndex = 0;
-  main.setAttribute('aria-label', document.title);
+  main.setAttribute('aria-label', main.querySelector('h1')!.textContent!);
   const opener = nav.querySelector<HTMLElement>('.b-open')!, toc = nav.querySelector<HTMLElement>('.b-toc')!;
   nav.setAttribute('aria-label', opener.querySelector('span')!.textContent!);
   const entries = [...toc.querySelectorAll<HTMLElement>('[data-sec]')];
@@ -176,6 +187,7 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): void {
   };
 
   main.addEventListener('scroll', () => {
+    if (!main.clientWidth) return;
     const was = marked;
     show(mark.moved({ ...spot(), tops: sections.map(startOf) }));
     if (marked !== was) keep();
@@ -222,9 +234,14 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): void {
   const again = () => { const i = mark.chosen(); if (i !== null) goTo(i); };
   let width = main.clientWidth;
   const sizes = new ResizeObserver(() => {
+    if (!main.clientWidth) return;
     if (main.clientWidth !== width) { width = main.clientWidth; again(); }
     else mark.settle(spot());
   });
   for (const e of [main, ...main.children]) sizes.observe(e);
   void document.fonts.ready.then(again);
+  return id => {
+    const i = sections.findIndex(s => s.id === `sec-${id}`);
+    if (i >= 0) jump(i);
+  };
 }

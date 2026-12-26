@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import worker from './index.ts';
-import { checkBadBrief, checkBigBrief, checkBothGuides, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkGuideThenBrief, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkPartialBrief, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
+import { checkBadBrief, checkBigBrief, checkBothGuides, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkGuideThenBrief, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkPartialBrief, checkTool, checkValid, connect, loadBoth, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
+import type { Brief } from '@ludify/deck/validate-brief';
 import { plan, PLAYER_URI, render, renderCall } from './server.ts';
 
 // The Worker's own fetch handler, called in-process: the same requests `wrangler dev` would get.
@@ -82,7 +83,7 @@ describe('ludify_guide over MCP', () => {
 describe('ludify_render over MCP', () => {
   it('lists a read-only tool that opens the deck player', async () => {
     const c = await client();
-    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v12.html');
+    expect(await checkTool(c)).toBe('ui://ludify/deck-player-v13.html');
   });
 
   it('plays a valid deck: the deck goes to the player in _meta', async () => {
@@ -214,12 +215,58 @@ describe('renderCall', () => {
     }
   });
 
-  it('plays the deck of a call that has both, and says the brief is not shown', async () => {
-    const deck = await loadDeck('quick-deck.json');
-    const out = await renderCall({ deck, brief: await loadDeck('quick-brief.json') });
-    expect(out._meta).toEqual({ deck });
-    expect((out.content[0] as { text: string }).text).toBe('The deck is playing inline: 8 cards in 2 worlds.');
-    expect((out.content[1] as { text: string }).text).toMatch(/^The brief was not shown: /);
+  const text = (out: Awaited<ReturnType<typeof renderCall>>) => out.content.map(c => (c as { text: string }).text).join('\n');
+
+  it('shows a deck and a brief in one call, each card with its link', async () => {
+    const { deck, brief } = await loadBoth('quick');
+    const out = await renderCall({ deck, brief });
+    expect(out.isError).toBeUndefined();
+    expect(out._meta).toEqual({ deck, brief });
+    expect(text(out)).toBe('The deck is playing inline: 8 cards in 2 worlds.\nThe brief is in the Brief tab beside it: 8 sections in 4 parts.');
+  });
+
+  it('turns down a link to a section that was never in the brief, and leaves that card out from attempt 2 on', async () => {
+    const { deck, brief } = await loadBoth('quick');
+    deck.worlds[0].cards[1].brief = 'runing';
+    const first = await renderCall({ deck, brief });
+    expect(first.isError).toBe(true);
+    expect(first._meta).toBeUndefined();
+    expect(text(first)).toContain('\n- world 1, card 2: `brief` is "runing", which isn\'t a section of the brief;');
+    expect(text(first)).toMatch(/This call had a brief too: send it again with the deck\.$/);
+    const second = await renderCall({ deck, brief, attempt: 2 });
+    expect(second._meta).toMatchObject({ deck: { skipped: [{ world: 1, card: 2 }] }, brief });
+  });
+
+  it('keeps a card whose section was left out for the brief\'s own problems', async () => {
+    const { deck, brief } = await loadBoth('quick');
+    brief.parts[0].sections[1].blocks = [{ type: 'panels' }];
+    const out = await renderCall({ deck, brief });
+    expect(out.isError).toBeUndefined();
+    const meta = out._meta as { deck: unknown; brief: Brief };
+    expect(meta.deck).toEqual(deck);
+    expect(meta.brief.parts.flatMap(p => p.sections.map(s => s.id))).not.toContain('running');
+    expect(meta.brief.skipped).toHaveLength(1);
+    expect(text(out)).toMatch(/Tell the user in one line that some of the brief is left out; call ludify_render again, with the deck and the brief, only if they ask/);
+  });
+
+  it('plays a good deck alone when its brief is broken, and has the model say so in one line', async () => {
+    const { deck, brief } = await loadBoth('quick');
+    delete brief.hero.disclaimer;
+    for (const bad of [brief, 'not json', 42, []]) {
+      const out = await renderCall({ deck, brief: bad });
+      expect(out.isError).toBeUndefined();
+      expect(out._meta).toEqual({ deck });
+      expect(text(out)).toMatch(/^The deck is playing inline: 8 cards in 2 worlds\.\nThe brief was not shown, so the deck plays without it\. It has these problems:\n- .*\nTell the user in one line that the brief is missing; call ludify_render again, with the deck and the brief, only if they ask for it\.$/s);
+    }
+  });
+
+  it('lists the problems of both when the deck can\'t play', async () => {
+    const { deck, brief } = await loadBoth('quick');
+    deck.worlds[0].cards[1].right = 9;
+    delete brief.hero.disclaimer;
+    const out = await renderCall({ deck, brief });
+    expect(out.isError).toBe(true);
+    expect(text(out)).toMatch(/- world 1, card 2: `right`.*\n.*This call had a brief too: fix these problems in it, and send it again with the deck:\n- .*`hero\.disclaimer`/s);
   });
 
   it('shows all of a brief that is over a cap, and reports it', async () => {

@@ -27,12 +27,12 @@ as is.
   a Check-yourself world, and the deck JSON Schema. `"brief"` is [brief-guide.md](brief-guide.md): the
   brief's shape, the answer, which block for what, the calm and voice rules, decisions and the action
   plan, sources, briefs from existing research, the English strings, a whole quick brief and the brief
-  JSON Schema. `"both"` is the two after a line on sending them in two calls. The model calls it right
-  before writing. `scripts/build-guide.ts` writes both into `src/guide.gen.ts` (not committed), and
+  JSON Schema. `"both"` is the two after [both-guide.md](both-guide.md): one call, each written on its own, and how a card names its section. The model calls it right
+  before writing. `scripts/build-guide.ts` writes all three into `src/guide.gen.ts` (not committed), and
   `src/guide.test.ts` fails when a schema, the English strings, an example or the brief's block table
   drifts from `@ludify/deck`.
 - `ludify_render({deck?, brief?, attempt?})`: with a `deck`, checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
-  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v12.html`),
+  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v13.html`),
   which plays it inline. On attempt 1 (the default), an invalid deck comes back as a tool error listing
   every problem, one per line, pointing to `ludify_guide` and asking for `attempt: 2`. The server
   keeps nothing between calls, so the model counts the attempts. From attempt 2 on, a deck with
@@ -47,7 +47,9 @@ as is.
   minutes: `brief.skipped` names each section that is left out or missing something, which the player
   shows as a note at the top in the brief's language, and the text gives the model the exact errors.
   Only a broken frame (hero, parts or the limits section) is a tool error listing every problem. Neither is
-  a tool error. With both, only the deck plays, and the text tells the model so.
+  a tool error. With both, the player shows them under two tabs (`_meta.deck` and `_meta.brief`). A card whose `brief` names a section
+  that was never in the brief is a broken card. The brief's own problems never stop the deck: with no brief to show, the deck
+  plays alone and the text has the model say so in one line.
 
 ## The narrowing form
 
@@ -61,8 +63,8 @@ Bump the version in `FORM_URI` when a change can't work with an old page.
 
 `scripts/build-player.ts` takes the page `buildDeck` writes, leaves its deck block empty, adds the
 host bridge (`src/player/bridge.ts`) before the engine and wraps the engine in `window.ludifyBoot`.
-The bridge connects to the host, waits for `ludify_render`'s result, writes the deck or the brief
-into its JSON block, routes links through the host's `openLink`, and starts the engine. The page goes into
+The bridge connects to the host, waits for `ludify_render`'s result, writes the deck, the brief or both
+into their JSON blocks, routes links through the host's `openLink`, and starts the engine. The page goes into
 `src/player.gen.ts` (not committed), because a Worker can't read files or run esbuild. Hosts cache
 the page by its URI: bump the `v1` in `PLAYER_URI` when a change can't work with an old page.
 The page asks the host for clipboard write access (`_meta.ui.permissions`), for the Copy buttons of a brief's action plan.
@@ -78,7 +80,7 @@ From the repo root:
   then `ludify_render` with `packages/deck/fixtures/quick-deck.json`, a broken copy on attempts 1 and 2, and
   `partial-deck.json` on attempt 2, then briefs: the thorough fixture, one of 60 KB, three partly
   broken ones, one with a broken frame, one broken all over,
-  and neither a deck nor a brief) and `scripts/player-check.ts` (the
+  a deck and a brief in one call, and neither) and `scripts/player-check.ts` (the
   results, the partial deck too, played in a stand-in host at 375 px, with Send to chat posting
   the picks to the host, and `learn-deck.json` with a broken recall card, posting the ticked
   threads; cards marked Go deeper, kept on reopening and posted by both buttons; screenshots in `packages/server/dist/shots/player/`), then
@@ -87,6 +89,9 @@ From the repo root:
   overlap, the stacked bars' lengths, the calculator, checklist and tabs by keyboard and kept on reopening, the action plan's ticks, steps and Copy by keyboard with the clipboard working and blocked, the read-aloud buttons by keyboard, no English in the Romanian one, the hostile one as plain text, the partly broken ones under their note; the "You wanted more on" links; the side contents in view to
   the end, by keyboard, and back at the saved place on reopening; screenshots in
   `packages/server/dist/shots/brief/`), then
+  `scripts/both-check.ts` (a deck and its brief under two tabs, at 375 and 1024 px, light and dark, in English and Romanian:
+  from a card to its section and back by keyboard with a half-made answer kept, read-aloud stopped by a switch of tabs, the
+  way to the decision world, and both places kept on reopening; screenshots in `packages/server/dist/shots/both/`), then
   `scripts/form-check.ts` (the narrowing form in the stand-in host, filled by keyboard alone at
   375 px, as Claude and as a host that sends at once, and at 1024 px dark with reduced motion, and in Romanian;
   screenshots in `packages/server/dist/shots/form/`).

@@ -11,6 +11,21 @@ const fixture = (name: string) => new URL(`../../deck/fixtures/${name}`, import.
 /** A deck or brief from packages/deck/fixtures/. */
 export const loadDeck = async (name: string) => JSON.parse(await readFile(fixture(name), 'utf8'));
 
+// Which section of the brief each card names, by world and card, when a deck and a brief go in one call.
+const LINKS = {
+  quick: { '0:0': 'install', '0:1': 'running', '0:2': 'kinds', '1:0': 'insulation', '1:2': 'plan' },
+  ro: { '0:0': 'fixare', '0:3': 'etape', '1:0': 'seara' },
+};
+/** The deck and brief fixtures on one topic, the deck's cards linked to the brief. */
+export async function loadBoth(name: keyof typeof LINKS) {
+  const [deck, brief] = await Promise.all([loadDeck(`${name}-deck.json`), loadDeck(`${name}-brief.json`)]);
+  for (const [at, id] of Object.entries(LINKS[name])) {
+    const [w, c] = at.split(':').map(Number);
+    deck.worlds[w].cards[c].brief = id;
+  }
+  return { deck, brief };
+}
+
 // A broken copy of the quick fixture: three problems, each in a different place.
 export async function brokenDeck() {
   const deck = await loadDeck('quick-deck.json');
@@ -59,11 +74,22 @@ export async function checkGuide(client: Client) {
   return text;
 }
 
+// A deck and a brief in one call: both reach the player.
+export async function checkBoth(client: Client) {
+  const { deck, brief } = await loadBoth('quick');
+  const result = await client.callTool({ name: 'ludify_render', arguments: { deck, brief } });
+  const text = textOf(result.content);
+  assert.notEqual(result.isError, true, text);
+  assert.deepEqual(result._meta, { deck, brief }, 'the deck and the brief reach the player in _meta');
+  assert.match(text, /8 cards in 2 worlds[\s\S]*Brief tab beside it: 8 sections/);
+  return text;
+}
+
 // ludify_guide for both: how to send the two, then both manuals.
 export async function checkBothGuides(client: Client) {
   const text = await guideText(client, { format: 'both' });
   assert.ok(text.endsWith(`${await manual('guide.md')}\n${await manual('brief-guide.md')}`), 'both manuals, as they are');
-  assert.match(text.slice(0, 600), /two calls/, 'ludify_render shows one at a time');
+  assert.match(text.slice(0, 600), /one `ludify_render` call/, 'the two go in one call');
   return text;
 }
 

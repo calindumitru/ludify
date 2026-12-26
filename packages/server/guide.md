@@ -150,7 +150,8 @@ ask for another. Set `lang` to its BCP 47 tag (`"en"`, `"ro"`, `"pt-BR"`).
 
 When the deck isn't in English, also translate every one of the engine's strings below into the
 deck's language and put them in `ui` under the same keys, keeping each `{n}`, `{m}`, `{i}`,
-`{w}` and `{v}` slot as it is. A string you leave out shows in English.
+`{w}`, `{v}`, `{s}` and `{h}` slot as it is. A string you leave out shows in English. `deckTab`, `briefTab`,
+`moreInBrief`, `backToCard` and `toPicks` show only when a brief goes in the same call; leave them out otherwise.
 
 ## Decks from existing research
 
@@ -320,6 +321,11 @@ language.
   "marksIntro": "I want more on:",
   "writeBrief": "Write the brief",
   "briefRequest": "Write me the brief for this Ludify deck.",
+  "deckTab": "Deck",
+  "briefTab": "Brief",
+  "moreInBrief": "📖 More in the brief: {s} →",
+  "backToCard": "↩ Back to your card: {h}",
+  "toPicks": "Make your picks in the deck: “{w}” →",
   "whyRight": "right first try",
   "whyTried": "for trying",
   "whyClose": "close guess",
@@ -793,6 +799,11 @@ it, `from` or `threads` on the summary to match the ending, where `summary.from`
         "marksIntro": { "$ref": "#/$defs/plain" },
         "writeBrief": { "$ref": "#/$defs/plain" },
         "briefRequest": { "$ref": "#/$defs/plain" },
+        "deckTab": { "$ref": "#/$defs/plain" },
+        "briefTab": { "$ref": "#/$defs/plain" },
+        "moreInBrief": { "$ref": "#/$defs/plain" },
+        "backToCard": { "$ref": "#/$defs/plain" },
+        "toPicks": { "$ref": "#/$defs/plain" },
         "whyRight": { "$ref": "#/$defs/plain" },
         "whyTried": { "$ref": "#/$defs/plain" },
         "whyClose": { "$ref": "#/$defs/plain" },
@@ -850,7 +861,12 @@ it, `from` or `threads` on the summary to match the ending, where `summary.from`
         },
         "p": { "description": "the body: text, or a list of paragraphs", "$ref": "#/$defs/texts" },
         "ul": { "description": "a list of bullet points", "$ref": "#/$defs/textList" },
-        "more": { "description": "detail behind a tap: text, or a list of paragraphs", "$ref": "#/$defs/texts" }
+        "more": { "description": "detail behind a tap: text, or a list of paragraphs", "$ref": "#/$defs/texts" },
+        "brief": {
+          "description": "the `id` of the section of the brief, sent in the same call, that says more on this card",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+        }
       }
     },
     "stringTag": {
