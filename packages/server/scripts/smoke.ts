@@ -1,11 +1,11 @@
 // Smoke test: starts the Worker in `wrangler dev` (the real Workers runtime, locally) and calls
-// ludify_plan (a plan with extras, one in Romanian, then bad extras), ludify_guide, then ludify_render over MCP: the quick fixture deck; a broken copy on attempt 1 and,
+// ludify_plan (a plan with extras, one in Romanian, then bad extras), ludify_guide for a deck, for both and for a brief (whose example it renders), then ludify_render over MCP: the quick fixture deck; a broken copy on attempt 1 and,
 // with its deck-level problem, on attempt 2; a deck with broken cards on attempt 2 (partial); then a brief
 // on its own, one of 60 KB, two partly broken ones, one with a broken frame, one broken all over, and neither a deck nor a brief.
 // Usage: node scripts/smoke.ts [port]   (default 8791; run `npm run build` first)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { checkBadBrief, checkBigBrief, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkInvalid, checkNeither, checkPlan, checkPlanErrors, checkPlanRo, checkPartial, checkPartialBrief, checkTool, checkValid, connect } from './render-checks.ts';
+import { checkBadBrief, checkBigBrief, checkBothGuides, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkGuideThenBrief, checkInvalid, checkNeither, checkPlan, checkPlanErrors, checkPlanRo, checkPartial, checkPartialBrief, checkTool, checkValid, connect } from './render-checks.ts';
 
 const port = Number(process.argv[2] ?? 8791);
 const base = `http://127.0.0.1:${port}`;
@@ -46,6 +46,10 @@ try {
   t = Date.now();
   const guide = await checkGuide(client);
   console.log(`ok: ludify_guide returns the manual (${Date.now() - t} ms): ${guide.length} characters`);
+  console.log(`ok: ludify_guide for both returns the two manuals: ${(await checkBothGuides(client)).length} characters`);
+  t = Date.now();
+  const briefGuide = await checkGuideThenBrief(client);
+  console.log(`ok: ludify_guide for a brief (${briefGuide.text.length} characters), then ludify_render with its example (${Date.now() - t} ms): ${briefGuide.shown}`);
   const uri = await checkTool(client);
   console.log(`ok: ludify_render is listed, read-only, opens ${uri}`);
   t = Date.now();

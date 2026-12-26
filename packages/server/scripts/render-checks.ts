@@ -39,18 +39,45 @@ export async function checkTool(client: Client) {
   return uri!;
 }
 
-// ludify_guide: a read-only tool with no arguments that returns the whole manual as text.
+const manual = (name: string) => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
+const guideText = async (client: Client, args: { format?: string }) => {
+  const result = await client.callTool({ name: 'ludify_guide', arguments: args });
+  assert.notEqual(result.isError, true, textOf(result.content));
+  return textOf(result.content);
+};
+
+// ludify_guide with no format, or "deck": a read-only tool that returns the whole deck manual as text.
 export async function checkGuide(client: Client) {
   const { tools } = await client.listTools();
   const tool = tools.find(t => t.name === 'ludify_guide');
   assert.ok(tool, 'ludify_guide is listed');
   assert.equal(tool.annotations?.readOnlyHint, true, 'ludify_guide is read-only');
   assert.match(tool.description ?? '', /ludify_plan/, 'ludify_guide says when to skip ludify_plan');
-  const result = await client.callTool({ name: 'ludify_guide', arguments: {} });
-  assert.notEqual(result.isError, true, textOf(result.content));
-  const text = textOf(result.content);
-  assert.equal(text, await readFile(new URL('../guide.md', import.meta.url), 'utf8'), 'the manual is guide.md as it is');
+  const text = await guideText(client, {});
+  assert.equal(text, await manual('guide.md'), 'the manual is guide.md as it is');
+  assert.equal(await guideText(client, { format: 'deck' }), text, '"deck" is the default');
   return text;
+}
+
+// ludify_guide for both: how to send the two, then both manuals.
+export async function checkBothGuides(client: Client) {
+  const text = await guideText(client, { format: 'both' });
+  assert.ok(text.endsWith(`${await manual('guide.md')}\n${await manual('brief-guide.md')}`), 'both manuals, as they are');
+  assert.match(text.slice(0, 600), /two calls/, 'ludify_render shows one at a time');
+  return text;
+}
+
+// What a model does for a brief: reads the manual, then sends a brief. The one it sends is the manual's own example.
+export async function checkGuideThenBrief(client: Client) {
+  const text = await guideText(client, { format: 'brief' });
+  assert.equal(text, await manual('brief-guide.md'), 'the manual is brief-guide.md as it is');
+  const json = /\n## A whole quick brief\n[\s\S]*?```json\n([\s\S]*?)\n```/.exec(text)?.[1];
+  assert.ok(json, 'the manual has an example brief');
+  const brief = JSON.parse(json);
+  const result = await client.callTool({ name: 'ludify_render', arguments: { brief } });
+  assert.notEqual(result.isError, true, textOf(result.content));
+  assert.deepEqual(result._meta, { brief }, 'the whole example reaches the player');
+  return { text, shown: textOf(result.content) };
 }
 
 export async function checkValid(client: Client, uri: string) {
@@ -184,6 +211,7 @@ export async function checkBadBrief(client: Client) {
   assert.deepEqual(lines, validateBrief(brief).errors, 'the error text lists exactly what validateBrief found');
   assert.equal(lines.length, 3, text);
   assert.match(text, /call ludify_render again with the whole brief/);
+  assert.match(text, /ludify_guide with `format: "brief"`/, 'the error points to the brief manual');
   assert.deepEqual(result._meta, { format: 'brief' }, 'the player learns only that it was a brief');
   return text;
 }

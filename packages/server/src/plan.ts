@@ -173,8 +173,8 @@ ${qs.map((q, i) => `${i + 1}. ${q}`).join('\n')}
 
 The research method, once you have the answers:
 - Scope: research what the user is deciding, at the depth they chose (quick if they didn't say), skipping what they already know, and fitting their answers to the topic questions.
-- Search: the options they are choosing between, what each costs and what it leads to, the evidence on the effects that matter for the decision, and the common beliefs the evidence doesn't support. A thorough deck searches wider and reads more primary sources.
+- Search: the options they are choosing between, what each costs and what it leads to, the evidence on the effects that matter for the decision, and the common beliefs the evidence doesn't support. A thorough search goes wider and reads more primary sources.
 - Sources: prefer primary ones (official bodies, regulators, makers' specifications, the study itself) and peer-reviewed research, then reviews of that research. Treat vendor and marketing claims as claims. Note the source and its link for every number and fact you will use.
-- Gaps: keep a list of what the evidence can't settle, what stays unverified and what depends on the user's own situation; the deck ends on it.
-- Then call ludify_guide right before you write the deck, and write it to that manual.`;
+- Gaps: keep a list of what the evidence can't settle, what stays unverified and what depends on the user's own situation; the deck or the brief says it at the end.
+- Then call ludify_guide right before you write, and write to that manual: with format "brief" if the user asked for a brief, format "both" if they asked for a deck and a brief, and no format for a deck.`;
 }

@@ -1,18 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import schema from '@ludify/deck/deck.schema.json' with { type: 'json' };
+import briefSchema from '@ludify/deck/brief.schema.json' with { type: 'json' };
 import { validateDeck } from '@ludify/deck/validate';
-import { DEFAULT_UI } from '@ludify/deck/ui';
+import { BLOCK_TYPES, MARKERS, validateBrief, type Block, type Brief } from '@ludify/deck/validate-brief';
+import { DEFAULT_BRIEF_UI, DEFAULT_UI } from '@ludify/deck/ui';
 import { picksMessage, threadsMessage } from '@ludify/deck/picks';
 
 const guide = await readFile(new URL('../guide.md', import.meta.url), 'utf8');
+const briefGuide = await readFile(new URL('../brief-guide.md', import.meta.url), 'utf8');
 
 // The first ```json block after the `## <heading>` line.
 function guideBlock(md: string, heading: string): string {
   const at = md.indexOf(`\n## ${heading}\n`);
-  if (at < 0) throw new Error(`guide.md has no "## ${heading}" section`);
+  if (at < 0) throw new Error(`the manual has no "## ${heading}" section`);
   const block = /```json\n([\s\S]*?)\n```/.exec(md.slice(at));
-  if (!block) throw new Error(`guide.md's "## ${heading}" section has no json block`);
+  if (!block) throw new Error(`the manual's "## ${heading}" section has no json block`);
   return block[1];
 }
 
@@ -70,5 +73,64 @@ describe('the guide (guide.md)', () => {
   it('keeps the evidence rules: no points, badges or streaks, never "proven for ADHD"', () => {
     expect(guide).toContain('No points, badges or streaks');
     expect(guide).toContain('Never write that something is "proven for ADHD"');
+  });
+});
+
+describe('the brief guide (brief-guide.md)', () => {
+  const example = (): Brief => JSON.parse(guideBlock(briefGuide, 'A whole quick brief'));
+  const others = (): Block[] => JSON.parse(guideBlock(briefGuide, "Blocks the example doesn't use"));
+  const blocksOf = (b: Brief) => b.parts.flatMap(p => p.sections.flatMap(s => s.blocks));
+
+  it("embeds the validator's brief schema, unchanged", () => {
+    expect(JSON.parse(guideBlock(briefGuide, 'The brief schema')), 'copy packages/deck/brief.schema.json into brief-guide.md').toEqual(briefSchema);
+  });
+
+  it("embeds the engine's English strings for a brief, unchanged", () => {
+    expect(JSON.parse(guideBlock(briefGuide, "The engine's English strings")), 'copy DEFAULT_BRIEF_UI from packages/deck/src/ui.ts into brief-guide.md').toEqual(DEFAULT_BRIEF_UI);
+  });
+
+  it('gives the English of every `ui` key the schema allows', () => {
+    type Keys = { properties?: Record<string, Keys> };
+    const paths = (node: Keys, at = ''): string[] => Object.entries(node.properties ?? {}).flatMap(([k, v]) => (v.properties ? paths(v, `${at}${k}.`) : [`${at}${k}`]));
+    const given = (map: object, at = ''): string[] => Object.entries(map).flatMap(([k, v]) => (typeof v === 'object' ? given(v, `${at}${k}.`) : [`${at}${k}`]));
+    expect(given(JSON.parse(guideBlock(briefGuide, "The engine's English strings"))).sort()).toEqual(paths(briefSchema.$defs.ui as Keys).sort());
+  });
+
+  it('shows a whole quick brief that the validator accepts', () => {
+    expect(validateBrief(example()).errors).toEqual([]);
+  });
+
+  it("shows the blocks the example doesn't use, and the validator accepts them", () => {
+    const brief = example();
+    brief.parts[0].sections[0].blocks.push(...others());
+    expect(validateBrief(brief).errors).toEqual([]);
+  });
+
+  it('says when to use every block type, and shows each one', () => {
+    const at = briefGuide.indexOf('\n## Which block for what\n');
+    const table = briefGuide.slice(at, briefGuide.indexOf('\n## ', at + 1));
+    expect([...table.matchAll(/^\| [^|]+ \| `(\w+)` \|/gm)].map(m => m[1]).sort()).toEqual([...BLOCK_TYPES].sort());
+    expect([...new Set([...blocksOf(example()), ...others()].map(b => b.type))].sort()).toEqual([...BLOCK_TYPES].sort());
+  });
+
+  it('names both estimate markers, and every tone and source type', () => {
+    const d = briefSchema.$defs, callout = d.block.oneOf.find(b => b.title === 'A callout')!.properties as unknown as { tone: { enum: string[] } };
+    const rules = briefGuide.slice(0, briefGuide.indexOf('\n## The engine'));
+    for (const m of MARKERS) expect(rules).toContain(`\`{{${m}}}\``);
+    for (const name of [...d.pill.properties.tone.enum, ...callout.tone.enum, ...d.source.properties.type.enum]) expect(rules).toContain(`\`${name}\``);
+  });
+
+  it('writes no number of a chart anywhere else in the example', () => {
+    type Charted = { items: { v?: number; lo?: number; hi?: number }[] };
+    const brief = example(), charts = blocksOf(brief).filter(b => ['bars', 'range', 'stack'].includes(b.type));
+    const shown = charts.flatMap(b => (b as unknown as Charted).items.flatMap(i => [i.v, i.lo, i.hi])).filter(v => v !== undefined && v >= 100);
+    expect(shown).not.toEqual([]);
+    const rest = JSON.stringify(brief, (_, v) => (charts.some(c => c.type === v?.type) ? undefined : v));
+    for (const v of shown) expect(rest).not.toMatch(new RegExp(`\\b${v}\\b`));
+  });
+
+  it('keeps the evidence rules: no points, badges or streaks, never "proven for ADHD"', () => {
+    expect(briefGuide).toContain('No points, badges, streaks');
+    expect(briefGuide).toContain('Never write that something is "proven for ADHD"');
   });
 });

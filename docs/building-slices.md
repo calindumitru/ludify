@@ -129,7 +129,7 @@ points at the code the owner saw and the build is checked against it.
     dark, failing on unsafe markup or a page wider than the phone; its
     screenshots land in `packages/deck/dist/shots/<deck>/`. Smoke starts the
     MCP server in `wrangler dev` on port 8791, calls `ludify_plan` (with extras, in Romanian, then with bad
-    ones), `ludify_guide` and `ludify_render` over MCP
+    ones), `ludify_guide` (a deck, both, and a brief, whose example it renders) and `ludify_render` over MCP
     with `packages/deck/fixtures/quick-deck.json`, a broken copy of it on attempts 1 and 2, and
     `partial-deck.json` on attempt 2, and with briefs (a whole one, one of 60 KB, partly broken ones, a broken one),
     then plays the result in the deck player inside a stand-in host at
