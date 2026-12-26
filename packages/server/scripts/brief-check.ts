@@ -262,6 +262,7 @@ for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief', 'interacti
 // The contents by keyboard, and the place kept: the second-to-last section of a brief stays marked when
 // chosen, until the reader scrolls; reopening goes back to it; another
 // brief starts at its own top.
+const shortOf = (b: { parts: { sections: { id: string; short: string }[] }[] }, id: string) => b.parts.flatMap(p => p.sections).find(s => s.id === id)?.short;
 const quick = await loadDeck('quick-brief.json'), thorough = await loadDeck('thorough-brief.json');
 for (const width of [PHONE, DESKTOP]) {
   const name = `contents ${width}px`, phone = width < 640;
@@ -319,6 +320,31 @@ for (const width of [PHONE, DESKTOP]) {
   const got = await contents(blocked.frame);
   if (got.marked !== 'Insulation' || got.focus !== 'sec-insulation') errs.push(`${name}: with storage blocked, a click gives ${JSON.stringify(got)}`);
   await blocked.page.close();
+}
+
+// "You wanted more on": each link goes to its section, by keyboard and by tap; one whose section was left out is hidden.
+for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
+  const name = `wanted ${width}px ${dark ? 'dark' : 'light'}`, { page, frame } = await open(renderBrief(quick), name, width, dark, { storage: true });
+  const links = frame.locator('.b-want button'), said: string[] = [];
+  const top = await frame.locator('.b-want').evaluate(e => Math.round(e.getBoundingClientRect().top));
+  for (const [i, { l, section }] of (quick.wanted as { l: string; section: string }[]).entries()) {
+    if (await links.nth(i).textContent() !== l) errs.push(`${name}: link ${i + 1} reads "${await links.nth(i).textContent()}"`);
+    if (i) await links.nth(i).click(); else { await links.nth(i).focus(); await page.keyboard.press('Enter'); }
+    await page.waitForTimeout(120);
+    const got = await contents(frame), title = await frame.locator(`#sec-${section} h3`).evaluate(e => Math.round(e.getBoundingClientRect().top));
+    if (got.focus !== `sec-${section}` || shortOf(quick, section) !== got.marked || title < 0 || title > (width < 640 ? 520 : 600)) errs.push(`${name}: "${l}" went to ${JSON.stringify(got)}, its title at ${title}px`);
+    said.push(`${section} (title at ${title}px)`);
+  }
+  const small = await links.evaluateAll(x => x.map(e => e.getBoundingClientRect().height).filter(h => h < 44));
+  if (small.length) errs.push(`${name}: links lower than 44px: ${small.join(', ')}`);
+  await page.close();
+  const left = structuredClone(quick);
+  left.parts[0].sections[0].blocks = [7];
+  const cut = await open(renderBrief(left), `${name}, a section left out`, width, dark);
+  const rest = await cut.frame.locator('.b-want button').allInnerTexts();
+  if (JSON.stringify(rest) !== JSON.stringify([quick.wanted[1].l])) errs.push(`${name}: with its section left out, the links are ${JSON.stringify(rest)}`);
+  await cut.page.close();
+  console.log(`${name}: list ${top}px down; links go to ${said.join(', ')}; a link to a section left out is hidden`);
 }
 
 // What the reader operates, by keyboard alone; then the chat reopened, and the same with storage blocked.

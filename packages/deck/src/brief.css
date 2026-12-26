@@ -46,6 +46,9 @@ body.brief main:focus-visible{outline-offset:-3px}
 .brief .b-answer .ans-t{font-size:1.25rem;font-weight:700;line-height:1.35;margin-top:.2rem}
 .brief .ans-sure{display:flex;align-items:center;gap:.5rem;font-size:.95rem}
 .brief .ans-sure .pips{--wc:var(--w1)}
+.brief .b-want h2{font:700 .85rem/1.3 var(--f-body);color:var(--muted);margin:0}
+.brief .b-want ul{list-style:none;margin:0 0 .8rem;padding:0}
+.brief .b-want button{min-height:44px;padding:.3rem 0;border:0;background:none;font-weight:700;line-height:1.3;text-align:start;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
 .brief .b-disc{font-size:.88rem;color:var(--muted)}
 
 .brief .b-part{margin-top:2.4rem;border-top:3px solid var(--wc);padding-top:.6rem}

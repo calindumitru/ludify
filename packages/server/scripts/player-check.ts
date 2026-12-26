@@ -2,7 +2,8 @@
 // in headless Chromium at phone width: the deck shows, a link goes through the host, Send to chat
 // on the summary card posts the picks to the host as the user's message, a broken deck
 // shows a short note, a partial deck (attempt 2) names its cards left out at the top, a deck that ends
-// on a Check-yourself world posts the ticked threads, both endings stop on their summary card (at
+// on a Check-yourself world posts the ticked threads, cards marked Go deeper are kept and posted by Send to chat and
+// Write the brief, both endings stop on their summary card (at
 // phone and desktop width), a deck without that card still ends on its recap screen, and nothing
 // errors or scrolls sideways. Screenshots: dist/shots/player/.
 // Usage: node scripts/player-check.ts   (run `npm run build` first)
@@ -210,6 +211,90 @@ for (const [name, file] of [['picks', 'quick-deck.json'], ['threads', 'learn-dec
   await sideways(frame, `${at}, all done`);
   await page.screenshot({ path: `${shots}/ending-${name}-${width}-done.png` });
   console.log(`${at}: ${done.recap.length} recap points under Send to chat; forward "${early.next}", then ${JSON.stringify(done.next)}; width ${wide}`);
+  await page.close();
+}
+
+// The Go deeper mark: two cards marked, one marked and unmarked, the chat reopened, then what each button
+// posts, in English and in Romanian; a deck that ends on threads can send its marks alone.
+const shown = (frame: Frame) => frame.evaluate(() => {
+  const box = (e: Element) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+  return { marks: [...document.querySelectorAll('.marks li')].map(e => e.textContent), send: box(document.querySelector('[data-act="send"]')!), brief: box(document.querySelector('[data-act="brief"]')!) };
+});
+for (const [file, dark] of [['quick-deck.json', false], ['ro-deck.json', true], ['learn-deck.json', false]] as const) for (const width of [WIDTH, 1024]) {
+  const d = await loadDeck(file), ui = { ...DEFAULT_UI, ...d.ui }, at = `marks, ${file}, ${width}px`, result = await render(d);
+  const bad = (what: string) => errs.push(`${at}: ${what}`);
+  const first = await openInHost(browser, PLAYER_HTML, result, at, errs, { width, dark, storage: true });
+  const { page } = first, mark = (f: Frame) => f.locator('main .deeper');
+  await first.frame.locator('.world[data-world="0"]').click();
+  const xp = async (f: Frame) => f.locator('#xp').textContent();
+  const before = await xp(first.frame), top = await first.frame.locator('.bar').innerText();
+  if (await mark(first.frame).textContent() !== ui.goDeeper) bad(`the mark reads "${await mark(first.frame).textContent()}"`);
+  const plainCard = await first.frame.locator('#card').ariaSnapshot();
+  await mark(first.frame).focus();
+  await page.keyboard.press('Space');
+  if (await first.frame.evaluate(() => `${document.activeElement?.className} ${document.activeElement?.getAttribute('aria-pressed')}`) !== 'deeper true') bad('Space did not mark the card, or the focus moved');
+  if (await xp(first.frame) !== before || await first.frame.locator('.toast').count() || await first.frame.locator('.bar').innerText() !== top) bad('a mark was rewarded or counted');
+  if ((await first.frame.locator('#card').ariaSnapshot()).replace(' [pressed]', '') !== plainCard) bad('a mark changed the rest of the card');
+  const h = await mark(first.frame).evaluate(e => e.getBoundingClientRect().height);
+  if (h < 44) bad(`the mark is ${h}px tall`);
+  await sideways(first.frame, `${at}, a marked card`);
+  await page.screenshot({ path: `${shots}/mark-${file.slice(0, -5)}-${width}.png` });
+  await first.frame.locator('#next').click();
+  await mark(first.frame).click();
+  await mark(first.frame).click(); // changed their mind
+  await answer(first.frame);
+  await first.frame.locator('#next').click();
+  await mark(first.frame).click();
+  await answer(first.frame);
+  if (await mark(first.frame).getAttribute('aria-pressed') !== 'true') bad('answering the card lost its mark');
+
+  const { frame } = await openInHost(browser, PLAYER_HTML, result, at, errs, { width, dark, storage: true, again: page });
+  await frame.locator('.world[data-world="0"]').click();
+  while (!(await frame.locator('.where .w').textContent())!.includes('· 1/')) await frame.locator('[data-act="prev"]').click();
+  const kept: string[] = [];
+  for (let i = 0; i < 3; i++) { if (i) await frame.locator('#next').click(); kept.push((await mark(frame).getAttribute('aria-pressed'))!); }
+  if (kept.join() !== 'true,false,true') bad(`reopened, the marks are ${kept}`);
+  await frame.locator('.home-btn').click();
+  await playWorld(frame, 1, d.worlds[1].cards.length);
+  if (await mark(frame).count()) bad('the summary card can be marked');
+  const headings = [0, 2].map(i => d.worlds[0].cards[i].h), marks = [ui.marksIntro, ...headings.map(x => `- ${x}`)].join('\n');
+  const { marks: listed, send, brief } = await shown(frame);
+  if (JSON.stringify(listed) !== JSON.stringify(headings)) bad(`the summary lists ${JSON.stringify(listed)}`);
+  if (send.y > brief.y || (send.y === brief.y && send.x > brief.x) || Math.min(send.h, brief.h) < 44) bad(`Send to chat at ${JSON.stringify(send)}, Write the brief at ${JSON.stringify(brief)}`);
+  const threads = d.worlds[1].cards.at(-1).threads as string[] | undefined;
+  const posted = async (act: string, want: string) => {
+    await page.evaluate(() => { window.messages = []; });
+    await frame.locator(`[data-act="${act}"]`).click();
+    await page.waitForFunction(() => window.messages.length > 0, null, { timeout: 5000 }).catch(() => {});
+    const got = await page.evaluate(() => window.messages);
+    if (JSON.stringify(got) !== JSON.stringify([{ role: 'user', content: [{ type: 'text', text: want }] }])) bad(`${act} gave the host ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+    if (d.lang !== 'en') for (const k of ['picksIntro', 'skipped', 'threadsIntro', 'marksIntro', 'briefRequest'] as const) if (JSON.stringify(got).includes(DEFAULT_UI[k])) bad(`${act} posts English: "${DEFAULT_UI[k]}"`);
+    await frame.waitForFunction(s => document.getElementById('sent')?.textContent === s, ui.sent, { timeout: 2000 }).catch(() => bad(`no note after ${act}`));
+  };
+  let main = '';
+  if (threads) {
+    await posted('send', marks);
+    await posted('brief', `${ui.briefRequest}\n\n${marks}`);
+    await frame.locator('[data-thread="1"]').click();
+    main = `${ui.threadsIntro}\n- ${threads[1]}`;
+  } else main = [ui.picksIntro, ...d.worlds[1].cards.filter((c: { type: string }) => c.type === 'decide').map((c: { short: string; opts: string[] }) => `- ${c.short}: ${c.opts[0]}`)].join('\n');
+  await posted('send', `${main}\n\n${marks}`);
+  await posted('brief', `${ui.briefRequest}\n\n${main}\n\n${marks}`);
+  const w = await sideways(frame, `${at}, summary`);
+  await page.locator('iframe').evaluate(e => { e.style.height = '1100px'; });
+  await page.setViewportSize({ width, height: 1100 });
+  await page.screenshot({ path: `${shots}/marked-${file.slice(0, -5)}-${width}.png` });
+  console.log(`${at}: marks kept on reopening (${kept}); both buttons post them; Send to chat ${Math.round(send.w)}x${Math.round(send.h)} at ${Math.round(send.x)},${Math.round(send.y)}, Write the brief ${Math.round(brief.w)}x${Math.round(brief.h)} at ${Math.round(brief.x)},${Math.round(brief.y)}; width ${w}`);
+
+  // Start over clears the marks; with nothing marked or ticked, Write the brief still asks.
+  await frame.locator('.home-btn').click();
+  await frame.locator('[data-act="reset"]').click();
+  await frame.locator('[data-act="reset"]').click();
+  await playWorld(frame, 1, d.worlds[1].cards.length);
+  if (await frame.locator('.marks').count()) bad('Start over kept the marks');
+  if (threads && !(await frame.locator('[data-act="send"]').isDisabled())) bad('Send to chat is on with nothing ticked or marked');
+  await posted('brief', threads ? ui.briefRequest : `${ui.briefRequest}\n\n${main}`);
+  if (!threads) await posted('send', main);
   await page.close();
 }
 

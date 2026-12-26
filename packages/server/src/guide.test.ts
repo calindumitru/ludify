@@ -5,7 +5,7 @@ import briefSchema from '@ludify/deck/brief.schema.json' with { type: 'json' };
 import { validateDeck } from '@ludify/deck/validate';
 import { BLOCK_TYPES, MARKERS, validateBrief, type Block, type Brief } from '@ludify/deck/validate-brief';
 import { DEFAULT_BRIEF_UI, DEFAULT_UI } from '@ludify/deck/ui';
-import { picksMessage, threadsMessage } from '@ludify/deck/picks';
+import { joinParts, markedCards, marksMessage, picksMessage, threadsMessage } from '@ludify/deck/picks';
 
 const guide = await readFile(new URL('../guide.md', import.meta.url), 'utf8');
 const briefGuide = await readFile(new URL('../brief-guide.md', import.meta.url), 'utf8');
@@ -70,6 +70,18 @@ describe('the guide (guide.md)', () => {
     expect(shown, 'update the example in "## Answering a threads message"').toBe(threadsMessage(threads, [0, 2], DEFAULT_UI.threadsIntro));
   });
 
+  it('shows the brief request exactly as Write the brief writes it, and sends the model to the brief manual', () => {
+    const at = guide.indexOf('\n## Answering a brief request\n'), section = guide.slice(at, guide.indexOf('\n## ', at + 1));
+    const deck = JSON.parse(guideBlock(guide, 'A whole quick deck'));
+    const summary = deck.worlds.at(-1).cards.at(-1);
+    const sent = joinParts(DEFAULT_UI.briefRequest,
+      picksMessage(deck.worlds, summary.from, { 'decide:0': 1, 'decide:2': 0 }, { intro: DEFAULT_UI.picksIntro, skipped: DEFAULT_UI.skipped }),
+      marksMessage(markedCards(deck.worlds, { 'costs:0': 1, 'costs:7': 1 }), DEFAULT_UI.marksIntro));
+    expect(/```text\n([\s\S]*?)\n```/.exec(section)?.[1]).toBe(sent);
+    expect(section).toContain('`format: "brief"`');
+    expect(briefGuide).toMatch(/^## Briefs after a deck$/m);
+  });
+
   it('keeps the evidence rules: no points, badges or streaks, never "proven for ADHD"', () => {
     expect(guide).toContain('No points, badges or streaks');
     expect(guide).toContain('Never write that something is "proven for ADHD"');
@@ -103,6 +115,12 @@ describe('the brief guide (brief-guide.md)', () => {
   it("shows the blocks the example doesn't use, and the validator accepts them", () => {
     const brief = example();
     brief.parts[0].sections[0].blocks.push(...others());
+    expect(validateBrief(brief).errors).toEqual([]);
+  });
+
+  it('shows a `wanted` list that fits the example', () => {
+    const brief = { ...example(), ...JSON.parse(`{${guideBlock(briefGuide, 'Briefs after a deck')}}`) };
+    expect(brief.wanted).toHaveLength(2);
     expect(validateBrief(brief).errors).toEqual([]);
   });
 

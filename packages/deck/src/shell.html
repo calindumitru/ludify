@@ -110,6 +110,14 @@ h1 em{font-style:normal;color:var(--w1)}
 .opt .lean{margin-left:auto;font:600 .68rem var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--wc);white-space:nowrap;max-width:40%;overflow:hidden;text-overflow:ellipsis}
 .go{display:inline-flex;align-items:center;gap:.4rem;border:0;border-radius:12px;padding:.75rem 1.1rem;background:var(--ink);color:var(--paper);font:800 1rem var(--f-body);cursor:pointer}
 .go[disabled]{opacity:.35;cursor:default}
+.go.quiet{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.send{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.5rem}
+/* The Go deeper mark, a small tick box in grey: there to use, never pressing. */
+.deeper{display:flex;align-items:center;gap:.5rem;width:fit-content;min-height:44px;margin:.5rem 0 -.6rem;padding:0;border:0;background:none;color:var(--muted);font:700 .88rem var(--f-body);text-align:start;cursor:pointer}
+.deeper::before{content:"";flex-shrink:0;display:grid;place-items:center;width:1.15rem;height:1.15rem;border:1.5px solid currentColor;border-radius:5px;font-size:.8rem;line-height:1}
+.deeper[aria-pressed="true"]{color:var(--wc)}
+.deeper[aria-pressed="true"]::before{content:"✓";content:"✓" / "";background:var(--ws)}
+.marks p{font-weight:700;margin:.8rem 0 .2rem}
 .fb{border-radius:12px;padding:.75rem .9rem;margin-top:.6rem;animation:in .2s ease}
 .fb.ok{background:var(--oks)} .fb.no{background:var(--bads)} .fb.info{background:var(--ws)}
 .fb b{display:block;margin-bottom:.2rem}

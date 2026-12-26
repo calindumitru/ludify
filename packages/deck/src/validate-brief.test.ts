@@ -514,6 +514,18 @@ it('lists every problem at once, in the order of the brief', () => {
   }).map(e => e.split(':')[0])).toEqual(['brief', 'part 1, section 1, block 1', 'part 2, section 1, block 1, item 2', 'part 3, section 1']);
 });
 
+describe('what the reader wanted more on', () => {
+  it('names a topic in plain words and a section of the brief', () => {
+    expect(errorsAfter(b => { delete b.wanted; })).toEqual([]);
+    expect(errorsAfter(b => { b.wanted = [{ l: '**Price**', section: 'install' }, { l: 'Price' }, { l: 'Price', section: 'nope' }]; })).toEqual([
+      'wanted topic 1: `l` must be plain text without HTML tags, Markdown or {{…}}.',
+      'wanted topic 2: `section` is missing; add the `id` of the section that goes deepest on it.',
+      'wanted topic 3: `section` is "nope", which isn\'t a section of this brief; use a section\'s `id`.',
+    ]);
+    expect(errorsAfter(b => { b.wanted = 'Price'; })).toHaveLength(1);
+  });
+});
+
 describe('a partly broken brief', () => {
   const partial = (edit: (brief: Json) => void, base: Json = quick) => {
     const brief = structuredClone(base);
@@ -635,6 +647,14 @@ describe('a partly broken brief', () => {
     });
     expect([ids(b).length, b.parts[0].sections[0].blocks.length, Object.keys(b.pills).length]).toEqual([16, 7, 6]);
     expect(b.skipped).toBeUndefined();
+  });
+
+  it('hides a wanted link that is broken, or whose section is missing or left out, and keeps the rest', () => {
+    const [install, running] = quick.wanted, wanted = [install, { l: 'Gone', section: 'nope' }, { l: 7, section: 'limits' }, null, running];
+    const b = partial(x => { x.wanted = wanted; });
+    expect([b.wanted, b.skipped]).toEqual([[install, running], undefined]);
+    expect(partial(x => { x.wanted = wanted; x.parts[0].sections[0].blocks = [7]; }).wanted).toEqual([running]);
+    expect('wanted' in partial(x => { x.wanted = 'Price'; })).toBe(false);
   });
 
   it('uses the English for a broken ui string, the id for a broken pill label, and drops nothing', () => {

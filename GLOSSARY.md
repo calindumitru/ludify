@@ -30,6 +30,11 @@ The quiet mark a player puts on a deck card to say "I want more on this". The ma
 to the chat with the picks and steer the brief written after the deck. After v1.
 _Avoid_: Bookmark, favourite, like
 
+**Wanted list**:
+"You wanted more on" near the top of a brief written after a deck: each topic the user marked in the
+deck, linking to the section that goes deepest on it.
+_Avoid_: Contents, favourites
+
 **World**:
 One of a deck's few themed sections, each a run of cards.
 _Avoid_: Level, chapter

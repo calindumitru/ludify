@@ -13,7 +13,7 @@ import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
 // Hosts cache a UI resource by its URI, so a player change that old pages can't take bumps it.
-export const PLAYER_URI = 'ui://ludify/deck-player-v11.html';
+export const PLAYER_URI = 'ui://ludify/deck-player-v12.html';
 export const FORM_URI = 'ui://ludify/plan-form-v2.html';
 
 // The engine's stylesheet loads its fonts from Google Fonts; the host's sandbox allows only these.
@@ -87,7 +87,7 @@ export function renderBrief(input: unknown): CallToolResult {
   const text = `The brief is showing inline: ${sections} sections in ${brief.parts.length} parts.`
     + (errors.length === 0 ? '' : (left
       ? ` Something is left out of ${left} section${left === 1 ? '' : 's'}, and a note at the top of the brief names ${left === 1 ? 'it' : 'them'} for the user.`
-      : ' Nothing was left out; a broken `ui` string shows in English.')
+      : ' Nothing was left out; a broken `ui` string shows in English, and a broken `wanted` link is hidden.')
       + ` It had these problems:\n${bullets(errors)}\n`
       + (left ? 'Tell the user in one line that some of the brief is left out; ' : 'Tell the user in one line that the brief had small problems but nothing is missing; ')
       + 'call ludify_render again only if they ask for a fixed brief.');
@@ -162,7 +162,7 @@ export function createServer(): McpServer {
     description: 'Call it first when the user asks for a Ludify deck or brief on a topic that still needs researching. '
       + 'Shows the narrowing form (what they are deciding, how deep to go, what they already know, and up to three questions you add for this topic), '
       + 'whose answers come back as a "My Ludify plan" message (in the user\'s language, with `lang` and `ui`); returns the same questions as text for hosts that can\'t show the form, and the research method. '
-      + 'Skip it when the research is already in the chat, attached or pasted: go to ludify_guide.',
+      + 'Skip it when the research is already in the chat, attached or pasted, or when a message from a deck asks for its brief: go to ludify_guide.',
     inputSchema: z.object({
       topic: z.string().describe('The topic in a few words, in the user\'s language.'),
       extras: z.unknown().optional().describe('Up to three questions about this topic that would change the research (e.g. country, budget, house size), '
@@ -182,7 +182,8 @@ export function createServer(): McpServer {
     description: 'Returns the manual for writing a Ludify deck, a brief, or both: the card types or blocks, the writing and source rules, depth and structure, '
       + 'and the JSON Schema. ' + WHICH + 'Make what the user asked for, and a deck when they didn\'t say. '
       + 'Call it right before you write, also when the research is already in the chat, '
-      + 'in an attached file or pasted in (then skip ludify_plan). It also says how to answer a "My Ludify picks" or "My Ludify threads" message.',
+      + 'in an attached file or pasted in (then skip ludify_plan). It also says how to answer a "My Ludify picks" or "My Ludify threads" message. '
+      + 'When a message from a deck asks for its brief ("Write me the brief for this Ludify deck.", in the deck\'s language), call it with `format: "brief"`.',
     inputSchema: z.object({
       format: z.enum(['deck', 'brief', 'both']).optional().describe('What you are about to write: "deck" (the default), "brief", or "both" only when the user asked for both.'),
     }),

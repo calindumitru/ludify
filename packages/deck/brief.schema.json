@@ -23,6 +23,11 @@
       "additionalProperties": { "$ref": "#/$defs/pill" }
     },
     "hero": { "$ref": "#/$defs/hero" },
+    "wanted": {
+      "description": "a list of what the reader marked in the deck before this brief, each {\"l\", \"section\"}",
+      "type": "array",
+      "items": { "$ref": "#/$defs/wanted" }
+    },
     "parts": {
       "description": "a list of 3 to 6 topic parts, then the closing part with the `limits` section",
       "type": "array",
@@ -152,6 +157,7 @@
           },
           "additionalProperties": false
         },
+        "wanted": { "$ref": "#/$defs/plain" },
         "skippedNote": { "$ref": "#/$defs/plain" },
         "skipped": {
           "description": "what the note at the top says a section is missing, as plain text without HTML tags",
@@ -203,6 +209,15 @@
           "description": "text on what the brief is not, such as advice for the reader's own case",
           "$ref": "#/$defs/text"
         }
+      },
+      "additionalProperties": false
+    },
+    "wanted": {
+      "type": "object",
+      "required": ["l", "section"],
+      "properties": {
+        "l": { "$ref": "#/$defs/label" },
+        "section": { "description": "the `id` of the section that goes deepest on it", "$ref": "#/$defs/id" }
       },
       "additionalProperties": false
     },

@@ -6,7 +6,7 @@
 import { formatValue } from './format.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown as md } from './markdown.ts';
 import { openLink } from './links.ts';
-import { picksLines, picksMessage, plain, threadsMessage } from './picks.ts';
+import { joinParts, markedCards, marksMessage, picksLines, picksMessage, plain, threadsMessage } from './picks.ts';
 import { deckLang, fill, mergeUi } from './ui.ts';
 import { utterance } from './voice.ts';
 import { reward } from './xp.ts';
@@ -24,9 +24,9 @@ export function playDeck() {
   // Progress maps are keyed by world ids from the deck, so they have no prototype: an id like
   // "__proto__" is then just a key.
   const dict = m => Object.assign(Object.create(null), isMap(m) ? m : {});
-  const fresh = s => ({ calm: !!s.calm, plan: Number.isInteger(s.plan) ? s.plan : null, xp: num(s.xp), done: dict(s.done), ans: dict(s.ans), view: 'home', w: 0, c: 0, dir: 1, tmp: {} });
+  const fresh = s => ({ calm: !!s.calm, plan: Number.isInteger(s.plan) ? s.plan : null, xp: num(s.xp), done: dict(s.done), ans: dict(s.ans), marks: dict(s.marks), view: 'home', w: 0, c: 0, dir: 1, tmp: {} });
   const S = fresh(saved);
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ calm: S.calm, plan: S.plan, xp: S.xp, done: S.done, ans: S.ans, at: [S.w, S.c] })); } catch {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ calm: S.calm, plan: S.plan, xp: S.xp, done: S.done, ans: S.ans, marks: S.marks, at: [S.w, S.c] })); } catch {} };
   // Plain text from the ui block, escaped; `vars` fill its {slots} first.
   const T = (key, vars) => esc(vars ? fill(U[key], vars) : U[key]);
   const label = (map, key) => (typeof key === 'string' && Object.hasOwn(map, key) && typeof map[key] === 'string' ? map[key] : typeof key === 'string' ? key : '');
@@ -142,7 +142,10 @@ export function playDeck() {
     gate();
     save(); scrollTo(0, 0);
   }
-  const play = (c, k) => (playable(c) ? P[c.type] : P.info)(c, k);
+  const play = (c, k) => (playable(c) ? P[c.type] : P.info)(c, k) + goDeeper(c, k);
+  // The Go deeper mark: a choice, so it earns nothing and nothing counts it. The summary lists the
+  // marked cards.
+  const goDeeper = (c, k) => (c.type === 'summary' ? '' : `<button class="deeper" data-act="deeper" aria-pressed="${!!S.marks[k]}">${T('goDeeper')}</button>`);
   // Plays must be answered before Next; reading cards never block.
   function gate() {
     const k = id(S.w, S.c), c = W[S.w].cards[S.c];
@@ -232,7 +235,13 @@ export function playDeck() {
   // After a Check-yourself world it lists threads instead: the user ticks the ones to go deeper on,
   // and the button sends those, so it waits for the first tick. Recall answers never show here.
   const hasThreads = c => c.type === 'summary' && Array.isArray(c.threads);
-  const summaryMessage = (c, k) => (hasThreads(c) ? threadsMessage(c.threads, S.ans[k], U.threadsIntro) : picksMessage(W, c.from, S.ans, picksWords()));
+  const summaryMessage = (c, k) => joinParts(
+    hasThreads(c) ? threadsMessage(c.threads, S.ans[k], U.threadsIntro) : picksMessage(W, c.from, S.ans, picksWords()),
+    marksMessage(markedCards(W, S.marks), U.marksIntro));
+  const marksList = () => {
+    const marked = markedCards(W, S.marks);
+    return marked.length ? `<div class="marks"><p>${T('marksIntro')}</p><ul>${marked.map(h => `<li>${esc(h)}</li>`).join('')}</ul></div>` : '';
+  };
   const threadList = (c, k) => {
     if (!canSend()) return `<ul class="threads">${c.threads.map(t => `<li>${esc(plain(t))}</li>`).join('')}</ul>`;
     const on = list(S.ans[k]);
@@ -241,10 +250,10 @@ export function playDeck() {
   };
   P.summary = (c, k) => {
     const what = hasThreads(c) ? threadList(c, k) : `<div class="picks" id="picks">${esc(picksLines(W, c.from, S.ans, picksWords()).join('\n'))}</div>`;
-    const send = canSend() ? `<button class="go" data-act="send" ${summaryMessage(c, k) == null ? 'disabled' : ''}>${T('send')}</button><p class="sent" id="sent" aria-live="polite"></p>` : '';
-    return head(c) + body(c) + what + send + (endsDeck() ? recapTitle() + recapList(W[S.w]) : '') + more(c);
+    const send = canSend() ? `<div class="send"><button class="go" data-act="send" ${summaryMessage(c, k) == null ? 'disabled' : ''}>${T('send')}</button><button class="go quiet" data-act="brief">${T('writeBrief')}</button></div><p class="sent" id="sent" aria-live="polite"></p>` : '';
+    return head(c) + body(c) + what + marksList() + send + (endsDeck() ? recapTitle() + recapList(W[S.w]) : '') + more(c);
   };
-  // Posts the picks, or the ticked threads, as a user message through the host. Claude puts it in the
+  // Posts the picks, or the ticked threads, with the marked cards as a user message through the host. Claude puts it in the
   // message box rather than sending it (ludifyHost.composer), so the note under the button says to
   // press Enter there.
   function sendSummary(el, message) {
@@ -341,6 +350,13 @@ export function playDeck() {
     if (d.act === 'lock-multi') { S.ans[k] = S.tmp.sel.slice(); complete(S.w, S.c, reward(c, S.ans[k])); return redraw(); }
     if (d.decide != null) { const first = S.ans[k] == null; S.ans[k] = +d.decide; if (first) complete(S.w, S.c, reward(c, S.ans[k])); else save(); return redraw(); }
     if (d.act === 'send' && c && canSend()) return sendSummary(el, summaryMessage(c, k));
+    if (d.act === 'brief' && c && canSend()) return sendSummary(el, joinParts(plain(U.briefRequest), summaryMessage(c, k)));
+    // Changed in place: drawing the card again would move the focus and pick new feedback words.
+    if (d.act === 'deeper' && c) {
+      if (S.marks[k]) delete S.marks[k]; else S.marks[k] = 1;
+      el.setAttribute('aria-pressed', String(!!S.marks[k]));
+      return save();
+    }
     if (d.thread != null) {
       const on = list(S.ans[k]), i = +d.thread;
       S.ans[k] = on.includes(i) ? on.filter(x => x !== i) : [...on, i];

@@ -11,7 +11,8 @@ this text and the schema differ, the schema wins.
 ## Steps
 
 1. Settle two things from the user's answers or the chat: the depth (quick, unless they asked for
-   thorough), and whether they are deciding something or only learning. Don't ask again.
+   thorough), and whether they are deciding something or only learning. Don't ask again. When the user played a deck
+   first, *Briefs after a deck* below comes before the rest.
 2. Write the answer in one sentence before anything else. If you can't, the research isn't done.
 3. List the few questions the reader needs settled to trust that answer. Those are your sections;
    group them into parts.
@@ -32,6 +33,8 @@ this text and the schema differ, the schema wins.
 - **The hero:** `kicker` (optional: the topic, who it's for, the date), `title` (the reader's question),
   `lead` (one or two sentences on who the brief is for and what it settles), `answer` (below) and
   `disclaimer` (one or two sentences on what the brief is not).
+- **`wanted`,** only after a deck: what the user marked there, each linked to its section (*Briefs after a
+  deck* below). Leave it out otherwise.
 - **3 to 6 topic parts** that follow the topic, each with a `title`, an optional one-line `intro` and
   its `sections`.
 - **The closing part,** last, holding only these sections, in this order: `decisions`, `plan`,
@@ -162,6 +165,33 @@ that carry out the answer. The reader should be able to start today.
 - **The `limits` section** ("What this can't tell you") is a short list: the gaps in the evidence, the
   facts that stay unverified, and what depends on the reader's own situation.
 
+## Briefs after a deck
+
+When the user finishes a deck, its **Write the brief** button posts a message: the deck's `briefRequest` line
+("Write me the brief for this Ludify deck." in English), their picks or the threads they ticked, and
+the cards they marked, under "I want more on:". The deck got them interested; this brief is where they go deep.
+
+- **The deck set the scope.** Don't call `ludify_plan` or ask anything again. Keep the deck's language and
+  its depth, and whether it ended on decisions or on Check yourself.
+- **Search again before you write,** deeper than the deck did, on each marked topic: the
+  primary sources behind the deck's cards, the numbers and conditions it left out, and what disputes them.
+  Ticked threads count as marked topics.
+- **Marked topics get the most sections,** in the first parts, each opening on something the deck didn't say.
+- **The rest of the topic is still there,** because the reader comes back to this page: a line and a source for each
+  thing, several to a section. Never teach the deck again: they have just played it.
+- **`wanted`** lists every marked topic, in the message's order, as `{"l", "section"}`: `l` names it in a few plain
+  words the reader will recognise from the card, and `section` is the `id` of the section that goes deepest on it. A link to a
+  section that isn't in the brief is hidden. With nothing marked, leave `wanted` out and cover the topic evenly.
+- **The action plan carries out their picks.** If the deeper search favours something else, `answer.text` says so
+  plainly, and what they picked. A decision they skipped stays open in `decisions`.
+
+```json
+"wanted": [
+  { "l": "What a winter month of riding is like", "section": "winter" },
+  { "l": "Where to keep the bike", "section": "home" }
+]
+```
+
 ## Briefs from existing research
 
 The user may already have the research: in the chat so far, in an attached file, or pasted into the
@@ -237,6 +267,7 @@ and `{total}` slot as it is. A string you leave out shows in English.
     "copied": "Copied",
     "copyBlocked": "Copying is blocked here. The text is selected, so copy it yourself."
   },
+  "wanted": "You wanted more on",
   "skippedNote": "Some of this brief had a problem and is left out:",
   "skipped": {
     "section": "the whole section",
@@ -497,6 +528,11 @@ every section that needs one, pills that exist, the dates and orders in the plan
       "additionalProperties": { "$ref": "#/$defs/pill" }
     },
     "hero": { "$ref": "#/$defs/hero" },
+    "wanted": {
+      "description": "a list of what the reader marked in the deck before this brief, each {\"l\", \"section\"}",
+      "type": "array",
+      "items": { "$ref": "#/$defs/wanted" }
+    },
     "parts": {
       "description": "a list of 3 to 6 topic parts, then the closing part with the `limits` section",
       "type": "array",
@@ -626,6 +662,7 @@ every section that needs one, pills that exist, the dates and orders in the plan
           },
           "additionalProperties": false
         },
+        "wanted": { "$ref": "#/$defs/plain" },
         "skippedNote": { "$ref": "#/$defs/plain" },
         "skipped": {
           "description": "what the note at the top says a section is missing, as plain text without HTML tags",
@@ -677,6 +714,15 @@ every section that needs one, pills that exist, the dates and orders in the plan
           "description": "text on what the brief is not, such as advice for the reader's own case",
           "$ref": "#/$defs/text"
         }
+      },
+      "additionalProperties": false
+    },
+    "wanted": {
+      "type": "object",
+      "required": ["l", "section"],
+      "properties": {
+        "l": { "$ref": "#/$defs/label" },
+        "section": { "description": "the `id` of the section that goes deepest on it", "$ref": "#/$defs/id" }
       },
       "additionalProperties": false
     },

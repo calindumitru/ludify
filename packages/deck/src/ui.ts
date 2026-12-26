@@ -70,6 +70,10 @@ export const DEFAULT_UI = {
   threadsTag: 'Dig deeper',
   threadsHint: 'Tick the ones you want to go deeper on, then send them to the chat.',
   threadsIntro: 'My Ludify threads to dig into:',
+  goDeeper: 'Go deeper',
+  marksIntro: 'I want more on:',
+  writeBrief: 'Write the brief',
+  briefRequest: 'Write me the brief for this Ludify deck.',
   whyRight: 'right first try',
   whyTried: 'for trying',
   whyClose: 'close guess',
@@ -106,6 +110,7 @@ export const DEFAULT_BRIEF_UI = {
     copied: 'Copied',
     copyBlocked: 'Copying is blocked here. The text is selected, so copy it yourself.',
   },
+  wanted: 'You wanted more on',
   skippedNote: 'Some of this brief had a problem and is left out:',
   skipped: { section: 'the whole section', content: 'some of its content', sources: 'one or more sources' },
 };

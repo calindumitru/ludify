@@ -32,6 +32,7 @@
       "copied": "Copiat",
       "copyBlocked": "Aici nu se poate copia automat. Textul e selectat, copiază-l tu."
     },
+    "wanted": "Voiai mai multe despre",
     "skippedNote": "O parte din text avea o problemă și lipsește:",
     "skipped": { "section": "toată secțiunea", "content": "o parte din conținut", "sources": "una sau mai multe surse" }
   },
@@ -54,6 +55,7 @@
     },
     "disclaimer": "Informații generale din surse publice, nu un sfat medical."
   },
+  "wanted": [{ "l": "Cel puțin 7 ore pe noapte", "section": "ore" }],
   "parts": [
     {
       "id": "stim",

@@ -186,16 +186,24 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): void {
     if (marked >= 0 && mark.chosen() === null && (e.target as Element).closest('button, input, summary')) mark.choose(marked, spot());
   };
   for (const act of ['click', 'input']) main.addEventListener(act, hold, true);
-  opener.addEventListener('click', () => open(!nav.classList.contains('open')));
-  toc.addEventListener('click', e => {
-    const i = entries.indexOf((e.target as Element).closest<HTMLElement>('[data-sec]')!);
-    if (i < 0) return;
-    open(false);
+  // To section i, for the mouse and for the keyboard, whose place moves to its title.
+  function jump(i: number) {
     goTo(i);
     keep();
     const title = sections[i].querySelector('h3')!;
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
+  }
+  main.addEventListener('click', e => {
+    const to = (e.target as Element).closest<HTMLElement>('[data-to]'), i = sections.findIndex(s => s.id === to?.dataset.to);
+    if (i >= 0) jump(i);
+  });
+  opener.addEventListener('click', () => open(!nav.classList.contains('open')));
+  toc.addEventListener('click', e => {
+    const i = entries.indexOf((e.target as Element).closest<HTMLElement>('[data-sec]')!);
+    if (i < 0) return;
+    open(false);
+    jump(i);
   });
   // On a phone the open list covers the text: Escape, a tap outside or tabbing out closes it.
   nav.addEventListener('keydown', e => {
