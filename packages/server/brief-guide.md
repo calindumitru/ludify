@@ -68,9 +68,9 @@ the first row that fits its content; write a paragraph when none does.
 
 | The content | Block | Fields |
 |---|---|---|
+| 2 to 5 parts that really add up to one total | `stack` | `title`, `fmt`, `items`: `{"l", "v"}`; `target`: `{"l", "v"}` when there's an amount to reach; `note`. Ludify works out the total and what's missing. |
 | Three or more numbers of one measure | `bars` | `title`, `fmt`, `items`: `{"l", "v"}`; `max` when a full bar means something, such as 100%; `note` |
 | A low-to-high span per item | `range` | `title`, `fmt`, `ends` (the names of the low and the high end), `items`: `{"l", "lo", "hi"}`; `note` |
-| 2 to 5 parts that really add up to one total | `stack` | `title`, `fmt`, `items`: `{"l", "v"}`; `target`: `{"l", "v"}` when there's an amount to reach; `note`. Ludify works out the total and what's missing. |
 | Options weighed on scores | `compare` | 2 to 6 `dims`: `{"id", "label"}`; 2 to 6 `options`, each with a score for every dimension (`[0 to 5, how sure]`, 5 always the best for the reader), `verdict`, `why`, `points` (`[a pill id, text]`) and `src` |
 | A result that changes with the reader's own numbers | `calc` | `inputs` (sliders), `outputs` with a formula in `f`; `note` |
 | The same facts, not scores, across 3 or more items | `table` | `cols`, `rows`; `num` (the number columns, counting from 0), `total`, `note` |
@@ -86,7 +86,9 @@ the first row that fits its content; write a paragraph when none does.
 
 - **Numbers in a visual appear nowhere else:** not in a paragraph, a table, a lede, a callout or the
   answer. The text beside a visual says what it means, not what it shows. One or two numbers need no
-  visual; leave them in the sentence.
+  visual; leave them in the sentence. A `calc` may start from a visual's numbers.
+- **One chart, one basis:** put numbers side by side only when they were measured the same way. Figures from
+  sources with different assumptions go in separate charts, or a `table` that names each source.
 - `fmt` writes a number with its unit: `"{v} min"`, `"€{v}"`, `"{v:1} km"` for one decimal. The numbers
   themselves carry no unit.
 - `note` says which test or survey the numbers come from, and that they are rounded or estimated when
@@ -141,7 +143,7 @@ that carry out the answer. The reader should be able to start today.
   plan of one.
 - `why` is one or two sentences on what the step gives them. Add the rest only where it helps:
   `where`, `bring` (a list), `watch` (what goes wrong here), and `copy`, a phrase or a whole
-  message ready to send: `[{"l": "The message to the shop", "text": "…"}]`.
+  message ready to send, in the language of the person who gets it: `[{"l": "The message to the shop", "text": "…"}]`.
 - **`when` is honest.** A date set by a rule or an office carries the step's `src`. A date you
   estimated carries `{{judgment}}` or `{{scenario}}` in the text. An order is data: `{"after": 2}`, the number of
   an earlier step. Leave `when` out when there's nothing to say.
