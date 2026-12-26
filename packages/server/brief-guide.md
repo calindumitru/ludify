@@ -209,6 +209,7 @@ and `{total}` slot as it is. A string you leave out shows in English.
   "judgment": "judgment",
   "scenario": "scenario",
   "showNumbers": "Show numbers",
+  "speak": "Read aloud",
   "stack": {
     "total": "Total",
     "missing": "Still missing"
@@ -577,6 +578,7 @@ every section that needs one, pills that exist, the dates and orders in the plan
         "judgment": { "$ref": "#/$defs/plain" },
         "scenario": { "$ref": "#/$defs/plain" },
         "showNumbers": { "$ref": "#/$defs/plain" },
+        "speak": { "$ref": "#/$defs/plain" },
         "stack": {
           "description": "the rows a stacked bar adds itself, as plain text without HTML tags",
           "type": "object",

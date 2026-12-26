@@ -104,6 +104,7 @@
         "judgment": { "$ref": "#/$defs/plain" },
         "scenario": { "$ref": "#/$defs/plain" },
         "showNumbers": { "$ref": "#/$defs/plain" },
+        "speak": { "$ref": "#/$defs/plain" },
         "stack": {
           "description": "the rows a stacked bar adds itself, as plain text without HTML tags",
           "type": "object",
