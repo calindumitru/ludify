@@ -57,6 +57,9 @@ The same page shows a brief on its own (SPEC.md §7): `src/page.js` draws the br
   ticks (checklist items and plan steps) and slider numbers in `localStorage`, as one object under `ludify:brief:<hash of the parts>`.
 - A plan's Copy button uses the clipboard. Where the host blocks it, the page selects the text and says so.
 
+The model reads the format in [packages/server/brief-guide.md](../server/brief-guide.md), which embeds
+the schema and the English strings and is tested against both: a change to either means pasting it in there.
+
 A new block type is one entry in the schema's `block`, one renderer in `BLOCKS` (`src/brief.ts`) and,
 when its schema entry can't say everything, one check in `BLOCK_RULES` (`src/validate-brief.ts`).
 `fixtures/` has a quick, a thorough, a Romanian and a hostile brief, one that pushes the visual blocks to their limits, one with everything you can operate, three partly broken ones and one with a broken frame; `packages/server`'s

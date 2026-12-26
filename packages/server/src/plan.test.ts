@@ -170,6 +170,7 @@ describe('planText', () => {
     expect(t).toMatch(/primary/);
     expect(t).toMatch(/peer-reviewed/);
     expect(t).toMatch(/ludify_guide/);
+    for (const format of ['"brief"', '"both"']) expect(t).toContain(format);
     expect(t).toMatch(/quick/);
     expect(t).toMatch(/thorough/);
   });

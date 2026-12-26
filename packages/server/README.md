@@ -20,12 +20,17 @@ as is.
   the strings of `FORM_UI` (`src/plan.ts`) translated, for the form, the message it posts and the
   text fallback. A bad string is dropped, its English shows, and the tool's text names it. The lines
   shown before a plan arrives stay English.
-- `ludify_guide()`: returns [guide.md](guide.md), the deck-writing manual, as text: the card types,
+- `ludify_guide({format?})`: returns the manuals the format needs, as text. `"deck"`, the default, is
+  [guide.md](guide.md): the card types,
   the writing and source rules, depth and structure, `ui` and the engine's English strings, decks
   from existing research (skip `ludify_plan`), answering a picks or a threads message, a whole quick deck,
-  a Check-yourself world, and the deck JSON Schema. The model calls it right before writing a deck. `scripts/build-guide.ts`
-  writes it into `src/guide.gen.ts` (not committed), and `src/guide.test.ts` fails when the schema,
-  the English strings or the example deck in it drift from `@ludify/deck`.
+  a Check-yourself world, and the deck JSON Schema. `"brief"` is [brief-guide.md](brief-guide.md): the
+  brief's shape, the answer, which block for what, the calm and voice rules, decisions and the action
+  plan, sources, briefs from existing research, the English strings, a whole quick brief and the brief
+  JSON Schema. `"both"` is the two after a line on sending them in two calls. The model calls it right
+  before writing. `scripts/build-guide.ts` writes both into `src/guide.gen.ts` (not committed), and
+  `src/guide.test.ts` fails when a schema, the English strings, an example or the brief's block table
+  drifts from `@ludify/deck`.
 - `ludify_render({deck?, brief?, attempt?})`: with a `deck`, checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
   comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v10.html`),
   which plays it inline. On attempt 1 (the default), an invalid deck comes back as a tool error listing
@@ -42,8 +47,7 @@ as is.
   minutes: `brief.skipped` names each section that is left out or missing something, which the player
   shows as a note at the top in the brief's language, and the text gives the model the exact errors.
   Only a broken frame (hero, parts or the limits section) is a tool error listing every problem. Neither is
-  a tool error. With both, only the deck plays, and the text tells the model so. The tool's
-  descriptions don't mention briefs yet, because `ludify_guide` can't teach the format yet.
+  a tool error. With both, only the deck plays, and the text tells the model so.
 
 ## The narrowing form
 
@@ -70,7 +74,7 @@ From the repo root:
 - `npm run dev -w @ludify/server`: builds the player and runs `wrangler dev` on
   `http://localhost:8791/mcp`.
 - `npm run smoke`: `scripts/smoke.ts` (the Worker in `wrangler dev`, called over MCP: `ludify_plan`
-  with two extras, in Romanian, and with bad ones, `ludify_guide`,
+  with two extras, in Romanian, and with bad ones, `ludify_guide` for a deck, for both and for a brief, whose example it renders,
   then `ludify_render` with `packages/deck/fixtures/quick-deck.json`, a broken copy on attempts 1 and 2, and
   `partial-deck.json` on attempt 2, then briefs: the thorough fixture, one of 60 KB, three partly
   broken ones, one with a broken frame, one broken all over,

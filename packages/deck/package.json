@@ -8,7 +8,8 @@
     "./validate-brief": "./src/validate-brief.ts",
     "./ui": "./src/ui.ts",
     "./picks": "./src/picks.ts",
-    "./deck.schema.json": "./deck.schema.json"
+    "./deck.schema.json": "./deck.schema.json",
+    "./brief.schema.json": "./brief.schema.json"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

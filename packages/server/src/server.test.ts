@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import worker from './index.ts';
-import { checkBadBrief, checkBigBrief, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkPartialBrief, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
+import { checkBadBrief, checkBigBrief, checkBothGuides, checkBrief, checkBrokenFrame, checkDeckLevel, checkGuide, checkGuideThenBrief, checkPlan, checkPlanErrors, checkPlanRo, checkInvalid, checkNeither, checkPartial, checkPartialBrief, checkTool, checkValid, connect, loadDeck, PLAN_RO } from '../scripts/render-checks.ts';
 import { plan, PLAYER_URI, render, renderCall } from './server.ts';
 
 // The Worker's own fetch handler, called in-process: the same requests `wrangler dev` would get.
@@ -61,6 +61,21 @@ describe('ludify_plan over MCP', () => {
 describe('ludify_guide over MCP', () => {
   it('returns the manual, guide.md, as text', async () => {
     expect(await checkGuide(await client())).toMatch(/^# How to write a Ludify deck\n/);
+  });
+
+  it('returns the brief manual for a brief, whose example ludify_render shows whole', async () => {
+    const { text, shown } = await checkGuideThenBrief(await client());
+    expect(text).toMatch(/^# How to write a Ludify brief\n/);
+    expect(shown).toBe('The brief is showing inline: 10 sections in 4 parts.');
+  });
+
+  it('returns both manuals for both', async () => {
+    await checkBothGuides(await client());
+  });
+
+  it('refuses a format it does not know', async () => {
+    const result = await (await client()).callTool({ name: 'ludify_guide', arguments: { format: 'podcast' } });
+    expect(result.isError).toBe(true);
   });
 });
 
@@ -129,12 +144,16 @@ describe('ludify_render over MCP', () => {
     expect(contents[0]._meta).toMatchObject({ ui: { permissions: { clipboardWrite: {} } } });
   });
 
-  it('does not advertise briefs in the tool yet', async () => {
+  it('tells the model about briefs in every tool, under titles that fit both', async () => {
     const { tools } = await (await client()).listTools();
-    const { title, description, annotations, inputSchema } = tools.find(t => t.name === 'ludify_render')!;
-    const { brief, ...rest } = inputSchema.properties as Record<string, unknown>;
-    expect(brief).toEqual({});
-    expect(JSON.stringify([title, description, annotations, rest])).not.toMatch(/brief/i);
+    for (const { name, title, description, annotations } of tools) {
+      expect(description, name).toMatch(/brief/);
+      expect(title, name).toMatch(/deck or brief/);
+      expect(annotations?.title, name).toBe(title);
+    }
+    const { title, inputSchema } = tools.find(t => t.name === 'ludify_render')!;
+    expect(title).toBe('Show a Ludify deck or brief');
+    expect((inputSchema.properties as Record<string, { description?: string }>).brief.description).toMatch(/`lang`, `depth`, `hero` and `parts`/);
   });
 
   it('answers 404 off /mcp', async () => {

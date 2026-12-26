@@ -1,5 +1,5 @@
 // The Ludify MCP server: one stateless McpServer per request, with `ludify_plan` and the narrowing
-// form it opens, `ludify_guide` (the deck-writing manual), `ludify_render` and the deck player it
+// form it opens, `ludify_guide` (the manuals for writing a deck and a brief), `ludify_render` and the deck player it
 // opens, which also shows a brief on its own. Nothing is stored; the plan, the deck and the brief
 // travel to their pages inside the tool result.
 import { McpServer, createMcpHandler, type CallToolResult } from '@modelcontextprotocol/server';
@@ -8,7 +8,7 @@ import { partialDeck, validateDeck, type Deck } from '@ludify/deck/validate';
 import { validateBrief } from '@ludify/deck/validate-brief';
 import * as z from 'zod';
 import { FORM_HTML } from './form.gen.ts';
-import { GUIDE } from './guide.gen.ts';
+import { BRIEF_GUIDE, DECK_GUIDE } from './guide.gen.ts';
 import { checkWords, FORM_UI, planText, validatePlan } from './plan.ts';
 import { PLAYER_HTML } from './player.gen.ts';
 
@@ -77,7 +77,7 @@ export function renderBrief(input: unknown): CallToolResult {
         type: 'text',
         text: 'The brief was not shown because it has these problems:\n'
           + bullets(errors)
-          + '\nFix every one and call ludify_render again with the whole brief.',
+          + '\nFix every one and call ludify_render again with the whole brief. Call ludify_guide with `format: "brief"` for the format and writing rules.',
       }],
       _meta: { format: 'brief' },
     };
@@ -134,6 +134,16 @@ export function plan(topic: unknown, extras: unknown, lang?: unknown, ui?: unkno
   return { content: [{ type: 'text', text: planText(result.plan) + note }], _meta: { plan: result.plan } };
 }
 
+// ludify_guide: only the manuals the format needs. ludify_render doesn't show a deck and a brief in one
+// call yet, so with both the model hears first how to send them.
+const BOTH = 'You are writing a deck and a brief from the same research. Write each on its own, to its own manual, and show them in two calls: '
+  + 'ludify_render with the `deck` first, then ludify_render with the `brief`. The deck manual comes first, then the brief manual.';
+export const GUIDES = { deck: DECK_GUIDE, brief: BRIEF_GUIDE, both: `${BOTH}\n\n${DECK_GUIDE}\n${BRIEF_GUIDE}` };
+
+// Which of the two to make, the same words wherever a tool says it.
+const WHICH = 'A deck is a short game of cards that gets someone new to a topic into it, in about ten minutes; '
+  + 'a brief is a reference page for someone who knows the basics or wants depth: the answer first, then visuals, and an action plan when they are deciding something. ';
+
 export function createServer(): McpServer {
   const server = new McpServer({ name: 'ludify', version: '0.1.0' });
 
@@ -148,8 +158,8 @@ export function createServer(): McpServer {
   }));
 
   registerAppTool(server, 'ludify_plan', {
-    title: 'Plan a Ludify deck',
-    description: 'Call it first when the user asks for a Ludify deck on a topic that still needs researching. '
+    title: 'Plan a Ludify deck or brief',
+    description: 'Call it first when the user asks for a Ludify deck or brief on a topic that still needs researching. '
       + 'Shows the narrowing form (what they are deciding, how deep to go, what they already know, and up to three questions you add for this topic), '
       + 'whose answers come back as a "My Ludify plan" message (in the user\'s language, with `lang` and `ui`); returns the same questions as text for hosts that can\'t show the form, and the research method. '
       + 'Skip it when the research is already in the chat, attached or pasted: go to ludify_guide.',
@@ -163,30 +173,35 @@ export function createServer(): McpServer {
         + 'plain text, each at most twice as long as its English (a short one up to 80 characters). `intro` starts the message the form posts, and `quickWord` and `thoroughWord` are the depth in it. '
         + `A string you leave out shows in English. Leave \`ui\` out for a user who writes in English. The strings: ${JSON.stringify(FORM_UI)}`),
     }),
-    annotations: { title: 'Plan a Ludify deck', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: 'Plan a Ludify deck or brief', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: FORM_URI } },
   }, async ({ topic, extras, lang, ui }) => plan(topic, extras, lang, ui));
 
   server.registerTool('ludify_guide', {
-    title: 'How to write a Ludify deck',
-    description: 'Returns the manual for writing a Ludify deck: the card types, the writing and source rules, depth and structure, '
-      + 'and the deck JSON Schema. Call it right before you write a deck, also when the research is already in the chat, '
+    title: 'How to write a Ludify deck or brief',
+    description: 'Returns the manual for writing a Ludify deck, a brief, or both: the card types or blocks, the writing and source rules, depth and structure, '
+      + 'and the JSON Schema. ' + WHICH + 'Make what the user asked for, and a deck when they didn\'t say. '
+      + 'Call it right before you write, also when the research is already in the chat, '
       + 'in an attached file or pasted in (then skip ludify_plan). It also says how to answer a "My Ludify picks" or "My Ludify threads" message.',
-    annotations: { title: 'How to write a Ludify deck', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, async () => ({ content: [{ type: 'text', text: GUIDE }] }));
+    inputSchema: z.object({
+      format: z.enum(['deck', 'brief', 'both']).optional().describe('What you are about to write: "deck" (the default), "brief", or "both" only when the user asked for both.'),
+    }),
+    annotations: { title: 'How to write a Ludify deck or brief', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, async ({ format = 'deck' }) => ({ content: [{ type: 'text', text: GUIDES[format] }] }));
 
   registerAppTool(server, 'ludify_render', {
-    title: 'Play a Ludify deck',
-    description: 'Checks a Ludify deck (JSON) and plays it inline as cards the user can tap through; if the deck has problems, returns the list to fix. '
-      + 'Call it again with `attempt: 2` after fixing; from then on, cards that are still broken are left out with a note to the user. '
-      + 'Call ludify_guide first and write the deck to its format.',
+    title: 'Show a Ludify deck or brief',
+    description: 'Checks a Ludify deck (JSON) and plays it inline as cards the user can tap through, or checks a Ludify brief (JSON) and shows it inline as a page to browse. '
+      + 'Give a `deck` or a `brief`, not both in one call. If it can\'t be shown, returns the list of problems to fix. '
+      + 'For a deck, call it again with `attempt: 2` after fixing; from then on, cards that are still broken are left out with a note to the user. '
+      + 'Call ludify_guide first, with `format: "brief"` for a brief, and write to its format.',
     inputSchema: z.object({
       deck: z.unknown().optional().describe('The deck: a JSON object with `lang`, `ui` and `worlds`, written to the format ludify_guide gives.'),
-      brief: z.unknown().optional(), // no description until ludify_guide can teach the format
-      attempt: z.number().int().min(1).optional().describe('Which try this is: leave it out the first time, then 2, 3 and so on as the error asks. '
+      brief: z.unknown().optional().describe('The brief: a JSON object with `lang`, `depth`, `hero` and `parts`, written to the format ludify_guide gives with `format: "brief"`.'),
+      attempt: z.number().int().min(1).optional().describe('Which try at a deck this is: leave it out the first time, then 2, 3 and so on as the error asks. '
         + 'From 2 on, a deck that still has broken cards plays without them.'),
     }),
-    annotations: { title: 'Play a Ludify deck', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: 'Show a Ludify deck or brief', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: PLAYER_URI } },
   }, async input => renderCall(input));
 
