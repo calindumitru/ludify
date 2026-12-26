@@ -11,8 +11,10 @@ import { deckLang, fill, mergeUi } from './ui.ts';
 import { utterance } from './voice.ts';
 import { reward } from './xp.ts';
 
-// Plays the deck in the page's JSON block.
-export function playDeck() {
+// Plays the deck in the page's JSON block. `brief` is there when a brief came with it (src/both.ts):
+// `shorts` maps each section it has to its short name, `open` goes to one from a card, and `showing` says the
+// brief is in front, when no press, key or swipe is for the deck. Returns the way to the decision world.
+export function playDeck(brief) {
   const Q = JSON.parse(document.getElementById('deck').textContent);
   const U = mergeUi(Q.ui), W = Q.worlds;
   const LANG = deckLang(Q.lang);
@@ -142,7 +144,9 @@ export function playDeck() {
     gate();
     save(); scrollTo(0, 0);
   }
-  const play = (c, k) => (playable(c) ? P[c.type] : P.info)(c, k) + goDeeper(c, k);
+  const play = (c, k) => (playable(c) ? P[c.type] : P.info)(c, k) + goDeeper(c, k) + moreInBrief(c);
+  // A card's section of the brief. One the brief lost to its own problems isn't in `shorts`: no link.
+  const moreInBrief = c => (brief?.shorts.has(c.brief) ? `<button class="more-brief" data-act="more-brief">${T('moreInBrief', { s: brief.shorts.get(c.brief) })}</button>` : '');
   // The Go deeper mark: a choice, so it earns nothing and nothing counts it. The summary lists the
   // marked cards.
   const goDeeper = (c, k) => (c.type === 'summary' ? '' : `<button class="deeper" data-act="deeper" aria-pressed="${!!S.marks[k]}">${T('goDeeper')}</button>`);
@@ -250,7 +254,7 @@ export function playDeck() {
   };
   P.summary = (c, k) => {
     const what = hasThreads(c) ? threadList(c, k) : `<div class="picks" id="picks">${esc(picksLines(W, c.from, S.ans, picksWords()).join('\n'))}</div>`;
-    const send = canSend() ? `<div class="send"><button class="go" data-act="send" ${summaryMessage(c, k) == null ? 'disabled' : ''}>${T('send')}</button><button class="go quiet" data-act="brief">${T('writeBrief')}</button></div><p class="sent" id="sent" aria-live="polite"></p>` : '';
+    const send = canSend() ? `<div class="send"><button class="go" data-act="send" ${summaryMessage(c, k) == null ? 'disabled' : ''}>${T('send')}</button>${brief ? '' : `<button class="go quiet" data-act="brief">${T('writeBrief')}</button>`}</div><p class="sent" id="sent" aria-live="polite"></p>` : '';
     return head(c) + body(c) + what + marksList() + send + (endsDeck() ? recapTitle() + recapList(W[S.w]) : '') + more(c);
   };
   // Posts the picks, or the ticked threads, with the marked cards as a user message through the host. Claude puts it in the
@@ -321,6 +325,7 @@ export function playDeck() {
   }
 
   document.addEventListener('click', e => {
+    if (brief?.showing()) return;
     const a = e.target.closest('a[href]'); if (a) return openLink(e, a);
     const el = e.target.closest('button'); if (!el) return;
     const d = el.dataset, c = S.view === 'card' ? W[S.w].cards[S.c] : null, k = c ? id(S.w, S.c) : null;
@@ -331,6 +336,7 @@ export function playDeck() {
     if (d.act === 'calm') { S.calm = !S.calm; save(); return home(); }
     if (d.plan != null) { S.plan = +d.plan; save(); return home(); }
     if (d.act === 'speak') return speak();
+    if (d.act === 'more-brief' && c) return brief.open(c.brief, plain(c.h));
     if (d.act === 'resume') {
       const [w, ci] = saved.at;
       if (!(Number.isInteger(w) && W[w] && Number.isInteger(ci) && W[w].cards[ci])) return openWorld(Math.max(0, unfinished()));
@@ -374,7 +380,7 @@ export function playDeck() {
     document.getElementById('gv').textContent = show(W[S.w].cards[S.c], +e.target.value);
   });
   document.addEventListener('keydown', e => {
-    if (S.view !== 'card' || e.target.tagName === 'INPUT') return;
+    if (S.view !== 'card' || e.target.tagName === 'INPUT' || e.defaultPrevented || brief?.showing()) return;
     if (e.key === 'ArrowRight') go(1);
     if (e.key === 'ArrowLeft') go(-1);
     const n = '123456'.indexOf(e.key);
@@ -382,11 +388,13 @@ export function playDeck() {
   });
   // swipe between cards
   let sx = null, sy = null;
-  document.addEventListener('pointerdown', e => { if (S.view === 'card' && e.pointerType !== 'mouse' && !e.target.closest('input')) { sx = e.clientX; sy = e.clientY; } });
+  document.addEventListener('pointerdown', e => { if (S.view === 'card' && !brief?.showing() && e.pointerType !== 'mouse' && !e.target.closest('input')) { sx = e.clientX; sy = e.clientY; } });
   document.addEventListener('pointerup', e => {
     if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
   });
 
   home();
+  const last = W.length - 1;
+  return W[last].cards.some(c => c.type === 'decide') ? { title: W[last].title, open: () => openWorld(last) } : null;
 }

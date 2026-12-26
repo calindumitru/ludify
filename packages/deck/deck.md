@@ -61,7 +61,8 @@ new `--w5`/`--w5s` variables in the engine's CSS. Keep `mins` honest: about 35 s
 Every card takes `h` (a headline of at most 12 words, which states the point), plus optional `tag`,
 `p` (a string or an array of strings), `ul`, `more` (detail behind a tap) and `src` (an https URL,
 shown as "Source: site.org", or `{"notes": true}`). Text is Markdown-lite: `**bold**`, `` `code` ``
-and `[text](https://…)`. Nothing else is markup: HTML, other Markdown and links that aren't `https:`
+and `[text](https://…)`. A card may also name a section of the brief sent with the deck, `"brief": "<section id>"`,
+and then shows a link to it. Nothing else is markup: HTML, other Markdown and links that aren't `https:`
 show as the text they are.
 
 | `type` | Extra fields | Use it for |
@@ -118,6 +119,9 @@ Rules checked in code: 2 or 4 worlds; the last world is the decision world (`dec
 world of a deck that ends on Check yourself); exactly one limits card, the last card of the world before it; `summary.from` points at
 `decide` cards; indexes inside a card exist (`right`, `lean`, `shown`) and a guess's `start` and
 `answer` sit between `min` and `max`; 64 KB at most.
+
+Given the ids of the brief sent with the deck (`sectionIds` in `src/validate-brief.ts`), a card whose `brief` names
+none of them is a broken card. The engine hides a link to a section the brief lost to its own problems.
 
 The result is `{ ok, errors, deck, skipped }`. Each error is one sentence naming the place
 (`world 2, card 3`), the field and the fix. A broken card is left out of `deck` and listed in

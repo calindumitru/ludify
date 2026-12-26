@@ -1,13 +1,13 @@
 /* The brief, calm: one column of plain text in the deck's fonts and colours, no cards and no boxes.
    Each part sets --wc, its world colour. */
-body.brief main{font-size:1.02rem;line-height:1.6;padding-top:0;padding-bottom:3rem}
+.brief main{font-size:1.02rem;line-height:1.6;padding-top:0;padding-bottom:3rem}
 
 /* Side contents. main scrolls inside a fixed height, so the contents stays in view although the chat
    grows a message to fit: a bar above main on a phone, a column beside it from 640px. The height is in
    pixels because the frame follows the page, so a viewport unit here would measure itself. */
-body.brief{height:520px;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
-body.brief main{position:relative;width:100%;max-width:none;margin:0;overflow:auto}
-body.brief main:focus-visible{outline-offset:-3px}
+.brief{height:520px;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+.brief main{position:relative;width:100%;max-width:none;margin:0;overflow:auto}
+.brief main:focus-visible{outline-offset:-3px}
 .brief main>*{max-width:44rem}
 .b-nav{position:relative;z-index:5;min-width:0;font-size:.95rem;line-height:1.3;overflow-wrap:anywhere}
 .b-nav button{border:0;background:none;text-align:start;cursor:pointer}
@@ -27,12 +27,28 @@ body.brief main:focus-visible{outline-offset:-3px}
 .b-toc button:hover{background:var(--paper)}
 .b-toc [aria-current]{font-weight:700;background:color-mix(in srgb,var(--wc) 16%,var(--bg))}
 @media (min-width:640px){
-  body.brief{height:600px;grid-template:minmax(0,1fr)/14rem minmax(0,1fr)}
+  .brief{height:600px;grid-template:minmax(0,1fr)/14rem minmax(0,1fr)}
   .b-nav .b-open{display:none}
   .b-toc{display:block;position:static;height:100%;max-height:none;border:0;border-inline-end:1px solid var(--line);box-shadow:none;padding:1.4rem .8rem}
   .b-toc button{min-height:32px}
-  body.brief main{padding-inline:1.6rem}
+  .brief main{padding-inline:1.6rem}
 }
+/* A deck and its brief under two tabs (both.ts). The brief's height is its own, so the tabs and the way
+   back stay in view above it. */
+.both-tabs{position:sticky;top:0;z-index:7;display:flex;justify-content:center;background:var(--paper);border-bottom:1px solid var(--line)}
+.both-tabs button{min-width:0;min-height:44px;border:0;background:none;padding:.6rem 1.4rem;font:800 .95rem var(--f-display);color:var(--muted);overflow-wrap:anywhere;cursor:pointer}
+.both-tabs button[aria-selected="true"]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--w1)}
+.both-tabs button:focus-visible{outline-offset:-5px}
+.both-tabs~#deck-view .bar{top:45px}
+body.in-brief{min-height:0}
+#brief-view{--wc:var(--w1)}
+.to-card{position:sticky;top:45px;z-index:6;padding:.5rem max(14px,env(safe-area-inset-right,0px)) .5rem max(14px,env(safe-area-inset-left,0px));background:var(--bg)}
+.to-card button{display:block;width:100%;min-height:44px;border:0;border-radius:12px;padding:.7rem .9rem;background:var(--ink);color:var(--paper);font-size:1.02rem;font-weight:700;line-height:1.3;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.more-brief{display:block;width:100%;min-height:44px;margin:1rem 0 0;border:1px dashed var(--line);border-radius:12px;padding:.5rem .8rem;background:var(--bg);font-size:.9rem;font-weight:700;text-align:start;cursor:pointer}
+.brief .to-picks{width:100%;margin:1rem 0}
+/* The section a card opened, lit for a moment. */
+.brief .b-sec.flash{animation:flash 1.6s ease}
+@keyframes flash{0%,40%{background:var(--w1s)}}
 /* The note on what is left out: the deck's, without its box, in small grey text. */
 .brief .left-out{background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0;margin:0;padding:.9rem 0;font-size:.88rem;color:var(--muted)}
 .brief .left-out p{font-weight:400}

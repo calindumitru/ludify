@@ -148,8 +148,13 @@ _Avoid_: Test, exam, final quiz
 **Deck player**:
 The page Ludify's server gives the host to show a deck inline: the deck engine plus a small bridge
 that takes the deck from `ludify_render`'s result. One page for every deck; it also shows a brief on
-its own, in the deck's look.
+its own, in the deck's look, or a deck and its brief under two tabs.
 _Avoid_: Widget, viewer
+
+**Return bar**:
+The bar above a brief opened from a deck's card: it names the card and leads back to it, answers kept.
+Only when a deck and a brief come in one message.
+_Avoid_: Back button, breadcrumb
 
 **Partial deck**:
 What `ludify_render` plays when the model's second try at a deck still has broken cards: the valid

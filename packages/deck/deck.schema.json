@@ -188,6 +188,11 @@
         "marksIntro": { "$ref": "#/$defs/plain" },
         "writeBrief": { "$ref": "#/$defs/plain" },
         "briefRequest": { "$ref": "#/$defs/plain" },
+        "deckTab": { "$ref": "#/$defs/plain" },
+        "briefTab": { "$ref": "#/$defs/plain" },
+        "moreInBrief": { "$ref": "#/$defs/plain" },
+        "backToCard": { "$ref": "#/$defs/plain" },
+        "toPicks": { "$ref": "#/$defs/plain" },
         "whyRight": { "$ref": "#/$defs/plain" },
         "whyTried": { "$ref": "#/$defs/plain" },
         "whyClose": { "$ref": "#/$defs/plain" },
@@ -245,7 +250,12 @@
         },
         "p": { "description": "the body: text, or a list of paragraphs", "$ref": "#/$defs/texts" },
         "ul": { "description": "a list of bullet points", "$ref": "#/$defs/textList" },
-        "more": { "description": "detail behind a tap: text, or a list of paragraphs", "$ref": "#/$defs/texts" }
+        "more": { "description": "detail behind a tap: text, or a list of paragraphs", "$ref": "#/$defs/texts" },
+        "brief": {
+          "description": "the `id` of the section of the brief, sent in the same call, that says more on this card",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+        }
       }
     },
     "stringTag": {

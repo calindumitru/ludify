@@ -55,8 +55,10 @@ const list = (n: number) => (n === 1 ? '0' : `0 to ${n - 1}`);
 
 // Rules inside one card that the schema can't express: indexes that must exist, ranges that
 // must hold. Only run on a card that already matches the schema.
-function cardRules(c: Card, where: string): string[] {
+function cardRules(c: Card, where: string, sections: Set<string> | null): string[] {
   const errors: string[] = [];
+  if (sections && c.brief !== undefined && !sections.has(c.brief as string))
+    errors.push(`${where}: \`brief\` is "${c.brief}", which isn't a section of the brief; use a section's \`id\`, or leave \`brief\` out.`);
   if (typeof c.src === 'string' && !isHttpsUrl(c.src)) errors.push(`${where}: \`src\` must be ${describe(defs.src)}.`);
   const opts = c.opts as unknown[] | undefined;
   if (c.type === 'quiz' && (c.right as number) >= opts!.length)
@@ -174,16 +176,17 @@ function structureRules(worlds: { id?: unknown; cards: Record<string, unknown>[]
 
 const fail = (error: string): DeckResult => ({ ok: false, errors: [error], deck: null, skipped: [] });
 
-// Never throws: whatever the input, the caller gets a result to show the model.
-export function validateDeck(json: unknown): DeckResult {
+// Never throws: whatever the input, the caller gets a result to show the model. `sections` holds the
+// ids in the brief sent with the deck (`sectionIds`), which a card's `brief` must name; without it any id passes.
+export function validateDeck(json: unknown, sections: Set<string> | null = null): DeckResult {
   try {
-    return check(json);
+    return check(json, sections);
   } catch (e) {
     return fail(`The deck couldn't be checked (${(e as Error)?.message ?? e}); send it again as a JSON object with \`lang\` and \`worlds\`.`);
   }
 }
 
-function check(json: unknown): DeckResult {
+function check(json: unknown, sections: Set<string> | null): DeckResult {
   let text: string;
   try { text = typeof json === 'string' ? json : JSON.stringify(json) ?? ''; } catch { return fail('The deck must be JSON data.'); }
   const size = bytes(text);
@@ -245,7 +248,7 @@ function check(json: unknown): DeckResult {
       let errs = sentences(cardValidator.validate(c).errors, p => placeInCard(where, String(card.type), p),
         `${where}: the card must be an object with \`type\` and \`h\`.`);
       if (!typeOk) errs = errs.filter(m => m.startsWith(`${where}: \`type\``) || !isObject(c));
-      if (errs.length === 0) errs = cardRules(c as Card, where);
+      if (errs.length === 0) errs = cardRules(c as Card, where, sections);
       keep[wi][ci] = errs.length === 0;
       if (errs.length) {
         cardErrors.push(...errs);

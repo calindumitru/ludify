@@ -5,7 +5,7 @@ import { utterance } from './voice.ts';
 
 // Drawings (their numbers are in a table), sources, and what's there to be pressed. The name that
 // opens an option's verdict goes too: its row of scores has just said it.
-const SKIP = '[aria-hidden="true"], .b-src, .b-from, .b-swap, .b-say, .calc-pre, .plan-copy button, .plan-copy [role="status"], .cmp-more b';
+const SKIP = '[aria-hidden="true"], .b-src, .b-from, .b-swap, .b-say, .calc-pre, .plan-copy button, .plan-copy [role="status"], .cmp-more b, .to-picks';
 // Whatever holds one of these is read piece by piece; anything else is one line.
 const PIECES = 'p, h2, h3, h4, li, dt, dd, div, figcaption, table, .b-steps b, .b-steps li > span, .b-plan summary b, .plan-when, [role="tab"]';
 
@@ -61,9 +61,9 @@ export function utterances(said: string[]): string[] {
 }
 
 /** Puts a button beside the answer's title and every section's, where the browser has speech. One
- * is read at a time; pressing its button again stops it. */
-export function readAloud(main: HTMLElement, lang: string, ui: BriefUi): void {
-  if (!('speechSynthesis' in window)) return;
+ * is read at a time; pressing its button again stops it, and so does what this returns. */
+export function readAloud(main: HTMLElement, lang: string, ui: BriefUi): () => void {
+  if (!('speechSynthesis' in window)) return () => {};
   speechSynthesis.getVoices(); // starts the voice list loading
   let reading: { button: Element; queue: SpeechSynthesisUtterance[] } | undefined; // the queue is kept: Chrome drops the events of one nothing holds
   const stop = () => {
@@ -93,4 +93,5 @@ export function readAloud(main: HTMLElement, lang: string, ui: BriefUi): void {
     title.after(button);
   }
   addEventListener('pagehide', stop);
+  return stop;
 }

@@ -455,3 +455,27 @@ describe('partialDeck: the deck a failed retry plays', () => {
     expect(partialDeck(validateDeck(quick))).toEqual(quick);
   });
 });
+
+describe('a card that names a section of the brief sent with the deck', () => {
+  const link = (id: unknown) => broken(quick, d => { d.worlds[0].cards[1].brief = id; });
+  const ids = new Set(['running']);
+
+  it('is fine when the brief has the section', () => {
+    expect(validateDeck(link('running'), ids).errors).toEqual([]);
+  });
+
+  it('is a broken card when the section was never in the brief, left out like any other', () => {
+    const result = validateDeck(link('runing'), ids);
+    expect(result.errors).toEqual(['world 1, card 2: `brief` is "runing", which isn\'t a section of the brief; use a section\'s `id`, or leave `brief` out.']);
+    expect(result.skipped).toMatchObject([{ world: 1, card: 2, h: 'What drives running costs most?' }]);
+    expect(partialDeck(result)!.worlds[0].cards).toHaveLength(4);
+  });
+
+  it('is fine when no brief says which sections there are', () => {
+    expect(validateDeck(link('running')).errors).toEqual([]);
+  });
+
+  it('is a broken card when it names no id at all', () => {
+    expect(validateDeck(link(3), ids).errors).toEqual(['world 1, card 2: `brief` must be the `id` of the section of the brief, sent in the same call, that says more on this card.']);
+  });
+});
