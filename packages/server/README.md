@@ -32,7 +32,7 @@ as is.
   `src/guide.test.ts` fails when a schema, the English strings, an example or the brief's block table
   drifts from `@ludify/deck`.
 - `ludify_render({deck?, brief?, attempt?})`: with a `deck`, checks the deck with `validateDeck` from `@ludify/deck`. A valid deck
-  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v10.html`),
+  comes back with `_meta.deck`, and the host opens the deck player (`ui://ludify/deck-player-v11.html`),
   which plays it inline. On attempt 1 (the default), an invalid deck comes back as a tool error listing
   every problem, one per line, pointing to `ludify_guide` and asking for `attempt: 2`. The server
   keeps nothing between calls, so the model counts the attempts. From attempt 2 on, a deck with
