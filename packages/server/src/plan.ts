@@ -3,16 +3,24 @@
 // method. Plain functions, no host or server code, so the form's page bundles this file too.
 import { deckLang } from '@ludify/deck/ui';
 
-/** The three questions the narrowing form always asks. */
+/** The four questions the narrowing form always asks, in its order. */
 export const FIXED = {
-  deciding: 'What are you deciding?',
-  depth: 'How deep should it go?',
+  deciding: 'What are you deciding, or what do you want to understand?',
+  format: 'What should I make?',
+  depth: 'How deep should the research go?',
   know: 'What do you already know?',
 } as const;
 
+export const FORMATS = {
+  deck: 'A deck: new to this, get me into it',
+  brief: 'A brief: I know the basics, go deep',
+  both: 'Both at once',
+} as const;
+export type Format = keyof typeof FORMATS;
+
 export const DEPTHS = {
-  quick: 'Quick: 2 worlds, about 12 cards, a lighter search',
-  thorough: 'Thorough: 4 worlds, 25 to 30 cards, a wider search with more primary sources',
+  quick: 'Quick: a lighter search, the essentials',
+  thorough: 'Thorough: a wider search, more primary sources',
 } as const;
 export type Depth = keyof typeof DEPTHS;
 
@@ -20,11 +28,17 @@ export type Depth = keyof typeof DEPTHS;
  * English. ludify_plan's `ui` carries the same keys translated; its strings win, key by key. */
 export const FORM_UI = {
   ...FIXED,
+  ...FORMATS,
+  deckNote: 'you can ask for the brief after',
+  deckWord: 'a deck',
+  briefWord: 'a brief',
+  bothWord: 'a deck and a brief',
   ...DEPTHS,
+  thoroughNote: 'Takes longer and may hit usage limits on free plans.',
   quickWord: 'quick',
   thoroughWord: 'thorough',
   kicker: 'Ludify · before the research',
-  lead: 'A few questions so the research fits your decision. Skip any you like.',
+  lead: 'A few questions so the research fits you. Skip any you like.',
   submit: 'Start the research',
   composerNote: 'This puts your answers in your message box; press Enter there to send them.',
   sent: 'Sent to the chat ✓',
@@ -50,7 +64,7 @@ const maxUi = (key: keyof FormUi) => Math.max(80, 2 * FORM_UI[key].length);
 export type Extra = { type: 'choice'; q: string; opts: string[] } | { type: 'text'; q: string };
 export type Plan = { topic: string; extras: Extra[] } & Words;
 export type PlanResult = { ok: boolean; errors: string[]; plan: Plan | null };
-export type Answers = { deciding: string; depth?: Depth; know: string; extras: string[] };
+export type Answers = { deciding: string; format?: Format; depth?: Depth; know: string; extras: string[] };
 
 const LIST_EXAMPLE = 'must be a JSON list of questions, like [{"type": "text", "q": "Which country are you in?"}].';
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -123,7 +137,7 @@ function checkExtra(x: unknown, n: number, fixed: string[], errors: string[]): E
  * An extra may repeat neither a fixed question as the form shows it nor its English. */
 export function validatePlan(topic: unknown, extras: unknown, words: Words = {}): PlanResult {
   const ui = formUi(words);
-  const fixed = [ui.deciding, ui.depth, ui.know, ...Object.values(FIXED)];
+  const fixed = [ui.deciding, ui.format, ui.depth, ui.know, ...Object.values(FIXED)];
   const errors: string[] = [];
   if (!fits(topic, MAX_TOPIC)) errors.push(`topic: give the topic in a few words (1 to ${MAX_TOPIC} characters).`);
   let list: unknown = extras ?? [];
@@ -148,6 +162,7 @@ export function planMessage(plan: Plan, answers: Answers): string {
   return [
     `${ui.intro} ${plan.topic}`,
     `- ${ui.deciding}: ${a(answers.deciding)}`,
+    `- ${ui.format}: ${ui[`${answers.format ?? 'deck'}Word`]}`,
     `- ${ui.depth}: ${answers.depth === 'thorough' ? ui.thoroughWord : ui.quickWord}`,
     `- ${ui.know}: ${a(answers.know)}`,
     ...plan.extras.map((x, i) => `- ${x.q}: ${a(answers.extras[i])}`),
@@ -162,7 +177,8 @@ export function planText(plan: Plan): string {
     : ` In that message, "${ui.quickWord}" means quick and "${ui.thoroughWord}" means thorough.`;
   const qs = [
     `${ui.deciding} (a sentence)`,
-    `${ui.depth} ${ui.quick}; or ${ui.thorough}.`,
+    `${ui.format} ${ui.deck} (${ui.deckNote}); ${ui.brief}; or ${ui.both}.`,
+    `${ui.depth} ${ui.quick}; or ${ui.thorough} (${ui.thoroughNote})`,
     `${ui.know} (a sentence, or nothing)`,
     ...plan.extras.map(x => x.type === 'choice' ? `${x.q} (${x.opts.join(' / ')})` : x.q),
   ];
@@ -172,9 +188,10 @@ If the form doesn't show (some hosts, such as mobile apps, can't show it) or the
 ${qs.map((q, i) => `${i + 1}. ${q}`).join('\n')}
 
 The research method, once you have the answers:
-- Scope: research what the user is deciding, at the depth they chose (quick if they didn't say), skipping what they already know, and fitting their answers to the topic questions.
+- Scope: research what the user is deciding or wants to understand, at the depth they chose (quick if they didn't say), skipping what they already know, and fitting their answers to the topic questions.
 - Search: the options they are choosing between, what each costs and what it leads to, the evidence on the effects that matter for the decision, and the common beliefs the evidence doesn't support. A thorough search goes wider and reads more primary sources.
+- No decision: if they name only something to understand, don't look for a choice behind it. Search for how it works, what the evidence says and the common beliefs it doesn't support; a deck then ends on Check yourself, with no decisions.
 - Sources: prefer primary ones (official bodies, regulators, makers' specifications, the study itself) and peer-reviewed research, then reviews of that research. Treat vendor and marketing claims as claims. Note the source and its link for every number and fact you will use.
 - Gaps: keep a list of what the evidence can't settle, what stays unverified and what depends on the user's own situation; the deck or the brief says it at the end.
-- Then call ludify_guide right before you write, and write to that manual: with format "brief" if the user asked for a brief, format "both" if they asked for a deck and a brief, and no format for a deck.`;
+- Then call ludify_guide right before you write, and write to that manual. Pass the format they chose: \`format: "deck"\` for "${ui.deckWord}", \`"brief"\` for "${ui.briefWord}", \`"both"\` for "${ui.bothWord}"; a deck if they didn't say. Make only what they chose.`;
 }

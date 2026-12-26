@@ -111,8 +111,9 @@ doesn't read as a sourced fact. The same two in every brief; not a pill.
 _Avoid_: Pill, disclaimer
 
 **Narrowing form**:
-The short form shown before research that fixes the research's scope: what the user is deciding, how
-deep to go, what they already know, and up to three topic-specific questions.
+The short form shown before research that fixes the research's scope: what the user is deciding or
+wants to understand, what to make, how deep to go, what they already know, and up to three
+topic-specific questions.
 _Avoid_: Questionnaire, intake
 
 **Depth**:

@@ -11,8 +11,8 @@ as is.
   questions as JSON (`{"type": "choice", "q", "opts"}` with 2 to 6 options, or
   `{"type": "text", "q"}`), checked by `validatePlan` (`src/plan.ts`) like a deck: plain text, at
   most three, and an exact error list back as a tool error. A valid plan comes back with
-  `_meta.plan`, and the host opens the form (`ui://ludify/plan-form-v2.html`): the three fixed
-  questions (what you're deciding, depth, what you already know), then the extras. Its text, for
+  `_meta.plan`, and the host opens the form (`ui://ludify/plan-form-v3.html`): the four fixed
+  questions (what you're deciding or want to understand, format, depth, what you already know), then the extras. Its text, for
   the model, is the same questions for hosts that can't show the form (such as mobile) and the
   research method, ending on calling `ludify_guide` before writing. Submitting posts the answers to
   the chat as a "My Ludify plan" message; in Claude, which puts it in the message box, a note under

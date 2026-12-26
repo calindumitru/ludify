@@ -53,9 +53,9 @@ Every deck has this shape, and the validator checks it:
   gaps in the evidence, the facts that stay unverified, and what depends on the user's own
   situation. It's the only card that needs neither `tag` nor `src`. Exactly one per deck.
 - **The last world**, one of two endings, never a mix of both. Judge from the user's answer to "What
-  are you deciding?" (or from the chat, when there was no form). A choice they face, even a vague one,
-  gets the decision world. "Nothing, I just want to understand it", or a question with no choice
-  behind it, gets the Check-yourself world. Don't ask them which.
+  are you deciding, or what do you want to understand?" (or from the chat, when there was no form). A
+  choice they face, even a vague one, gets the decision world. Something they want to understand, or a
+  question with no choice behind it, gets the Check-yourself world. Don't ask them which.
 - **The decision world** ("Your decision", in the user's language): two to four
   `decide` cards, then one `summary` card that collects them. Nothing else goes in it. The
   decisions are the ones the user is actually facing; each option's `after` line says what that

@@ -43,7 +43,7 @@ const active = (frame: Frame) => frame.evaluate(() => {
   await frame.waitForSelector('#form', { timeout: 10_000 });
   const ms = Date.now() - t0;
   const qs = (await frame.locator('form label[for], form legend').allInnerTexts()).map(t => t.trim());
-  const wantQs = [FIXED.deciding, FIXED.depth, FIXED.know, ...PLAN_INPUT.extras.map(x => x.q)];
+  const wantQs = [...Object.values(FIXED), ...PLAN_INPUT.extras.map(x => x.q)];
   if (JSON.stringify(qs) !== JSON.stringify(wantQs)) errs.push(`keyboard: questions ${JSON.stringify(qs)}, expected ${JSON.stringify(wantQs)}`);
   if (await frame.locator('#note').count()) errs.push('keyboard: a host that sends at once shows the press-Enter note');
   const width = await measure(page, frame, 'keyboard phone');
@@ -53,6 +53,9 @@ const active = (frame: Frame) => frame.evaluate(() => {
   const step = async (key: string) => { await page.keyboard.press(key); path.push(`${key} → ${await active(frame)}`); };
   await step('Tab');
   await page.keyboard.type('Whether to replace my gas boiler');
+  await step('Tab');
+  if ((await active(frame)) !== 'input[format=deck]') errs.push(`keyboard: the format starts at ${await active(frame)}, not on a deck`);
+  await step('ArrowDown');
   await step('Tab');
   const ring = await frame.evaluate(() => getComputedStyle((document.activeElement as HTMLElement).closest('.opt')!).outlineStyle);
   if (ring !== 'solid') errs.push(`keyboard: the focused depth option shows no focus ring (outline ${ring})`);
@@ -70,7 +73,7 @@ const active = (frame: Frame) => frame.evaluate(() => {
   await step('Enter');
   await page.waitForFunction(() => window.messages.length > 0, null, { timeout: 5000 }).catch(() => {});
   const messages = await page.evaluate(() => window.messages);
-  const text = planMessage(thePlan, { deciding: 'Whether to replace my gas boiler', depth: 'thorough', know: 'Air-source ones exist', extras: ['Italy', '120'] });
+  const text = planMessage(thePlan, { deciding: 'Whether to replace my gas boiler', format: 'brief', depth: 'thorough', know: 'Air-source ones exist', extras: ['Italy', '120'] });
   const expected = [{ role: 'user', content: [{ type: 'text', text }] }];
   if (JSON.stringify(messages) !== JSON.stringify(expected)) errs.push(`keyboard: the host got ${JSON.stringify(messages)}, expected ${JSON.stringify(expected)}`);
   const status = await frame.locator('#sent').innerText();
@@ -134,20 +137,22 @@ const active = (frame: Frame) => frame.evaluate(() => {
   const roPlan = (ui: unknown, extras: unknown = PLAN_RO.extras) => plan(PLAN_RO.topic, extras, PLAN_RO.lang, ui);
   const { page, frame } = await open(roPlan(ro), 'romanian', { width: 375, host: 'Claude' });
   await frame.waitForSelector('#form', { timeout: 10_000 });
-  const want = [ro.kicker, PLAN_RO.topic, ro.lead, ro.deciding, ro.depth, ro.quick, ro.thorough, ro.know, PLAN_RO.extras[0].q, ro.submit, ro.composerNote];
+  const want = [ro.kicker, PLAN_RO.topic, ro.lead, ro.deciding, ro.format, `${ro.deck} ${ro.deckNote}`, ro.brief, ro.both, ro.depth, ro.quick, `${ro.thorough} ${ro.thoroughNote}`, ro.know, PLAN_RO.extras[0].q, ro.submit, ro.composerNote];
   const strings = async (f: Frame) => (await f.locator('.kicker, h1, .lead, label[for], legend, .opt span, .go, #note').allTextContents()).map(t => t.trim());
   const shown = await strings(frame);
   if (JSON.stringify(shown) !== JSON.stringify(want)) errs.push(`romanian: the form shows ${JSON.stringify(shown)}, expected ${JSON.stringify(want)}`);
   const lang = await frame.evaluate(() => document.documentElement.lang);
   if (lang !== 'ro') errs.push(`romanian: the page's language is "${lang}"`);
   await frame.locator('#deciding').fill('Dacă schimb centrala pe gaz');
+  await frame.locator('input[value=both]').check();
   await frame.locator('input[value=thorough]').check();
   await frame.locator('.go').click();
   await page.waitForFunction(() => window.messages.length > 0, null, { timeout: 5000 }).catch(() => {});
   const text = [
     'Planul meu Ludify: Pompe de căldură pentru o casă veche',
-    '- Ce vrei să decizi?: Dacă schimb centrala pe gaz',
-    '- Cât de în profunzime să mergem?: amănunțit',
+    '- Ce ai de decis sau ce vrei să înțelegi?: Dacă schimb centrala pe gaz',
+    '- Ce să fac?: un pachet și un brief',
+    '- Cât de în profunzime să meargă cercetarea?: amănunțit',
     '- Ce știi deja?: (fără răspuns)',
     '- Ce suprafață are casa, în m²?: (fără răspuns)',
   ].join('\n');
