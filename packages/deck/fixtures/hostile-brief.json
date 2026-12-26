@@ -10,6 +10,7 @@
     "scenario": "</span><script>window.pwned=1</script>",
     "showNumbers": "<img src=x onerror=window.pwned=1>",
     "stack": { "total": "<img src=x onerror=window.pwned=1>", "missing": "<script>window.pwned=1</script>" },
+    "wanted": "<img src=x onerror=window.pwned=1>",
     "scoreNote": "<script>window.pwned=1</script>",
     "confidence": { "low": "</span><img src=x onerror=window.pwned=1>", "__proto__": { "polluted": "yes" } },
     "source": "<img src=x onerror=window.pwned=1>",
@@ -33,6 +34,7 @@
     },
     "disclaimer": "`<script>window.pwned=1</script>` <details open ontoggle=window.pwned=1>"
   },
+  "wanted": [{ "l": "<img src=x onerror=window.pwned=1>", "section": "\" onclick=\"window.pwned=1" }],
   "parts": [
     {
       "id": "\" onclick=\"window.pwned=1",

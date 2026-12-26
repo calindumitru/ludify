@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { picksLines, picksMessage, threadsMessage } from './picks.ts';
+import { joinParts, markedCards, marksMessage, picksLines, picksMessage, threadsMessage } from './picks.ts';
 
 const worlds = [
   { id: 'facts', cards: [{ type: 'info', h: 'A fact' }] },
@@ -55,5 +55,19 @@ describe('threadsMessage', () => {
     expect(threadsMessage(threads, undefined, 'Intro')).toBeNull();
     expect(threadsMessage(threads, [9, -1, '0'], 'Intro')).toBeNull();
     expect(threadsMessage('x', [0], 'Intro')).toBeNull();
+  });
+});
+
+describe('the cards marked Go deeper', () => {
+  it("are listed by headline in the deck's order, never the summary or a card that isn't there", () => {
+    expect(markedCards(worlds, { 'decide:1': 1, 'facts:0': 1, 'decide:2': 1, 'facts:7': 1, 'gone:0': 1 })).toEqual(['A fact', 'Which type?']);
+    expect(markedCards(worlds, {})).toEqual([]);
+  });
+
+  it('close the message after a blank line, and leave it alone when there are none', () => {
+    const picks = picksMessage(worlds, from, { 'decide:0': 0 }, words);
+    expect(joinParts(picks, marksMessage(['A fact', 'B'], 'I want more on:'))).toBe(`${picks}\n\nI want more on:\n- A fact\n- B`);
+    expect(joinParts(picks, marksMessage([], 'I want more on:'))).toBe(picks);
+    expect(joinParts(null, null)).toBeNull();
   });
 });

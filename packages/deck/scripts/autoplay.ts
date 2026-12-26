@@ -116,7 +116,7 @@ async function run(scheme: 'light' | 'dark') {
     if (shown !== threads.length) errs.push(`${scheme}: the summary lists ${shown} of ${threads.length} threads`);
     await leaks('threads');
     if (shots) await p.screenshot({ path: `${shots}/threads-${scheme}.png` });
-    if (scheme === 'light') { if (await p.$('main [data-act="send"], main [data-thread]')) errs.push('light: threads can be ticked or sent outside a host'); return; }
+    if (scheme === 'light') { if (await p.$('main [data-act="send"], main [data-act="brief"], main [data-thread]')) errs.push('light: threads can be ticked or sent outside a host'); return; }
     const off = () => p.$eval('main [data-act="send"]', el => (el as HTMLButtonElement).disabled);
     if (!(await off())) errs.push('dark: Send to chat is on with no thread ticked');
     await p.click('[data-thread="1"]');
@@ -128,7 +128,7 @@ async function run(scheme: 'light' | 'dark') {
   }
   async function sendPicks(c: Summary) {
     const button = await p.$('main [data-act="send"]');
-    if (scheme === 'light') { if (button) errs.push('light: a Send to chat button shows outside a host'); return; }
+    if (scheme === 'light') { if (button || await p.$('main [data-act="brief"]')) errs.push('light: a Send to chat button shows outside a host'); return; }
     if (!button) { errs.push('dark: no Send to chat button on the summary card inside a host'); return; }
     const lines = (Array.isArray(c.from) ? c.from : []).flatMap((ref: unknown) => {
       const at = Array.isArray(ref) ? deck.worlds.findIndex(x => (x as { id?: unknown }).id === ref[0]) : -1;

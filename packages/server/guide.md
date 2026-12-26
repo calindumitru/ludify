@@ -188,6 +188,10 @@ Answer it in the deck's language:
 2. Then offer two ways on: to challenge the picks (you argue the strongest case against them), or
    to plan the next steps (a short, dated list). Don't write a new deck unless they ask for one.
 
+The user can mark any card **Go deeper**. The headlines of the marked cards then close the message, under
+the deck's `marksIntro` line ("I want more on:" in English), after the picks or the threads. When there
+are some, also offer to write the brief, which goes deepest on them.
+
 ## Answering a threads message
 
 A deck that ends on a Check-yourself world posts the threads the user ticked instead: the deck's
@@ -208,7 +212,30 @@ Answer it in the deck's language, in one of two ways:
   two what the deck would cover, and write it only if the user says yes. The threads are already the
   scope, so skip `ludify_plan`.
 
-The message has no recall answers in it. Don't ask how they did or grade them.
+The message has no recall answers in it. Don't ask how they did or grade them. It may hold only the
+marked cards; answer those as you would threads.
+
+## Answering a brief request
+
+The summary card's **Write the brief** button posts the same message under the deck's `briefRequest` line
+("Write me the brief for this Ludify deck." in English). For example, from the quick deck below:
+
+```text
+Write me the brief for this Ludify deck.
+
+My Ludify picks:
+- Quotes: After insulating
+- Type: (skipped)
+- Old boiler: Remove it
+
+I want more on:
+- An air-source heat pump costs about €12,000 installed
+- What this can't tell you
+```
+
+Don't answer the picks in the chat and don't call `ludify_plan`: the deck has set the scope. Call `ludify_guide`
+with `format: "brief"` and follow *Briefs after a deck* there. With nothing marked, or nothing picked, it's still a
+request for the brief.
 
 ## The engine's English strings
 
@@ -289,6 +316,10 @@ language.
   "threadsTag": "Dig deeper",
   "threadsHint": "Tick the ones you want to go deeper on, then send them to the chat.",
   "threadsIntro": "My Ludify threads to dig into:",
+  "goDeeper": "Go deeper",
+  "marksIntro": "I want more on:",
+  "writeBrief": "Write the brief",
+  "briefRequest": "Write me the brief for this Ludify deck.",
   "whyRight": "right first try",
   "whyTried": "for trying",
   "whyClose": "close guess",
@@ -758,6 +789,10 @@ it, `from` or `threads` on the summary to match the ending, where `summary.from`
         "threadsTag": { "$ref": "#/$defs/plain" },
         "threadsHint": { "$ref": "#/$defs/plain" },
         "threadsIntro": { "$ref": "#/$defs/plain" },
+        "goDeeper": { "$ref": "#/$defs/plain" },
+        "marksIntro": { "$ref": "#/$defs/plain" },
+        "writeBrief": { "$ref": "#/$defs/plain" },
+        "briefRequest": { "$ref": "#/$defs/plain" },
         "whyRight": { "$ref": "#/$defs/plain" },
         "whyTried": { "$ref": "#/$defs/plain" },
         "whyClose": { "$ref": "#/$defs/plain" },

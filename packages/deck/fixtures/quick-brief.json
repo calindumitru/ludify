@@ -18,6 +18,10 @@
     },
     "disclaimer": "General information from public sources, not a survey of your house. An installer has to measure the heat loss before any of these numbers is yours."
   },
+  "wanted": [
+    { "l": "An air-source heat pump costs about €12,000 installed", "section": "install" },
+    { "l": "What drives running costs most?", "section": "running" }
+  ],
   "parts": [
     {
       "id": "costs",

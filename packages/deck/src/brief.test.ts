@@ -35,6 +35,14 @@ describe('the page', () => {
     expect(hero.textContent).toContain(quick.hero.disclaimer);
   });
 
+  it('lists what the reader wanted more on after the answer, each linking to its section', () => {
+    const list = page(quick).querySelector('.b-answer + .b-want')!;
+    expect([texts(list, 'h2'), texts(list, 'li')]).toEqual([['You wanted more on'], quick.wanted.map(w => w.l)]);
+    expect([...list.querySelectorAll<HTMLElement>('button')].map(b => b.dataset.to)).toEqual(['sec-install', 'sec-running']);
+    expect(page(ro).querySelector('.b-want h2')!.textContent).toBe(ro.ui.wanted);
+    expect(page(thorough).querySelector('.b-want')).toBeNull();
+  });
+
   it('goes through the parts in order, their sections under them', () => {
     const main = page(thorough);
     expect(texts(main, '.b-part > h2')).toEqual(thorough.parts.map(p => p.title));
@@ -318,7 +326,7 @@ describe('a hostile brief', () => {
     for (const e of main.querySelectorAll('*')) {
       expect(tags, e.outerHTML).toContain(e.tagName);
       for (const a of e.attributes) expect(['class', 'id', 'style', 'scope', 'href', 'target', 'rel', 'type', 'role', 'hidden', 'aria-hidden', 'aria-pressed', 'aria-expanded', 'aria-live',
-        'for', 'min', 'max', 'step', 'value', 'tabindex', 'aria-valuetext', 'aria-describedby', 'aria-label', 'aria-labelledby', 'aria-controls', 'aria-selected', 'data-id', 'data-f', 'data-fmt', 'data-v'], `${a.name} on ${e.outerHTML}`).toContain(a.name);
+        'for', 'min', 'max', 'step', 'value', 'tabindex', 'aria-valuetext', 'aria-describedby', 'aria-label', 'aria-labelledby', 'aria-controls', 'aria-selected', 'data-id', 'data-f', 'data-fmt', 'data-v', 'data-to'], `${a.name} on ${e.outerHTML}`).toContain(a.name);
       if (e.tagName === 'A') expect(e.getAttribute('href')).toMatch(/^https:\/\//);
     }
     expect(main.querySelector('.b-part > h2')!.textContent).toBe('<img src=x onerror=window.pwned=1>');
