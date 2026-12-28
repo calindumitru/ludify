@@ -1,13 +1,15 @@
 // How tall the page is in its host. A message in a chat takes the height the page asks for; a side pane or
 // fullscreen has a height of its own, which a brief fills (`fills`, in the deck's brief.css). What the page
-// asks for is always the height it has in a chat, never the filled one, so it can't grow by measuring itself.
+// asks for with a brief in front is always the height it has in a chat, never the filled one, so it can't grow by
+// measuring itself. A deck in front still counts its own `min-height` of the frame (the deck's shell.html).
 import type { App } from '@modelcontextprotocol/ext-apps/app-with-deps';
 
 // How long the host has to follow what the page asked before a taller frame counts as one of a set height.
+// This holds even when the host says `inline`: a side pane may still say so, and the asked height stays the same.
 const SETTLE = 500;
 
 /** Whether the host says the page's height is set. */
-export function setHeight(ctx: ReturnType<App['getHostContext']>): boolean {
+function hostSetsHeight(ctx: ReturnType<App['getHostContext']>): boolean {
   const box = ctx?.containerDimensions;
   return ctx?.displayMode === 'fullscreen' || ctx?.displayMode === 'pip' || (!!box && 'height' in box && typeof box.height === 'number');
 }
@@ -30,7 +32,7 @@ export function followHost(app: App): void {
   const settle = () => {
     clearTimeout(waiting);
     waiting = 0;
-    if (setHeight(app.getHostContext())) page.classList.add('fills');
+    if (hostSetsHeight(app.getHostContext())) page.classList.add('fills');
     else if (innerHeight === asked) page.classList.remove('fills'); // the host follows the page
     else if (innerHeight > asked && !page.classList.contains('fills')) waiting = window.setTimeout(() => page.classList.add('fills'), SETTLE);
   };

@@ -390,9 +390,9 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     a chat the message grows to fit, so there the player gives the brief a fixed height (520 px on
     a phone, 600 px from 640 px wide) and it scrolls inside that. Where the host sets the page's
     height (a side pane, fullscreen), the brief fills it to the bottom, with a deck's tabs and the
-    way back above it, and a change of height keeps the reader's place. The page always asks the
-    host for its height in a chat, never the filled one, so a message can't grow by measuring
-    itself (#128).
+    way back above it, and a change of height keeps the reader's place. With a brief in front the
+    page always asks the host for its height in a chat, never the filled one, so a message can't
+    grow by measuring itself (#128).
   - **Grown by #79** (below): bars and range join the format (13 block kinds) and its
     which-block-for-what table.
   - **Corrects #62:** 11 block kinds, the key facts as up to 3 list items (not 3–6 tiles), plus the

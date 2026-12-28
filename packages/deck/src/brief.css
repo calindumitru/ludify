@@ -5,7 +5,8 @@
 /* Side contents. main scrolls inside a fixed height, so the contents stays in view although the chat
    grows a message to fit: a bar above main on a phone, a column beside it from 640px. The height is in
    pixels because the frame follows the page, so a viewport unit here would measure itself. Where the host
-   sets the frame's height, the server's player (height.ts) puts `fills` on the page, and the brief fills it. */
+   sets the frame's height, the server's player (height.ts) puts `fills` on the page, and the brief fills it;
+   it also reads --tall, the brief's height in a chat. */
 .brief{position:relative;--tall:520px;height:var(--tall);min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 .brief main{position:relative;width:100%;max-width:none;margin:0;overflow:auto}
 .brief main:focus-visible{outline-offset:-3px}

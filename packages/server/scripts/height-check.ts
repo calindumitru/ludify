@@ -38,7 +38,7 @@ async function open(kind: 'alone' | 'both', name: string, width: number, box: Bo
 
 // Where everything stands: the bottoms of the frame, the text and the contents, and the line at the top.
 const look = (frame: Frame) => frame.evaluate(() => {
-  const main = document.querySelector<HTMLElement>('.brief main, body.brief main')!, root = main.parentElement!;
+  const main = document.querySelector<HTMLElement>('.brief main')!, root = main.parentElement!;
   const bottom = (e: Element) => Math.round(e.getBoundingClientRect().bottom), doc = document.documentElement;
   const top = main.getBoundingClientRect().top, list = document.querySelector<HTMLElement>('.b-toc')!;
   const line = [...main.querySelectorAll('.b-sec p, .b-sec li, .b-sec h3, .b-sec h4')].filter(e => e.checkVisibility()).find(e => e.getBoundingClientRect().bottom > top + 1);
@@ -88,7 +88,7 @@ await each(async (kind, width) => { for (const [how, box, heights] of [['told', 
   const ask = await asked(page);
   if (ask !== own(width) + l.text - l.brief) errs.push(`${name}: the page asked for ${ask}px, not its height in a chat`);
   const last = await frame.evaluate(() => {
-    const main = document.querySelector('.brief main, body.brief main')!;
+    const main = document.querySelector('.brief main')!;
     main.scrollTop = 1e6;
     return Math.round(main.lastElementChild!.getBoundingClientRect().bottom - innerHeight);
   });
