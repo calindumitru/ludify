@@ -387,8 +387,12 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     fixed at the top naming the current section, which opens the full list. The marking follows
     two rules: a clicked entry stays marked until the reader scrolls by hand, and at the bottom of
     the page the last section is the current one (the last sections can't reach the top). Inline in
-    a chat the message grows to fit, so the column only stays put in fullscreen or inside a
-    fixed-height scrolling area the player provides; how is left to the build.
+    a chat the message grows to fit, so there the player gives the brief a fixed height (520 px on
+    a phone, 600 px from 640 px wide) and it scrolls inside that. Where the host sets the page's
+    height (a side pane, fullscreen), the brief fills it to the bottom, with a deck's tabs and the
+    way back above it, and a change of height keeps the reader's place. The page always asks the
+    host for its height in a chat, never the filled one, so a message can't grow by measuring
+    itself (#128).
   - **Grown by #79** (below): bars and range join the format (13 block kinds) and its
     which-block-for-what table.
   - **Corrects #62:** 11 block kinds, the key facts as up to 3 list items (not 3–6 tiles), plus the

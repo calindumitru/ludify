@@ -173,10 +173,26 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): (id: string
     if (e.top < box.top) toc.scrollTop -= box.top - e.top + 40;
     else if (e.bottom > box.bottom) toc.scrollTop += e.bottom - box.bottom + 40;
   }
+  // The reader's place: the block at the top of the area and how much of it is above. When the area changes
+  // size the browser may move the text, so go back there; the marked section stays until the reader scrolls.
+  const blocks = [...main.querySelectorAll<HTMLElement>('.b-sec, .b-sec > :not(.b-say)')];
+  let place = { block: main, part: 0 }, size = '';
+  const measures = () => `${main.clientWidth} ${main.clientHeight}`;
+  const remember = () => {
+    const block = blocks.findLast(b => b.offsetHeight && startOf(b) <= main.scrollTop + 1);
+    place = block ? { block, part: (main.scrollTop - startOf(block)) / block.offsetHeight } : { block: main, part: main.scrollTop };
+  };
+  const stay = () => {
+    const { block, part } = place;
+    main.scrollTop = block === main ? part : startOf(block) + part * block.offsetHeight;
+    mark.choose(marked, spot());
+    reveal();
+  };
   const spot = () => ({ top: main.scrollTop, max: main.scrollHeight - main.clientHeight });
   function goTo(i: number) {
     main.scrollTop = startOf(sections[i]);
     mark.choose(i, spot());
+    place = { block: sections[i], part: 0 };
     show(i);
   }
   const keep = () => savePlace(key, marked < 0 ? '' : entries[marked].dataset.sec!.slice(4));
@@ -187,9 +203,10 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): (id: string
   };
 
   main.addEventListener('scroll', () => {
-    if (!main.clientWidth) return;
+    if (!main.clientWidth || measures() !== size) return; // a new size: `sizes` below puts the place back
     const was = marked;
     show(mark.moved({ ...spot(), tops: sections.map(startOf) }));
+    if (mark.chosen() === null) remember(); // the reader scrolled, not the page
     if (marked !== was) keep();
   }, { passive: true });
   // A control can shorten the text, and the area then stands at its end without the reader going
@@ -226,20 +243,19 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): (id: string
   nav.addEventListener('focusout', e => { if (e.relatedTarget && !nav.contains(e.relatedTarget as Node)) open(false); });
   document.addEventListener('pointerdown', e => { if (!nav.contains(e.target as Node)) open(false); });
 
-  // Back to the saved place, which counts as chosen: it holds until the reader scrolls. A new width
-  // or the fonts arriving moves the text, so go there again; sources opening or closing leave it be.
+  // Back to the saved place, which counts as chosen: it holds until the reader scrolls. A new size
+  // or the fonts arriving moves the text, so go back to the place; sources opening or closing leave it be.
   const saved = readPlace(key), at = entries.findIndex(e => saved && e.dataset.sec === `sec-${saved}`);
   if (at < 0) show(-1);
   else goTo(at);
-  const again = () => { const i = mark.chosen(); if (i !== null) goTo(i); };
-  let width = main.clientWidth;
+  size = measures();
   const sizes = new ResizeObserver(() => {
     if (!main.clientWidth) return;
-    if (main.clientWidth !== width) { width = main.clientWidth; again(); }
+    if (measures() !== size) { size = measures(); stay(); }
     else mark.settle(spot());
   });
   for (const e of [main, ...main.children]) sizes.observe(e);
-  void document.fonts.ready.then(again);
+  void document.fonts.ready.then(() => { if (main.clientWidth) stay(); });
   return id => {
     const i = sections.findIndex(s => s.id === `sec-${id}`);
     if (i >= 0) jump(i);

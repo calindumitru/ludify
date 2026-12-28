@@ -64,7 +64,9 @@ Bump the version in `FORM_URI` when a change can't work with an old page.
 `scripts/build-player.ts` takes the page `buildDeck` writes, leaves its deck block empty, adds the
 host bridge (`src/player/bridge.ts`) before the engine and wraps the engine in `window.ludifyBoot`.
 The bridge connects to the host, waits for `ludify_render`'s result, writes the deck, the brief or both
-into their JSON blocks, routes links through the host's `openLink`, and starts the engine. The page goes into
+into their JSON blocks, routes links through the host's `openLink`, and starts the engine. `src/player/height.ts` tells the host the page's height and lets a brief fill a
+frame whose height the host sets: one it says so about (`displayMode`, `containerDimensions.height`), or one that stays
+taller than the page asked for half a second. It always asks for the height the page has in a chat. The page goes into
 `src/player.gen.ts` (not committed), because a Worker can't read files or run esbuild. Hosts cache
 the page by its URI: bump the `v1` in `PLAYER_URI` when a change can't work with an old page.
 The page asks the host for clipboard write access (`_meta.ui.permissions`), for the Copy buttons of a brief's action plan.
@@ -92,6 +94,9 @@ From the repo root:
   `scripts/both-check.ts` (a deck and its brief under two tabs, at 375 and 1024 px, light and dark, in English and Romanian:
   from a card to its section and back by keyboard with a half-made answer kept, read-aloud stopped by a switch of tabs, the
   way to the decision world, and both places kept on reopening; screenshots in `packages/server/dist/shots/both/`), then
+  `scripts/height-check.ts` (a brief, alone and beside its deck, in frames of a set height from 400 to 1300 px, told by the host or
+  only seen, moved between those and the chat with the place kept, and in a chat that follows the page's height, where
+  it stays steady; screenshots in `packages/server/dist/shots/height/`), then
   `scripts/form-check.ts` (the narrowing form in the stand-in host, filled by keyboard alone at
   375 px, as Claude and as a host that sends at once, and at 1024 px dark with reduced motion, and in Romanian;
   screenshots in `packages/server/dist/shots/form/`).
