@@ -4,12 +4,14 @@
 
 /* Side contents. main scrolls inside a fixed height, so the contents stays in view although the chat
    grows a message to fit: a bar above main on a phone, a column beside it from 640px. The height is in
-   pixels because the frame follows the page, so a viewport unit here would measure itself. */
-.brief{height:520px;min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+   pixels because the frame follows the page, so a viewport unit here would measure itself. Where the host
+   sets the frame's height, the server's player (height.ts) puts `fills` on the page, and the brief fills it;
+   it also reads --tall, the brief's height in a chat. */
+.brief{position:relative;--tall:520px;height:var(--tall);min-height:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
 .brief main{position:relative;width:100%;max-width:none;margin:0;overflow:auto}
 .brief main:focus-visible{outline-offset:-3px}
 .brief main>*{max-width:44rem}
-.b-nav{position:relative;z-index:5;min-width:0;font-size:.95rem;line-height:1.3;overflow-wrap:anywhere}
+.b-nav{z-index:5;min-width:0;font-size:.95rem;line-height:1.3;overflow-wrap:anywhere}
 .b-nav button{border:0;background:none;text-align:start;cursor:pointer}
 .b-nav .b-open{display:flex;align-items:center;gap:.6rem;width:100%;min-height:44px;padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));border-bottom:3px solid var(--wc)}
 .b-open span{color:var(--muted);font-size:.85rem;flex-shrink:0;max-width:45%}
@@ -17,7 +19,7 @@
 .b-open::after{content:"";flex-shrink:0;width:.5rem;height:.5rem;margin:-.25rem .2rem 0;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .open .b-open::after{margin-top:.25rem;transform:rotate(225deg)}
 .b-nav :focus-visible{outline-offset:-3px}
-.b-toc{display:none;position:absolute;inset:100% 0 auto;max-height:420px;overflow-y:auto;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 14px 24px -16px rgba(0,0,0,.45)}
+.b-toc{display:none;position:absolute;inset:auto 0;max-height:min(420px,100% - 3rem);overflow-y:auto;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 14px 24px -16px rgba(0,0,0,.45)}
 .open .b-toc{display:block}
 .b-toc,.b-toc ul{list-style:none;margin:0;padding:0}
 .b-toc{padding:.8rem 14px}
@@ -27,14 +29,18 @@
 .b-toc button:hover{background:var(--paper)}
 .b-toc [aria-current]{font-weight:700;background:color-mix(in srgb,var(--wc) 16%,var(--bg))}
 @media (min-width:640px){
-  .brief{height:600px;grid-template:minmax(0,1fr)/14rem minmax(0,1fr)}
+  .brief{--tall:600px;grid-template:minmax(0,1fr)/14rem minmax(0,1fr)}
   .b-nav .b-open{display:none}
   .b-toc{display:block;position:static;height:100%;max-height:none;border:0;border-inline-end:1px solid var(--line);box-shadow:none;padding:1.4rem .8rem}
   .b-toc button{min-height:32px}
   .brief main{padding-inline:1.6rem}
 }
-/* A deck and its brief under two tabs (both.ts). The brief's height is its own, so the tabs and the way
-   back stay in view above it. */
+.fills .brief{height:100dvh}
+/* A deck and its brief under two tabs (both.ts). The brief's height is its own, or what a set height leaves
+   under the tabs and the way back, so those stay in view above it. */
+.fills .in-brief,.fills .in-brief #brief-view{display:flex;flex-direction:column}
+.fills .in-brief{height:100dvh}
+.fills .in-brief :is(#brief-view,.brief){flex:1;height:auto;min-height:0}
 .both-tabs{position:sticky;top:0;z-index:7;display:flex;justify-content:center;background:var(--paper);border-bottom:1px solid var(--line)}
 .both-tabs button{min-width:0;min-height:44px;border:0;background:none;padding:.6rem 1.4rem;font:800 .95rem var(--f-display);color:var(--muted);overflow-wrap:anywhere;cursor:pointer}
 .both-tabs button[aria-selected="true"]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--w1)}

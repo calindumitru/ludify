@@ -3,6 +3,7 @@
 // Both are data: they reach the page only as JSON text, never as markup or code.
 import { App } from '@modelcontextprotocol/ext-apps/app-with-deps';
 import { fillsComposer } from '../host.ts';
+import { followHost } from './height.ts';
 
 declare global {
   interface Window {
@@ -11,7 +12,7 @@ declare global {
   }
 }
 
-const app = new App({ name: 'ludify-player', version: '1' });
+const app = new App({ name: 'ludify-player', version: '1' }, {}, { autoResize: false }); // height.ts tells the host the page's size
 let started = false;
 
 const say = (text: string) => {
@@ -44,4 +45,4 @@ app.ontoolresult = result => {
 };
 
 say('Loading the deck…');
-app.connect().catch(() => say('This page plays a Ludify deck inside Claude or ChatGPT.'));
+app.connect().then(() => followHost(app), () => say('This page plays a Ludify deck inside Claude or ChatGPT.'));

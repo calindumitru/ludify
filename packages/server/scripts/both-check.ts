@@ -21,7 +21,7 @@ const browser = await chromium.launch();
 const PHONE = 375, DESKTOP = 1024;
 
 const open = async (result: unknown, name: string, width: number, more: Partial<Opts> = {}) => {
-  const opened = await openInHost(browser, PLAYER_HTML, result, name, errs, { width, ...more });
+  const opened = await openInHost(browser, PLAYER_HTML, result, name, errs, { width, height: 1400, box: { follow: true }, ...more });
   await opened.frame.waitForSelector('.world', { timeout: 10_000 }).catch(() => errs.push(`${name}: no deck shown`));
   return opened;
 };

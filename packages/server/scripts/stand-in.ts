@@ -4,17 +4,18 @@
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import type { Browser, Frame, Page } from 'playwright';
+import type { Box } from './fake-host.ts';
 
 const entry = fileURLToPath(new URL('fake-host.ts', import.meta.url));
 const harness = (await build({ entryPoints: [entry], bundle: true, format: 'iife', write: false, target: 'es2022' })).outputFiles[0].text;
 
-export type Opts = { width: number; height?: number; host?: string; dark?: boolean; reduce?: boolean; storage?: boolean; again?: Page };
+export type Opts = { width: number; height?: number; host?: string; dark?: boolean; reduce?: boolean; storage?: boolean; again?: Page; box?: Box };
 
 // With `storage` the host sits on a real https origin, so localStorage and the clipboard work in the frame; without it the
 // host is about:blank, where every use of localStorage throws. `again` reopens the chat in that page.
 const ORIGIN = 'https://host.test/', BLANK = '<!doctype html><body style="margin:0"></body>';
 
-export async function openInHost(browser: Browser, html: string, result: unknown, name: string, errs: string[], { width, height = 780, host, dark, reduce, storage, again }: Opts) {
+export async function openInHost(browser: Browser, html: string, result: unknown, name: string, errs: string[], { width, height = 780, host, dark, reduce, storage, again, box }: Opts) {
   const page = again ?? await browser.newPage({ viewport: { width, height }, colorScheme: dark ? 'dark' : 'light', reducedMotion: reduce ? 'reduce' : 'no-preference' });
   if (!again) page.on('pageerror', e => errs.push(`${name}: ${e.message}`));
   if (!again) page.on('console', m => { if (m.type() === 'error' && !/ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION)/.test(m.text())) errs.push(`${name}: ${m.text()}`); });
@@ -24,7 +25,10 @@ export async function openInHost(browser: Browser, html: string, result: unknown
   } else await page.setContent(BLANK);
   await page.addScriptTag({ content: harness });
   const t0 = Date.now();
-  await page.evaluate(([p, r, w, h]) => window.startHost(p as string, r as Record<string, unknown>, w as number, h as string | undefined), [html, result, width, host] as const);
+  await page.evaluate(args => {
+    const [p, r, w, h, b] = JSON.parse(args) as Parameters<typeof window.startHost>;
+    return window.startHost(p, r, w, h ?? undefined, b ?? undefined);
+  }, JSON.stringify([html, result, width, host, box]));
   await page.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
   return { page, frame: page.frames()[1], t0 };
 }

@@ -29,7 +29,7 @@ const browser = await chromium.launch();
 const PHONE = 375, DESKTOP = 1024;
 
 async function open(result: unknown, name: string, width: number, dark = false, more: Partial<Opts> = {}) {
-  const opened = await openInHost(browser, PLAYER_HTML, result, name, errs, { width, dark, ...more });
+  const opened = await openInHost(browser, PLAYER_HTML, result, name, errs, { width, dark, box: { follow: true }, ...more });
   await opened.frame.waitForSelector('.b-hero', { timeout: 10_000 }).catch(() => errs.push(`${name}: no brief shown`));
   return { ...opened, ms: Date.now() - opened.t0 };
 }
