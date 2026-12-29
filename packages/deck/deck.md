@@ -6,8 +6,8 @@ A deck is data: one JSON file with `ui` (strings) and `worlds` (the cards). The 
 deck into one self-contained page. Nothing in a deck is ever run as code. Start from
 [fixtures/ro-deck.json](fixtures/ro-deck.json): a small valid deck in Romanian that translates every
 `ui` key the engine has. The English strings are in [src/ui.ts](src/ui.ts).
-[examples/adhd-learning-deck.json](../../examples/adhd-learning-deck.json) is a full deck, still in
-the old format.
+[examples/adhd-learning-deck.json](../../examples/adhd-learning-deck.json) is a full four-world
+deck that ends on a Check-yourself world.
 
 ## What the engine already does
 
@@ -91,8 +91,8 @@ show as the text they are.
 
 A model-written deck is checked before it plays: `validateDeck(json)` in `src/validate.ts`, against
 [deck.schema.json](deck.schema.json) (JSON Schema draft 2020-12) and the rules a schema can't
-express. Where this page and the schema differ, the schema wins: the example deck still uses the
-old format until its rewrite (SPEC milestone 4).
+express. Where this page and the schema differ, the schema wins. The example deck
+is checked the same way in `src/build.test.ts`.
 
 The model doesn't read this page: `ludify_guide` gives it
 [packages/server/guide.md](../server/guide.md), which embeds this schema and the English `ui`

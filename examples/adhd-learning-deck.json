@@ -1,6 +1,7 @@
 {
+ "lang": "en",
  "ui": {
-  "key": "ludify:adhd-learning:v1",
+  "key": "ludify:adhd-learning:v2",
   "docTitle": "What actually keeps ADHD brains reading",
   "kicker": "Research brief · ADHD and learning material · 30 Oct 2026",
   "title": "What actually keeps {ADHD brains} reading",
@@ -11,7 +12,7 @@
    "**What helps:** short sections with a payoff each, feedback that explains, low-stakes quiz questions, clear headings and summaries, and nothing decorative.",
    "**Games:** points and badges as the engine have no evidence for ADHD reading. Streaks that show breaks backfire.",
    "**Myths:** Bionic Reading, dyslexia fonts, fidget spinners and \"dopamine hits\" don't hold up.",
-   "**The catch:** no study has tested adults with ADHD reading documents. These are careful inferences."
+   "**The catch:** no controlled study has tested adults with ADHD reading documents. These are careful inferences."
   ],
   "planQ": "Quick plan, if you like: when will you play the first world?",
   "planOpts": [
@@ -32,7 +33,6 @@
   "fullLink": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md",
   "fullText": "The evidence table",
   "reset": "Start over",
-  "resetAsk": "Clear your progress and XP?",
   "tags": {
    "info": "Know this",
    "big": "One number",
@@ -40,7 +40,6 @@
    "guess": "Guess",
    "order": "Put in order",
    "multi": "Pick all that apply",
-   "challenge": "Challenge",
    "decide": "Your call",
    "summary": "Your picks"
   },
@@ -62,12 +61,9 @@
   "lean": "research leans",
   "noted": "Noted.",
   "changeAny": "You can change it any time.",
-  "copy": "Copy",
-  "copied": "Copied ✓",
   "whyRight": "right first try",
   "whyTried": "for trying",
   "whyClose": "close guess",
-  "whyWin": "challenge won",
   "whyDecide": "decision made",
   "recapTitle": "To keep from this world",
   "nextWorld": "Next: {w} →",
@@ -91,9 +87,9 @@
      "tag": "Strong evidence",
      "h": "With ADHD, a reward later is worth less now",
      "big": "d = 0.43",
-     "p": "Across 25 comparisons and 3,913 people, people with ADHD discount delayed rewards more steeply. Adults (0.40) and children (0.47) don't differ.",
+     "p": "People with ADHD discount delayed rewards more steeply, adults as much as children.",
      "more": "This is the most solid reason to put a small payoff at the end of every short section, instead of one big payoff at the end of the document.",
-     "src": "Jackson & MacKillop 2016 · [evidence table](https://github.com/calindumitru/ludify/blob/main/docs/evidence.md)"
+     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5049699/"
     },
     {
      "type": "quiz",
@@ -105,8 +101,8 @@
       "Almost perfectly (r ≈ 0.9)"
      ],
      "right": 2,
-     "why": "r = 0.40 across 18 studies and 22,365 people. Boredom isn't a character flaw here; it's a measured pattern.",
-     "src": "Muris et al. 2026 · [evidence table](https://github.com/calindumitru/ludify/blob/main/docs/evidence.md)"
+     "why": "r = 0.40. Boredom isn't a character flaw here; it's a measured pattern.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     },
     {
      "type": "quiz",
@@ -117,39 +113,36 @@
       "False"
      ],
      "right": 1,
-     "why": "False. Across 47 studies the attention gap is large overall, but it barely grows over time: it's there from the start. So the fix is a near payoff, not just shorter text.",
-     "src": "[evidence table](https://github.com/calindumitru/ludify/blob/main/docs/evidence.md), the core mechanism and myths"
+     "why": "False. The attention gap is there from the first minute and stays mostly constant over time. So the fix is a near payoff, not just shorter text.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     },
     {
      "type": "info",
-     "tag": "Moderate evidence",
+     "tag": {
+      "source": "study",
+      "grade": "moderate"
+     },
      "h": "Working memory holds less at once",
-     "p": "Meta-analyses find clear working-memory deficits in ADHD. A long paragraph that needs you to hold five ideas before the point arrives costs more.",
+     "p": "People with ADHD hold less in working memory. A long paragraph that needs you to hold five ideas before the point arrives costs more.",
      "ul": [
       "One idea per section.",
       "Put the point first, then the detail.",
       "Keep what you need on screen, not in your head."
      ],
-     "src": "Kasper et al. 2012 · Alderson et al. 2013"
+     "src": "https://pubmed.ncbi.nlm.nih.gov/22917740/",
+     "more": "Two meta-analyses are behind this: Kasper 2012 (the source below) and [Alderson 2013](https://pubmed.ncbi.nlm.nih.gov/23688211/)."
     },
     {
      "type": "quiz",
-     "h": "Do rewards work better for people with ADHD?",
+     "h": "So what should an ADHD-friendly document change first?",
      "opts": [
-      "Yes, much better, every time",
-      "Somewhat, and immediate ones are preferred, but the findings are mixed",
-      "No, rewards don't work for ADHD"
+      "Make the text shorter",
+      "Bring the payoff nearer",
+      "Add more colour and pictures"
      ],
      "right": 1,
-     "why": "Reinforcement improves performance somewhat more in ADHD (22 studies, 1,181 children), and children with ADHD prefer immediate rewards. But physiologically they seem less sensitive, and results are inconsistent.",
-     "src": "Luman et al. 2005, 2010"
-    },
-    {
-     "type": "info",
-     "tag": "The catch",
-     "h": "Nobody has tested adults with ADHD reading documents",
-     "p": "No controlled study looked at adults with ADHD and a self-paced document or e-learning course. Everything in \"What helps\" combines ADHD findings (mostly from children) with learning-design research on everyone.",
-     "more": "So treat the advice as well-informed, not proven. The grades on each card say how far each step is from direct evidence."
+     "why": "Later rewards count for less, and the attention gap is there from the first minute. So the lever is **a near payoff**, not merely shorter text.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     }
    ]
   },
@@ -167,11 +160,14 @@
    "cards": [
     {
      "type": "info",
-     "tag": "Strong basis",
+     "tag": {
+      "source": "study",
+      "grade": "strong"
+     },
      "h": "Give a payoff every few minutes",
      "p": "Because later rewards feel worth less, end each short section with something gained now: an answer, a number, a decision.",
-     "more": "Strong on the ADHD side; nobody has tested it on documents directly.",
-     "src": "[evidence table](https://github.com/calindumitru/ludify/blob/main/docs/evidence.md), principle 1"
+     "more": "Strong for how ADHD changes the timing of rewards; nobody has tested it on documents.",
+     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5049699/"
     },
     {
      "type": "quiz",
@@ -183,18 +179,22 @@
      ],
      "right": 1,
      "why": "Informational positive feedback raised later interest (+0.33). Expected rewards for doing the task lowered it (around −0.28 to −0.40). Feedback beats bribes.",
-     "src": "Deci, Koestner & Ryan 1999"
+     "src": "https://pubmed.ncbi.nlm.nih.gov/10589297/"
     },
     {
      "type": "info",
-     "tag": "Moderate evidence",
+     "tag": {
+      "source": "study",
+      "grade": "moderate"
+     },
      "h": "Chunk it, label it, sum it up",
      "ul": [
       "**Segments:** short parts, and the reader controls the pace.",
-      "**Signals:** headings, summaries, bold key terms (d = 0.38 in general research).",
+      "**Signals:** headings, summaries, bold key terms.",
       "**One idea per segment**, matching the working-memory finding."
      ],
-     "src": "Rey et al. 2019 · Richter et al. 2016 · Alpizar et al. 2020"
+     "src": "https://doi.org/10.1007/s10648-018-9456-4",
+     "more": "This comes from research on learners in general. The source below covers the segments; the signals are from [Richter et al. 2016](https://doi.org/10.1016/j.edurev.2015.12.003)."
     },
     {
      "type": "quiz",
@@ -206,29 +206,33 @@
      ],
      "right": 1,
      "why": "They can hinder it; the meta-analysis's abstract gives no effect size. Funny asides, decorative images and side stories pull attention from the point. Make the core itself engaging instead.",
-     "src": "Sundararajan & Adesope 2020"
+     "src": "https://doi.org/10.1007/s10648-020-09522-4"
     },
     {
      "type": "guess",
      "h": "Low-stakes quiz questions vs re-reading: how big is the memory boost?",
-     "p": "Effect size, g. 0.2 is small, 0.5 medium, 0.8 large.",
+     "p": "Effect size, g: the bigger the number, the bigger the gain on a final test.",
      "min": 0,
      "max": 1.2,
      "step": 0.05,
      "start": 0.2,
-     "answer": 0.65,
+     "answer": 0.51,
      "tol": 0.15,
      "fmt": "g = {v:2}",
-     "why": "About g = 0.61–0.70 in general research: the testing effect. In small ADHD studies, students gained as much as everyone else.",
-     "src": "Adesope et al. 2017 · Knouse 2016 · Minear 2023"
+     "why": "g = 0.51 against restudying alone, and 0.61 against all non-testing conditions together, in a general meta-analysis of 118 articles.",
+     "src": "https://doi.org/10.3102/0034654316689306",
+     "more": "Studies of college students with ADHD back it too, such as [Minear 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10397724/). In the meta-analysis, feedback made no significant difference to the gain."
     },
     {
      "type": "info",
-     "tag": "Moderate evidence",
+     "tag": {
+      "source": "study",
+      "grade": "moderate"
+     },
      "h": "One if-then plan at the start",
-     "p": "\"If it's after lunch, then I open section 2.\" Plans like this help (g = 0.31), and some analyses find them stronger in ADHD.",
-     "more": "Shown in children, including some with ADHD; not yet tested in adults with ADHD. The plan on this deck's first screen is one.",
-     "src": "Breitwieser & Reinelt 2026 · Gawrilow & Gollwitzer 2008"
+     "p": "\"If it's after lunch, then I open section 2.\" Evidence suggests that plans like this help.",
+     "more": "Shown in children, including some with ADHD ([Gawrilow & Gollwitzer 2008](https://www.socmot.uni-konstanz.de/sites/default/files/08_Gawrilow_Gollwitzer_Implementation_intentions_facilit.pdf) is one study); there's no data on adults with ADHD. The plan on this deck's first screen is one.",
+     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13655945/"
     },
     {
      "type": "order",
@@ -245,7 +249,8 @@
       0,
       2
      ],
-     "why": "Payoffs (strong ADHD basis) → quiz questions (moderate) → breaks (weak, no ADHD trial) → points and badges (no evidence for ADHD reading, and some harm)."
+     "why": "Payoffs (strong ADHD basis) → quiz questions (moderate) → breaks (weak, no ADHD trial) → points and badges (no evidence for ADHD reading, and some harm).",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     }
    ]
   },
@@ -254,34 +259,13 @@
    "c": "w2",
    "title": "Games and tools",
    "mins": 4,
-   "tease": "Does gamification work, and what's already out there?",
+   "tease": "Does gamification work, and which popular aids hold up?",
    "recap": [
-    "Games for ADHD move the trained task; real-life effects are small and shrink under blinding.",
-    "**Streaks that show breaks backfire.** Gamification novelty fades after about four weeks.",
-    "No tool converts a document into an ADHD-friendly version that keeps its interactive parts: that's a real gap."
+    "Gamification helps learning on average, but its novelty fades after about four weeks.",
+    "**Streaks that show breaks backfire**, and points as the engine have no evidence for ADHD reading.",
+    "None of this was tested on adults with ADHD reading documents: **well-informed, not proven**."
    ],
    "cards": [
-    {
-     "type": "big",
-     "tag": "Small effect",
-     "h": "Gamified ADHD programmes: the best estimate",
-     "big": "g = 0.28",
-     "p": "Across 27 trials with 2,911 young people, gamified interventions improved symptoms a little, and only on parent- or child-rated scales. Corrected for missing studies: 0.17.",
-     "more": "A 2025 meta-analysis found no gains in working memory or inhibition. A 2025 review called effects beyond the game itself \"unconvincing\".",
-     "src": "Bryant et al. 2024 · Schultz et al. 2025"
-    },
-    {
-     "type": "quiz",
-     "h": "EndeavorRx, the FDA-cleared ADHD game. What did its trial show?",
-     "opts": [
-      "Better attention test scores, but no difference in rated symptoms",
-      "Big improvements in schoolwork",
-      "No effect at all"
-     ],
-     "right": 0,
-     "why": "Attention-test change 0.93 vs 0.03 (348 children), but rated symptoms didn't differ from the control game. The adult trial had no control group.",
-     "src": "Kollins et al. 2020"
-    },
     {
      "type": "quiz",
      "tag": "True or false",
@@ -291,12 +275,24 @@
       "False"
      ],
      "right": 1,
-     "why": "False. On average gamification helps learning (g = 0.49), but a 16-week gamified course **lowered** motivation and exam scores, and the novelty starts fading after about four weeks.",
-     "src": "Sailer & Homner 2020 · Hanus & Fox 2015"
+     "why": "False. On average gamification helps learning (g = 0.49), but a 16-week gamified course **lowered** motivation and exam scores, and novelty fades after about four weeks.",
+     "src": "https://doi.org/10.1016/j.compedu.2014.08.008",
+     "more": "The source below is the 16-week course. The average is in the [evidence table](https://github.com/calindumitru/ludify/blob/main/docs/evidence.md)."
+    },
+    {
+     "type": "info",
+     "tag": {
+      "source": "study",
+      "grade": "none"
+     },
+     "h": "Points and badges aren't a proven engine",
+     "p": "For ADHD reading, there's no evidence that points, badges or leaderboards work as the thing that keeps you going, and some evidence of harm.",
+     "more": "That's why XP here only ever follows an explanation, and calm mode hides it.",
+     "src": "https://www.frontiersin.org/journals/psychiatry/articles/10.3389/fpsyt.2025.1605744/full"
     },
     {
      "type": "quiz",
-     "h": "An app shows you've broken your 12-day streak. What happens next, on average?",
+     "h": "An app shows you've broken your 12-day streak. What happens next?",
      "opts": [
       "People come back more determined",
       "People are less likely to keep going",
@@ -304,48 +300,56 @@
      ],
      "right": 1,
      "why": "Seeing a broken streak makes people less likely to continue. That's why this deck has no streaks: leaving for a week costs you nothing.",
-     "src": "Silverman & Barasch 2023"
+     "src": "https://doi.org/10.1093/jcr/ucac029"
     },
     {
      "type": "quiz",
-     "h": "Which ADHD-marketed reading or focus tool has independent evidence that it helps?",
+     "h": "Which of these reading aids beats plain text?",
      "opts": [
       "Bionic Reading",
-      "Brain.fm",
-      "NotebookLM",
+      "Dyslexia fonts",
+      "Coloured overlays",
       "None of them"
      ],
      "right": 3,
-     "why": "None. Bionic Reading's only positive result is its own 12-person pilot. Brain.fm's paper was co-written by its head of science. NotebookLM makes no ADHD claim.",
-     "src": "[tools survey](https://github.com/calindumitru/ludify/blob/main/SPEC.md#why-it-should-exist)"
+     "why": "None. All three do no better than plain text, and one study found a cost.",
+     "more": "The source below is on Bionic Reading. For the other two, see [Kuster 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5934461/) on fonts and [Griffiths 2016](https://pubmed.ncbi.nlm.nih.gov/27580753/) on colour.",
+     "src": "https://doi.org/10.1016/j.actpsy.2024.104304"
+    },
+    {
+     "type": "multi",
+     "h": "Which of these have been tested in trials with ADHD participants?",
+     "opts": [
+      "The Pomodoro technique",
+      "Body doubling",
+      "If-then plans",
+      "Low-stakes retrieval quizzes"
+     ],
+     "right": [
+      2,
+      3
+     ],
+     "why": "If-then plans (in children, including some with ADHD) and retrieval quizzes (in college students with ADHD). Pomodoro and body doubling have **no** trial with ADHD participants, though both are low-risk to try.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     },
     {
      "type": "info",
-     "tag": "Best near-miss",
-     "h": "Google's \"Learn Your Way\" came closest",
-     "p": "It rebuilds a textbook chapter into levelled text, quizzes, narrated slides and a mind map. Recall after 3–5 days: **78% vs 67%** for the plain chapter.",
-     "more": "One chapter, 60 students, none selected for ADHD, run by Google. The gain came from several formats and recall quizzes, not from points or badges.",
-     "src": "arXiv 2509.13348"
-    },
-    {
-     "type": "info",
-     "tag": "The gap",
-     "h": "Nothing converts a document like this one",
-     "p": "Generators such as NotebookLM turn text into audio, mind maps and quizzes, but drop the interactive parts and keep everything in their own app. Game builders need everything written by hand. ADHD-branded tools change how text looks, not how it's built.",
-     "more": "The W3C's cognitive-accessibility guidance (COGA) is the best checklist found: it names ADHD and covers page purpose, chunking and summaries.",
-     "src": "[tools survey](https://github.com/calindumitru/ludify/blob/main/SPEC.md#why-it-should-exist) · [W3C COGA](https://www.w3.org/TR/coga-usable/)"
+     "kind": "limits",
+     "h": "Nobody has tested adults with ADHD reading documents",
+     "p": "No controlled study looked at adults with ADHD and a self-paced document or e-learning course. Everything in this deck combines ADHD findings (mostly from children) with learning-design research on everyone.",
+     "more": "So treat the advice as well-informed, not proven. The grades on the cards say how strong the evidence is."
     }
    ]
   },
   {
    "id": "myths",
    "c": "w4",
-   "title": "Myth busters",
-   "mins": 3,
-   "tease": "The boss level: popular ADHD advice, true or false?",
+   "title": "Check yourself",
+   "mins": 4,
+   "tease": "Popular ADHD advice, true or false? Then pick what to dig into.",
    "recap": [
     "Bionic Reading, dyslexia fonts and colour overlays: no better than plain text.",
-    "Fidget spinners hurt attention; ordinary movement is a different thing.",
+    "Fidget spinners worsened attention in young children with ADHD; ordinary movement is a different thing.",
     "\"Dopamine hits\" is a story; what holds is behavioural: **sooner, more frequent payoffs**."
    ],
    "cards": [
@@ -358,8 +362,8 @@
       "Myth"
      ],
      "right": 1,
-     "why": "Myth. Four controlled studies (2024–26) found no benefit and one found a cost. None tested ADHD readers specifically, and the vendor's own pilot had 12 people. Readwise's 1,916 readers: 325 vs 328 words a minute.",
-     "src": "Snell 2024 · Spear et al. 2025 · Readwise"
+     "why": "Myth. It does no better than plain text, and one study found a cost.",
+     "src": "https://doi.org/10.3758/s13414-025-03067-w"
     },
     {
      "type": "quiz",
@@ -370,8 +374,8 @@
       "Myth"
      ],
      "right": 1,
-     "why": "Myth, or at least a big overreach. It rests on one correlational brain-scan study of 53 people. What holds up is behavioural: sooner, more frequent payoffs matter more.",
-     "src": "Volkow et al. 2009 · Faraone et al. 2021"
+     "why": "Myth, or at least a big overreach. It rests on one correlational brain-scan study. What holds up is behavioural: sooner, more frequent payoffs.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     },
     {
      "type": "quiz",
@@ -382,24 +386,8 @@
       "Myth"
      ],
      "right": 1,
-     "why": "Myth. In 60 young children with ADHD, spinners made attention worse. General movement is different: boys with ADHD who moved more did better on working-memory tasks.",
-     "src": "Graziano et al. 2020 · Sarver et al. 2015"
-    },
-    {
-     "type": "multi",
-     "h": "Which of these have been proven in a trial with ADHD participants?",
-     "opts": [
-      "The Pomodoro technique",
-      "Body doubling",
-      "If-then plans",
-      "Low-stakes retrieval quizzes"
-     ],
-     "right": [
-      2,
-      3
-     ],
-     "why": "If-then plans (in children, including ADHD) and retrieval practice (four small ADHD studies) have trials. Pomodoro and body doubling have **none** with ADHD participants, though both are low-risk to try.",
-     "src": "[evidence table](https://github.com/calindumitru/ludify/blob/main/docs/evidence.md), myths"
+     "why": "Myth. In young children with ADHD, spinners made attention worse. Ordinary movement is different: weak evidence, from correlational lab studies, supports allowing it.",
+     "src": "https://pubmed.ncbi.nlm.nih.gov/29676193/"
     },
     {
      "type": "quiz",
@@ -410,8 +398,8 @@
       "Myth"
      ],
      "right": 1,
-     "why": "Myth. They perform no better than placebo in controlled tests.",
-     "src": "Kuster et al. 2018 · Griffiths et al. 2016"
+     "why": "Myth. They do no better than plain text.",
+     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5934461/"
     },
     {
      "type": "quiz",
@@ -422,8 +410,8 @@
       "Myth"
      ],
      "right": 1,
-     "why": "Myth. Steady bars don't reduce drop-off, and bars that start slowly increase it. Showing what's left in plain units (like \"12 cards left\") is the safer bet; that's what this deck does at the top.",
-     "src": "Villar et al. 2013"
+     "why": "Myth. In web surveys, steady bars didn't reduce drop-off, and bars that start slowly increased it. This deck shows what's left in plain units (like \"12 cards left\") instead, which hasn't been tested.",
+     "src": "https://doi.org/10.1177/0894439313497468"
     },
     {
      "type": "quiz",
@@ -434,8 +422,19 @@
       "Myth"
      ],
      "right": 0,
-     "why": "A small yes: g = 0.249 in ADHD, with small harm for people without ADHD. That's why it should only ever be an option, never the default.",
-     "src": "Nigg et al. 2024"
+     "why": "A small yes: g = 0.25 in lab studies, and it harms people without ADHD. That's why it should only ever be an option, never the default.",
+     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11283987/"
+    },
+    {
+     "type": "summary",
+     "h": "What do you want to dig into?",
+     "threads": [
+      "How to put a payoff at the end of every short section",
+      "How to write quiz questions that help me remember",
+      "How to make an if-then plan I'll keep",
+      "What to use instead of streaks and points",
+      "What to do when a document is long and boring"
+     ]
     }
    ]
   }
