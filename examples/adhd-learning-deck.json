@@ -21,7 +21,7 @@
    "Before lunch",
    "Tonight"
   ],
-  "planThen": "Plan: {when}, I open the first world I haven't finished. One world, 3–4 minutes. (That's an if-then plan: card 6 of \"What helps\" says why.)",
+  "planThen": "Plan: {when}, I open the first world I haven't finished. One world, 3–5 minutes. (That's an if-then plan: card 6 of \"What helps\" says why.)",
   "left": "{n} cards left · ~{m} min",
   "allDoneShort": "All done",
   "secsPerCard": 35,
@@ -74,7 +74,7 @@
    "id": "hard",
    "c": "w1",
    "title": "Why it's hard",
-   "mins": 3,
+   "mins": 4,
    "tease": "What the research says is different, and what's a myth.",
    "recap": [
     "**Later rewards feel worth less** with ADHD: delay discounting, d = 0.43, in adults as much as children.",
@@ -102,6 +102,18 @@
      ],
      "right": 2,
      "why": "r = 0.40. Boredom isn't a character flaw here; it's a measured pattern.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
+    },
+    {
+     "type": "quiz",
+     "tag": "Myth or fact?",
+     "h": "ADHD is a dopamine shortage, so learning needs \"dopamine hits\".",
+     "opts": [
+      "Fact",
+      "Myth"
+     ],
+     "right": 1,
+     "why": "Myth, or at least a big overreach. It rests on one correlational brain-scan study. What holds up is behavioural: sooner, more frequent payoffs.",
      "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     },
     {
@@ -150,7 +162,7 @@
    "id": "helps",
    "c": "w3",
    "title": "What helps",
-   "mins": 4,
+   "mins": 5,
    "tease": "Seven design moves, each graded by its evidence.",
    "recap": [
     "**Short sections, one idea each, and a payoff at the end of each one.**",
@@ -235,6 +247,22 @@
      "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13655945/"
     },
     {
+     "type": "multi",
+     "h": "Which of these have been tested in trials with ADHD participants?",
+     "opts": [
+      "The Pomodoro technique",
+      "Body doubling",
+      "If-then plans",
+      "Low-stakes retrieval quizzes"
+     ],
+     "right": [
+      2,
+      3
+     ],
+     "why": "If-then plans (in children, including some with ADHD) and retrieval quizzes (in college students with ADHD). Pomodoro and body doubling have **no** trial with ADHD participants, though both are low-risk to try.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
+    },
+    {
      "type": "order",
      "h": "Rank these by strength of evidence, strongest first",
      "items": [
@@ -258,11 +286,11 @@
    "id": "games",
    "c": "w2",
    "title": "Games, tools and myths",
-   "mins": 6,
+   "mins": 5,
    "tease": "Does gamification work, and which popular aids and claims hold up?",
    "recap": [
     "Points as the engine have no evidence for ADHD reading, and **streaks that show breaks backfire**.",
-    "Bionic Reading, dyslexia fonts and colour overlays do no better than plain text, and \"dopamine hits\" is a story.",
+    "Bionic Reading, dyslexia fonts and colour overlays do no better than plain text, and fidget spinners made attention worse.",
     "None of this was tested on adults with ADHD reading documents: **well-informed, not proven**."
    ],
    "cards": [
@@ -319,18 +347,6 @@
     {
      "type": "quiz",
      "tag": "Myth or fact?",
-     "h": "ADHD is a dopamine shortage, so learning needs \"dopamine hits\".",
-     "opts": [
-      "Fact",
-      "Myth"
-     ],
-     "right": 1,
-     "why": "Myth, or at least a big overreach. It rests on one correlational brain-scan study. What holds up is behavioural: sooner, more frequent payoffs.",
-     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
-    },
-    {
-     "type": "quiz",
-     "tag": "Myth or fact?",
      "h": "Fidget spinners help children with ADHD focus.",
      "opts": [
       "Fact",
@@ -365,22 +381,6 @@
      "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11283987/"
     },
     {
-     "type": "multi",
-     "h": "Which of these have been tested in trials with ADHD participants?",
-     "opts": [
-      "The Pomodoro technique",
-      "Body doubling",
-      "If-then plans",
-      "Low-stakes retrieval quizzes"
-     ],
-     "right": [
-      2,
-      3
-     ],
-     "why": "If-then plans (in children, including some with ADHD) and retrieval quizzes (in college students with ADHD). Pomodoro and body doubling have **no** trial with ADHD participants, though both are low-risk to try.",
-     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
-    },
-    {
      "type": "info",
      "kind": "limits",
      "h": "Nobody has tested adults with ADHD reading documents",
@@ -393,7 +393,7 @@
    "id": "check",
    "c": "w4",
    "title": "Check yourself",
-   "mins": 2,
+   "mins": 3,
    "tease": "Four questions on what the deck taught, from memory. Then pick what to dig into.",
    "recap": [
     "**A near payoff** is the lever: later rewards count for less with ADHD.",
@@ -403,7 +403,8 @@
    "cards": [
     {
      "type": "quiz",
-     "h": "A report keeps its one useful answer for the last page. Why does that cost a reader with ADHD more?",
+     "h": "Why does a far-off answer cost an ADHD reader more?",
+     "p": "A report keeps its one useful answer for the last page.",
      "opts": [
       "The answer is far off, and a later reward counts for less",
       "Attention runs out after a few minutes",
@@ -415,7 +416,8 @@
     },
     {
      "type": "quiz",
-     "h": "A course promises a certificate for finishing every module. What does the reward research predict for interest in the topic afterwards?",
+     "h": "What does a reward for finishing do to later interest?",
+     "p": "A course promises a certificate for finishing every module.",
      "opts": [
       "It rises",
       "It falls",
@@ -427,9 +429,10 @@
     },
     {
      "type": "quiz",
-     "h": "You've read a chapter and have ten minutes to make it stick. Which use of them does the research favour?",
+     "h": "Read it again, or answer questions about it?",
+     "p": "You've read a chapter and have ten minutes to make it stick.",
      "opts": [
-      "Read the chapter again",
+      "Read it again",
       "Answer questions about it",
       "It makes no difference"
      ],
@@ -439,7 +442,8 @@
     },
     {
      "type": "quiz",
-     "h": "You're editing a lesson and have a funny story that isn't about the topic. What does the evidence say to do with it?",
+     "h": "What should happen to a funny story that's off the topic?",
+     "p": "You're editing a lesson, and the story isn't about what it teaches.",
      "opts": [
       "Keep it, to hold interest",
       "Cut it",
