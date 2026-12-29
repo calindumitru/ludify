@@ -20,7 +20,7 @@ this text and the schema differ, the schema wins.
    block for what* below.
 5. Write the brief as one JSON object with `lang`, `depth`, `hero` and `parts`, plus `pills` and `ui`
    when you need them.
-6. Read it back once against *Calm* and *Voice* below, and cut.
+6. Read it back once against *Shape*, *Calm* and *Voice* below: reorder, and cut.
 7. Call `ludify_render` with `{"brief": <the brief>}`. If it returns a list of problems and nothing was
    shown, fix every one and call it again with the whole brief. If the brief shows with something left
    out, tell the user so in one line, and send it again only if they ask.
@@ -36,7 +36,8 @@ this text and the schema differ, the schema wins.
 - **`wanted`,** only after a deck: what the user marked there, each linked to its section (*Briefs after a
   deck* below). Leave it out otherwise.
 - **3 to 6 topic parts** that follow the topic, in order of how much each could change the answer, most
-  first. Each has a `title`, an optional one-line `intro` and its `sections`.
+  first, not in the order the reader would act. Every part that settles something `answer.changes` names
+  comes before the parts that don't. Each has a `title`, an optional one-line `intro` and its `sections`.
 - **The closing part,** last, holding only these sections, in this order: `decisions`, `plan`,
   `limits`. The first two come together, and only when the user is deciding something. When they are
   only learning, the closing part is `limits` alone.
@@ -117,8 +118,8 @@ the first row that fits its content; write a paragraph when none does.
   sections have none. Never use callouts to box up ordinary content.
 - **Pills are status words, not decoration.** Declare up to 5 in `pills`, each with a `label` and a
   `tone` (`good`, `caution`, `bad`, `unknown`, `you` for the reader's own call), and write `{{<pill id>}}`
-  after the claim it grades. A pill means one thing: its label is true everywhere you use it. A second meaning
-  gets a second pill, which may share the tone.
+  after the claim it grades. A pill means one thing: its label is true of every claim it follows. A second
+  meaning gets a second pill, which may share the tone.
 - **No points, badges, streaks or praise,** no emoji and no scene-setting.
 
 Text is Markdown-lite: `**bold**` for a key term, `` `code` `` and `[text](https://…)`, plus `{{…}}`.
