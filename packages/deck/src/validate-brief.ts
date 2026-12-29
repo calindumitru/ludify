@@ -106,6 +106,23 @@ const BLOCK_RULES: Record<string, (b: Block, where: string, pills: string[]) => 
   },
   bars: (b, where) => (b.items as { v: number }[]).flatMap(({ v }, i) => (b.max !== undefined && v > (b.max as number)
     ? [`${where}, item ${i + 1}: \`v\` is ${v}, above \`max\` (${b.max}); raise \`max\` or leave it out.`] : [])),
+  scale(b, where) {
+    const errors: string[] = [], min = b.min as number, max = b.max as number, zones = b.zones as { to: number }[];
+    if (max <= min) return [`${where}: \`max\` is ${max}, not above \`min\` (${min}).`];
+    zones.forEach(({ to }, i) => {
+      const from = i ? zones[i - 1].to : min;
+      if (to <= from) errors.push(`${where}, zone ${i + 1}: \`to\` is ${to}, not above ${i ? 'the zone before it' : '`min`'} (${from}); give the zones from \`min\` up.`);
+    });
+    if (zones.at(-1)!.to !== max) errors.push(`${where}: the last zone ends at ${zones.at(-1)!.to}, not at \`max\` (${max}); end it there.`);
+    (b.marks as { v: number }[]).forEach(({ v }, i) => {
+      if (v < min || v > max) errors.push(`${where}, mark ${i + 1}: \`v\` is ${v}, outside \`min\` to \`max\` (${min} to ${max}); widen the line or drop the mark.`);
+    });
+    return errors;
+  },
+  line: (b, where) => (b.lines as { v: (number | null)[] }[]).flatMap(({ v }, i) => [
+    ...(v.length !== (b.x as string[]).length ? [`${where}, line ${i + 1}: \`v\` has ${plural(v.length, 'number')} for ${plural((b.x as string[]).length, 'moment')} in \`x\`; give one per moment, null for none.`] : []),
+    ...(v.filter(n => n !== null).length < 2 ? [`${where}, line ${i + 1}: \`v\` needs at least 2 numbers to make a line.`] : []),
+  ]),
   range: (b, where) => (b.items as { lo: number; hi: number }[]).flatMap(({ lo, hi }, i) => (lo > hi
     ? [`${where}, item ${i + 1}: \`lo\` is ${lo}, above \`hi\` (${hi}); swap them.`] : [])),
   compare(b, where, pills) {

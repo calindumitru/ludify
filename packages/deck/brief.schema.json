@@ -119,6 +119,17 @@
           },
           "additionalProperties": false
         },
+        "visuals": {
+          "description": "the words the other visuals add themselves, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "estimate": { "$ref": "#/$defs/plain" },
+            "of100": { "$ref": "#/$defs/plain" },
+            "zone": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        },
+        "next": { "$ref": "#/$defs/plain" },
         "scoreNote": { "$ref": "#/$defs/plain" },
         "confidence": {
           "description": "how sure a score or the answer is, in words, as plain text without HTML tags",
@@ -487,6 +498,226 @@
                 "v": { "description": "a number above 0, without its unit", "type": "number", "exclusiveMinimum": 0 }
               },
               "additionalProperties": false
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Where one to three values sit on a line of named zones",
+          "type": "object",
+          "required": ["type", "title", "fmt", "min", "max", "zones", "marks"],
+          "properties": {
+            "type": { "const": "scale" },
+            "title": { "$ref": "#/$defs/text" },
+            "fmt": { "$ref": "#/$defs/fmt" },
+            "min": { "description": "the number the line starts at", "type": "number" },
+            "max": { "description": "the number the line ends at, above `min`", "type": "number" },
+            "zones": {
+              "description": "2 to 4 zones from `min` up, each {\"l\": its name in one to three words, \"to\": where it ends}; the last ends at `max`",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["l", "to"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "to": { "description": "a number, without its unit", "type": "number" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "marks": {
+              "description": "1 to 3 values to mark, each {\"l\": what it is, \"v\": the number}",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": ["l", "v"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "v": { "description": "a number, without its unit", "type": "number" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "What happens when, as dates and periods down a line",
+          "type": "object",
+          "required": ["type", "title", "items"],
+          "properties": {
+            "type": { "const": "timeline" },
+            "title": { "$ref": "#/$defs/text" },
+            "items": {
+              "description": "2 to 10 moments in order, each {\"when\": the date in a few words, \"to\": the end when it is a period, \"l\": what happens, \"d\": one more line, \"est\": true when the date is an estimate}",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "required": ["when", "l"],
+                "properties": {
+                  "when": { "$ref": "#/$defs/label" },
+                  "to": { "$ref": "#/$defs/label" },
+                  "l": { "$ref": "#/$defs/text" },
+                  "d": { "$ref": "#/$defs/text" },
+                  "est": { "type": "boolean" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Which rule or case applies to the reader, as up to three questions",
+          "type": "object",
+          "required": ["type", "title", "q", "a"],
+          "properties": {
+            "type": { "const": "flow" },
+            "title": { "$ref": "#/$defs/text" },
+            "q": { "$ref": "#/$defs/text" },
+            "a": {
+              "description": "2 to 4 answers, each {\"l\": the answer, \"then\": what follows}",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["l", "then"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "then": {
+                    "description": "what holds on this path: a text, or the next question as {\"q\", \"a\"}",
+                    "anyOf": [
+                      { "$ref": "#/$defs/text" },
+                      {
+                        "type": "object",
+                        "required": ["q", "a"],
+                        "properties": {
+                          "q": { "$ref": "#/$defs/text" },
+                          "a": {
+                            "description": "2 to 4 answers, each {\"l\": the answer, \"then\": what follows}",
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 4,
+                            "items": {
+                              "type": "object",
+                              "required": ["l", "then"],
+                              "properties": {
+                                "l": { "$ref": "#/$defs/label" },
+                                "then": {
+                                  "description": "what holds on this path: a text, or the next question as {\"q\", \"a\"}",
+                                  "anyOf": [
+                                    { "$ref": "#/$defs/text" },
+                                    {
+                                      "type": "object",
+                                      "required": ["q", "a"],
+                                      "properties": {
+                                        "q": { "$ref": "#/$defs/text" },
+                                        "a": {
+                                          "description": "2 to 4 answers, each {\"l\": the answer, \"then\": what follows}",
+                                          "type": "array",
+                                          "minItems": 2,
+                                          "maxItems": 4,
+                                          "items": {
+                                            "type": "object",
+                                            "required": ["l", "then"],
+                                            "properties": {
+                                              "l": { "$ref": "#/$defs/label" },
+                                              "then": { "description": "what holds on this path, as a text: the third question is the last", "$ref": "#/$defs/text" }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "How one or two measures move over time, as lines from 0",
+          "type": "object",
+          "required": ["type", "title", "fmt", "x", "lines"],
+          "properties": {
+            "type": { "const": "line" },
+            "title": { "$ref": "#/$defs/text" },
+            "fmt": { "$ref": "#/$defs/fmt" },
+            "x": {
+              "description": "3 to 24 moments in order, each a short label such as a month or a year",
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 24,
+              "items": { "$ref": "#/$defs/label" }
+            },
+            "lines": {
+              "description": "1 or 2 lines, each {\"l\": its name, \"v\": one number for every entry of `x`, null where there is none}",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["l", "v"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "v": {
+                    "type": "array",
+                    "minItems": 3,
+                    "items": { "description": "a number, 0 or more, without its unit, or null", "type": ["number", "null"], "minimum": 0 }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "How many of 100, as filled squares: one chance, or the same chance in two cases",
+          "type": "object",
+          "required": ["type", "title", "items"],
+          "properties": {
+            "type": { "const": "grid" },
+            "title": { "$ref": "#/$defs/text" },
+            "items": {
+              "description": "1 or 2 cases, each {\"l\": the case, \"n\": how many of 100}",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["l", "n"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "n": { "description": "a whole number from 0 to 100", "type": "integer", "minimum": 0, "maximum": 100 }
+                },
+                "additionalProperties": false
+              }
             },
             "note": { "$ref": "#/$defs/text" }
           },

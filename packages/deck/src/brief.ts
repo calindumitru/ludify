@@ -6,6 +6,7 @@ import { formatValue } from './format.ts';
 import { calculator } from './formula.ts';
 import { escapeHtml as esc, httpsUrl, linkHtml, renderMarkdown, type Marks } from './markdown.ts';
 import { fill, mergeBriefUi, type BriefUi } from './ui.ts';
+import { VISUALS } from './visuals.ts';
 import type { Answer, Block, Brief, LeftOut, Part, Section, Source, Wanted } from './validate-brief.ts';
 
 type Item = { t: string; d: string };
@@ -119,6 +120,7 @@ function stepHtml(s: Step, i: number, draw: Draw): string {
 // One renderer per block type. A new type is one entry here, one in brief.schema.json, and one in
 // BLOCK_RULES (validate-brief.ts) if its schema entry can't say everything.
 const BLOCKS: Record<string, (b: Block, draw: Draw) => string> = {
+  ...VISUALS,
   p: (b, { md }) => `<p>${md(b.text)}</p>`,
   h: (b, { md }) => `<h4>${md(b.text)}</h4>`,
   list(b, { md }) {

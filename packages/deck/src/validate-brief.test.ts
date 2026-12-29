@@ -117,7 +117,7 @@ describe('the frame', () => {
 
   it('turns down fields it does not know, such as a colour on a part', () => {
     expect(errorsAfter(b => { b.parts[1].c = 'w2'; })).toEqual(["part 2: `c` isn't a field here; remove it."]);
-    expect(errorsAfter(b => { b.ui = { next: 'Next' }; })).toEqual(["brief: `ui.next` isn't a field here; remove it."]);
+    expect(errorsAfter(b => { b.ui = { nope: 'Next' }; })).toEqual(["brief: `ui.nope` isn't a field here; remove it."]);
     expect(errorsAfter(b => { b.parts[0].sections[1].blocks[0].style = 'x'; })).toEqual(["part 1, section 2, block 1: `style` isn't a field here; remove it."]);
   });
 
@@ -266,7 +266,7 @@ describe('pills', () => {
 
 describe('blocks', () => {
   it('are one of the known types', () => {
-    const types = 'p, h, list, steps, table, callout, terms, bars, range, stack, compare, calc, checklist, tabs, plan';
+    const types = 'p, h, list, steps, table, callout, terms, bars, range, stack, scale, timeline, flow, line, grid, compare, calc, checklist, tabs, plan';
     expect(block({ type: 'panels', items: [] })).toEqual([`part 1, section 1, block 1: \`type\` is "panels", which isn't a block type; use one of ${types}.`]);
     expect(block({ text: 'x' })).toEqual([`part 1, section 1, block 1: \`type\` is missing; add one of ${types}.`]);
     expect(block('text')).toEqual([`part 1, section 1, block 1: a block must be an object with a \`type\`, one of ${types}.`]);
@@ -308,6 +308,26 @@ describe('blocks', () => {
 describe('visual blocks', () => {
   const at = 'part 1, section 1, block 1';
   const LABEL = 'plain text without HTML tags, Markdown or {{…}}';
+
+  it('a scale has zones from `min` up to `max`, and marks inside them', () => {
+    const scale = { type: 'scale', title: 'Weight', fmt: '{v} kg', min: 0, max: 40, zones: [{ l: 'low', to: 20 }, { l: 'enough', to: 40 }], marks: [{ l: 'This one', v: 22 }] };
+    expect(block(scale)).toEqual([]);
+    expect(block({ ...scale, zones: [{ l: 'low', to: 20 }, { l: 'enough', to: 30 }] })).toEqual(['part 1, section 1, block 1: the last zone ends at 30, not at `max` (40); end it there.']);
+    expect(block({ ...scale, zones: [{ l: 'low', to: 30 }, { l: 'mid', to: 20 }, { l: 'enough', to: 40 }] })[0]).toContain('zone 2: `to` is 20, not above the zone before it (30)');
+    expect(block({ ...scale, marks: [{ l: 'This one', v: 41 }] })[0]).toContain('mark 1: `v` is 41, outside `min` to `max` (0 to 40)');
+  });
+
+  it('a line has one number per moment, a grid counts out of 100, and a flow is three questions deep at most', () => {
+    const line = { type: 'line', title: 'Bees', fmt: '{v}k', x: ['Jan', 'Feb', 'Mar'], lines: [{ l: 'Hive', v: [1, null, 3] }] };
+    expect(block(line)).toEqual([]);
+    expect(block({ ...line, lines: [{ l: 'Hive', v: [1, 2, 3, 4] }] })[0]).toContain('line 1: `v` has 4 numbers for 3 moments in `x`');
+    expect(block({ type: 'grid', title: 'Lost', items: [{ l: 'fed', n: 14 }, { l: 'not fed', n: 28 }] })).toEqual([]);
+    expect(block({ type: 'grid', title: 'Lost', items: [{ l: 'fed', n: 101 }] })).not.toEqual([]);
+    expect(block({ type: 'timeline', title: 'The year', items: [{ when: 'March', l: 'Order' }, { when: 'May', to: 'July', l: 'Build up', est: true }] })).toEqual([]);
+    const ask = (then: unknown) => ({ q: 'Which?', a: [{ l: 'Yes', then }, { l: 'No', then: 'A fact.' }] });
+    expect(block({ type: 'flow', title: 'Which rule', ...ask(ask(ask('A fact.'))) })).toEqual([]);
+    expect(block({ type: 'flow', title: 'Which rule', ...ask(ask(ask(ask('A fact.')))) })).not.toEqual([]);
+  });
 
   it('bars start at 0 and stay inside `max`', () => {
     const bars = (v: Json, more: Json = {}) => block({ type: 'bars', title: 'T', fmt: '{v}%', items: [{ l: 'a', v: 3 }, { l: 'b', v }], ...more });
@@ -485,7 +505,7 @@ describe('tabs', () => {
   it('hold any block but more tabs', () => {
     expect(tabs(p, { type: 'checklist', items: ['x'] })).toEqual([]);
     expect(tabs(p, { type: 'tabs', tabs: [] })).toEqual([`${at}, tab 1, block 2: a tab can't hold more tabs; put these blocks straight in the tab, or make each of these a tab of the outer block.`]);
-    expect(tabs({ type: 'panels' })).toEqual([`${at}, tab 1, block 1: \`type\` is "panels", which isn't a block type; use one of p, h, list, steps, table, callout, terms, bars, range, stack, compare, calc, checklist.`]);
+    expect(tabs({ type: 'panels' })).toEqual([`${at}, tab 1, block 1: \`type\` is "panels", which isn't a block type; use one of p, h, list, steps, table, callout, terms, bars, range, stack, scale, timeline, flow, line, grid, compare, calc, checklist.`]);
   });
 
   it('name the tab and block of an error inside them', () => {

@@ -420,6 +420,23 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     numbers then live only in the visual, never also in a paragraph or table. No cap: the content
     decides.
 
+  **Decided** 2026-12-29 (the Owner in chat, after the prototype of
+  [#136](https://github.com/calindumitru/ludify/issues/136); built before
+  [#137](https://github.com/calindumitru/ludify/issues/137) and
+  [#138](https://github.com/calindumitru/ludify/issues/138) were grilled, at the Owner's word):
+  **five more visuals, and sections that lead with their visual.**
+  - **Blocks:** `scale` (one to three values on a line of named zones), `timeline` (dates and
+    periods in order), `flow` (which rule applies, up to three questions), `line` (one or two
+    measures over time, from 0) and `grid` (how many of 100, one or two cases). The #79 rules on
+    look and access hold; a timeline and a flow are lists, so they have no "Show numbers".
+  - **Corrects #79:** a `flow` is allowed in a brief when every path ends in a fact, never in
+    advice. Paths that end on an option stay in the deck.
+  - **Layout:** in a section with a visual, the title states the point, the visual comes first
+    and the text sits under it, always shown. A "Next" button in the corner names the next
+    section and jumps to it.
+  - **Still open:** the deck's visual cards, more complex visuals (a flow chart with boxes and
+    arrows, a relational diagram), and whether the reader chooses how information is shown (#138).
+
   **Decided** 2026-12-24 ([#75](https://github.com/calindumitru/ludify/issues/75)): **what the
   form's format and depth questions say.** Format comes first, worded by the user's situation;
   depth is worded by the research, with no card or section counts, since a deck and a brief differ.

@@ -182,6 +182,27 @@ describe('the visual blocks', () => {
   const widths = (box: Element, sel: string) => [...box.querySelectorAll(sel)].map(e => e.getAttribute('style'));
   const rows = (box: Element) => [...box.querySelectorAll('table tr')].map(r => texts(r, 'th, td'));
 
+  it('a scale, a line chart and a grid of 100 give their numbers as a table too; a timeline and a flow are lists', () => {
+    const box = drawn([
+      { type: 'scale', title: 'Weight', fmt: '{v} kg', min: 0, max: 40, zones: [{ l: 'low', to: 20 }, { l: 'enough', to: 40 }], marks: [{ l: 'This hive', v: 22 }] },
+      { type: 'line', title: 'Bees', fmt: '{v}k', x: ['Jan', 'Feb', 'Mar'], lines: [{ l: 'Hive', v: [10, null, 30] }] },
+      { type: 'grid', title: 'Lost', items: [{ l: 'fed', n: 14 }] },
+      { type: 'timeline', title: 'The year', items: [{ when: 'March', l: 'Order' }, { when: 'May', to: 'July', l: 'Build up' }, { when: 'August', l: 'Harvest', est: true }] },
+      { type: 'flow', title: 'Which rule', q: 'How many hives?', a: [{ l: 'Three', then: 'A permit.' }, { l: 'One', then: { q: 'Is it far?', a: [{ l: 'Yes', then: 'No permit.' }, { l: 'No', then: 'A permit.' }] } }] },
+    ]);
+    expect(texts(box, '.v-scale tbody th')).toEqual(['This hive', 'Zone: low', 'Zone: enough']);
+    expect(texts(box, '.v-scale tbody td')).toEqual(['22 kg, enough', '0 kg – 20 kg', '20 kg – 40 kg']);
+    expect(texts(box, '.v-line tbody td')).toEqual(['10k', '–', '30k']);
+    expect(box.querySelectorAll('.v-grid .g-cells i').length).toBe(100);
+    expect(box.querySelectorAll('.v-grid .g-cells .on').length).toBe(14);
+    expect(texts(box, '.v-grid td')).toEqual(['14 of 100']);
+    expect(box.querySelectorAll('.b-swap').length).toBe(3);
+    expect(texts(box, '.v-time .t-when')).toEqual(['March', 'May – July', 'August']);
+    expect(texts(box, '.v-time .mark')).toEqual(['estimate']);
+    expect(texts(box, '.v-flow .f-q')).toEqual(['How many hives?', 'Is it far?']);
+    expect(texts(box, '.v-flow .f-end')).toEqual(['A permit.', 'No permit.', 'A permit.']);
+  });
+
   it('bars are drawn from 0 against the largest value or `max`, with their numbers as a table', () => {
     const b = { type: 'bars', title: 'Hair', fmt: '{v}%', items: [{ l: 'A', v: 0 }, { l: 'B', v: 20 }, { l: 'C', v: 40 }], note: 'One test' };
     const box = drawn([b]);

@@ -74,6 +74,11 @@ the first row that fits its content; write a paragraph when none does.
 | The content | Block | Fields |
 |---|---|---|
 | 2 to 5 parts that really add up to one total | `stack` | `title`, `fmt`, `items`: `{"l", "v"}`; `target`: `{"l", "v"}` when there's an amount to reach; `note`. Ludify works out the total and what's missing. |
+| Where one to three values sit against named levels (too low, enough, too much) | `scale` | `title`, `fmt`, `min`, `max`, 2 to 4 `zones`: `{"l", "to"}` from `min` up, the last ending at `max`; 1 to 3 `marks`: `{"l", "v"}`; `note`. Zone names of one to three words. |
+| How one or two measures move over time, 3 or more moments | `line` | `title`, `fmt`, `x` (the moments, short labels), 1 or 2 `lines`: `{"l", "v"}` with one number per moment, `null` for none; `note`. Drawn from 0. |
+| A chance or a share out of 100, alone or in two cases | `grid` | `title`, 1 or 2 `items`: `{"l", "n"}` with `n` of 100; `note` |
+| What happens when: dates and periods in order | `timeline` | `title`, 2 to 10 `items`: `{"when", "l"}`, with `to` for a period, `d` for one more line, `est`: true for an estimated date; `note` |
+| Which rule or case applies to the reader | `flow` | `title`, `q` (a question), `a`: 2 to 4 answers `{"l", "then"}`, where `then` is the fact that holds or the next `{"q", "a"}`; three questions deep at most; `note`. Every path ends in a fact, never in advice. |
 | Three or more numbers of one measure | `bars` | `title`, `fmt`, `items`: `{"l", "v"}`; `max` when a full bar means something, such as 100%; `note` |
 | A low-to-high span per item | `range` | `title`, `fmt`, `ends` (the names of the low and the high end), `items`: `{"l", "lo", "hi"}`; `note` |
 | Options weighed on scores | `compare` | 2 to 6 `dims`: `{"id", "label"}`; 2 to 6 `options`, each with a score for every dimension (`[0 to 5, how sure]`, 5 always the best for the reader), `verdict`, `why`, `points` (`[a pill id, text]`) and `src` |
@@ -113,6 +118,9 @@ the first row that fits its content; write a paragraph when none does.
   The section's title still says what the comparison shows, and no more than its scores and sources support.
   What holds for every tab goes above the `tabs`, and the first tab is the one most likely to fit this reader.
 - **One point per section,** and one main visual. A second visual needs a second question.
+- **A section with a visual leads with it.** Its title states the point the visual makes ("A first-year
+  hive is 4 kg short of enough", not "Hive weight"), the visual is the first block, and the text comes
+  under it: what it means and what it can't show. Such a section has no `lede`.
 - **Short text.** A paragraph is two or three plain sentences. Two paragraphs in a row are a sign that
   something should be a list, a table or cut.
 - **A callout never restates the text.** It's for something that costs the reader if missed. Most
@@ -251,6 +259,12 @@ and `{total}` slot as it is. A string you leave out shows in English.
     "total": "Total",
     "missing": "Still missing"
   },
+  "visuals": {
+    "estimate": "estimate",
+    "of100": "of 100",
+    "zone": "Zone"
+  },
+  "next": "Next",
   "scoreNote": "Scores from 0 to 5, and verdicts",
   "confidence": {
     "low": "low confidence",
@@ -499,6 +513,24 @@ blocks and how many there are.
   { "type": "tabs", "tabs": [
     { "label": "Two children", "blocks": [{ "type": "list", "ordered": true, "items": ["Seat the heavier one first.", "Belt both.", "Then lift the stand."] }] },
     { "label": "One child", "blocks": [{ "type": "p", "text": "A seat on the back is enough." }] }
+  ] },
+  { "type": "scale", "title": "Battery left after the school run", "fmt": "{v}%", "min": 0, "max": 100,
+    "zones": [{ "l": "charge now", "to": 20 }, { "l": "fine", "to": 80 }, { "l": "full", "to": 100 }],
+    "marks": [{ "l": "In summer", "v": 62 }, { "l": "In winter", "v": 44 }], "note": "Rounded, from the maker's range test." },
+  { "type": "line", "title": "Range as the battery ages", "fmt": "{v} km", "x": ["New", "Year 2", "Year 4", "Year 6"],
+    "lines": [{ "l": "Stored indoors", "v": [70, 66, 61, 57] }, { "l": "Stored outdoors", "v": [70, 63, 55, null] }] },
+  { "type": "grid", "title": "Bikes that need a new battery within six years", "items": [{ "l": "stored indoors", "n": 12 }, { "l": "stored outdoors", "n": 31 }] },
+  { "type": "timeline", "title": "The first year with the bike", "items": [
+    { "when": "Week 1", "l": "Fit the seats and try the route without the children" },
+    { "when": "Month 2", "l": "First service", "d": "Most shops include it.", "est": true },
+    { "when": "November", "to": "February", "l": "Charge the battery indoors" }
+  ] },
+  { "type": "flow", "title": "Which seat rule applies", "q": "How old is the child?", "a": [
+    { "l": "Under 1", "then": "No seat fits yet: the maker allows none before a child sits unaided." },
+    { "l": "1 to 5", "then": { "q": "Does the child weigh over 22 kg?", "a": [
+      { "l": "Yes", "then": "The bench with a belt." },
+      { "l": "No", "then": "A seat with a harness." }
+    ] } }
   ] }
 ]
 ```
@@ -631,6 +663,17 @@ every section that needs one, pills that exist, the dates and orders in the plan
           },
           "additionalProperties": false
         },
+        "visuals": {
+          "description": "the words the other visuals add themselves, as plain text without HTML tags",
+          "type": "object",
+          "properties": {
+            "estimate": { "$ref": "#/$defs/plain" },
+            "of100": { "$ref": "#/$defs/plain" },
+            "zone": { "$ref": "#/$defs/plain" }
+          },
+          "additionalProperties": false
+        },
+        "next": { "$ref": "#/$defs/plain" },
         "scoreNote": { "$ref": "#/$defs/plain" },
         "confidence": {
           "description": "how sure a score or the answer is, in words, as plain text without HTML tags",
@@ -999,6 +1042,226 @@ every section that needs one, pills that exist, the dates and orders in the plan
                 "v": { "description": "a number above 0, without its unit", "type": "number", "exclusiveMinimum": 0 }
               },
               "additionalProperties": false
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Where one to three values sit on a line of named zones",
+          "type": "object",
+          "required": ["type", "title", "fmt", "min", "max", "zones", "marks"],
+          "properties": {
+            "type": { "const": "scale" },
+            "title": { "$ref": "#/$defs/text" },
+            "fmt": { "$ref": "#/$defs/fmt" },
+            "min": { "description": "the number the line starts at", "type": "number" },
+            "max": { "description": "the number the line ends at, above `min`", "type": "number" },
+            "zones": {
+              "description": "2 to 4 zones from `min` up, each {\"l\": its name in one to three words, \"to\": where it ends}; the last ends at `max`",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["l", "to"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "to": { "description": "a number, without its unit", "type": "number" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "marks": {
+              "description": "1 to 3 values to mark, each {\"l\": what it is, \"v\": the number}",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 3,
+              "items": {
+                "type": "object",
+                "required": ["l", "v"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "v": { "description": "a number, without its unit", "type": "number" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "What happens when, as dates and periods down a line",
+          "type": "object",
+          "required": ["type", "title", "items"],
+          "properties": {
+            "type": { "const": "timeline" },
+            "title": { "$ref": "#/$defs/text" },
+            "items": {
+              "description": "2 to 10 moments in order, each {\"when\": the date in a few words, \"to\": the end when it is a period, \"l\": what happens, \"d\": one more line, \"est\": true when the date is an estimate}",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "required": ["when", "l"],
+                "properties": {
+                  "when": { "$ref": "#/$defs/label" },
+                  "to": { "$ref": "#/$defs/label" },
+                  "l": { "$ref": "#/$defs/text" },
+                  "d": { "$ref": "#/$defs/text" },
+                  "est": { "type": "boolean" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Which rule or case applies to the reader, as up to three questions",
+          "type": "object",
+          "required": ["type", "title", "q", "a"],
+          "properties": {
+            "type": { "const": "flow" },
+            "title": { "$ref": "#/$defs/text" },
+            "q": { "$ref": "#/$defs/text" },
+            "a": {
+              "description": "2 to 4 answers, each {\"l\": the answer, \"then\": what follows}",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "required": ["l", "then"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "then": {
+                    "description": "what holds on this path: a text, or the next question as {\"q\", \"a\"}",
+                    "anyOf": [
+                      { "$ref": "#/$defs/text" },
+                      {
+                        "type": "object",
+                        "required": ["q", "a"],
+                        "properties": {
+                          "q": { "$ref": "#/$defs/text" },
+                          "a": {
+                            "description": "2 to 4 answers, each {\"l\": the answer, \"then\": what follows}",
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 4,
+                            "items": {
+                              "type": "object",
+                              "required": ["l", "then"],
+                              "properties": {
+                                "l": { "$ref": "#/$defs/label" },
+                                "then": {
+                                  "description": "what holds on this path: a text, or the next question as {\"q\", \"a\"}",
+                                  "anyOf": [
+                                    { "$ref": "#/$defs/text" },
+                                    {
+                                      "type": "object",
+                                      "required": ["q", "a"],
+                                      "properties": {
+                                        "q": { "$ref": "#/$defs/text" },
+                                        "a": {
+                                          "description": "2 to 4 answers, each {\"l\": the answer, \"then\": what follows}",
+                                          "type": "array",
+                                          "minItems": 2,
+                                          "maxItems": 4,
+                                          "items": {
+                                            "type": "object",
+                                            "required": ["l", "then"],
+                                            "properties": {
+                                              "l": { "$ref": "#/$defs/label" },
+                                              "then": { "description": "what holds on this path, as a text: the third question is the last", "$ref": "#/$defs/text" }
+                                            },
+                                            "additionalProperties": false
+                                          }
+                                        }
+                                      },
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "How one or two measures move over time, as lines from 0",
+          "type": "object",
+          "required": ["type", "title", "fmt", "x", "lines"],
+          "properties": {
+            "type": { "const": "line" },
+            "title": { "$ref": "#/$defs/text" },
+            "fmt": { "$ref": "#/$defs/fmt" },
+            "x": {
+              "description": "3 to 24 moments in order, each a short label such as a month or a year",
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 24,
+              "items": { "$ref": "#/$defs/label" }
+            },
+            "lines": {
+              "description": "1 or 2 lines, each {\"l\": its name, \"v\": one number for every entry of `x`, null where there is none}",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["l", "v"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "v": {
+                    "type": "array",
+                    "minItems": 3,
+                    "items": { "description": "a number, 0 or more, without its unit, or null", "type": ["number", "null"], "minimum": 0 }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "note": { "$ref": "#/$defs/text" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "How many of 100, as filled squares: one chance, or the same chance in two cases",
+          "type": "object",
+          "required": ["type", "title", "items"],
+          "properties": {
+            "type": { "const": "grid" },
+            "title": { "$ref": "#/$defs/text" },
+            "items": {
+              "description": "1 or 2 cases, each {\"l\": the case, \"n\": how many of 100}",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["l", "n"],
+                "properties": {
+                  "l": { "$ref": "#/$defs/label" },
+                  "n": { "description": "a whole number from 0 to 100", "type": "integer", "minimum": 0, "maximum": 100 }
+                },
+                "additionalProperties": false
+              }
             },
             "note": { "$ref": "#/$defs/text" }
           },
