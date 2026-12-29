@@ -35,15 +35,15 @@ this text and the schema differ, the schema wins.
   `disclaimer` (one or two sentences on what the brief is not).
 - **`wanted`,** only after a deck: what the user marked there, each linked to its section (*Briefs after a
   deck* below). Leave it out otherwise.
-- **3 to 6 topic parts** that follow the topic, each with a `title`, an optional one-line `intro` and
-  its `sections`.
+- **3 to 6 topic parts** that follow the topic, in order of how much each could change the answer, most
+  first. Each has a `title`, an optional one-line `intro` and its `sections`.
 - **The closing part,** last, holding only these sections, in this order: `decisions`, `plan`,
   `limits`. The first two come together, and only when the user is deciding something. When they are
   only learning, the closing part is `limits` alone.
 
 A section has an `id`, a `title` that states its point ("Insulation comes first", not "Insulation"),
-a `short` name of 2 or 3 words for the contents, an optional `lede` (one line with what the section
-gives the reader), its `blocks` and its sources in `src`.
+a `short` name of 2 or 3 words for the contents, an optional `lede` (one line, only when it adds
+something), its `blocks` and its sources in `src`.
 
 **Ceilings, not targets.** A quick brief holds at most 12 sections and 3 callouts, a thorough one 30
 sections and 6 callouts, the closing sections included; 96 KB in all. Don't pad: a section that
@@ -106,6 +106,10 @@ the first row that fits its content; write a paragraph when none does.
 
 - **One place per fact.** If two blocks say the same thing, delete one. The `lede` doesn't repeat the
   title, and the first paragraph doesn't repeat the `lede`.
+- **The point shows without a tap.** No fact the answer rests on is only behind one. A `compare` hides each
+  option's `verdict`, `why`, `points` and `src` until the reader taps it, so the section's title says what the
+  comparison shows, and no more than its scores and sources support. What holds for every tab goes above
+  the `tabs`, and the first tab is the one most likely to fit this reader.
 - **One point per section,** and one main visual. A second visual needs a second question.
 - **Short text.** A paragraph is two or three plain sentences. Two paragraphs in a row are a sign that
   something should be a list, a table or cut.
@@ -113,7 +117,8 @@ the first row that fits its content; write a paragraph when none does.
   sections have none. Never use callouts to box up ordinary content.
 - **Pills are status words, not decoration.** Declare up to 5 in `pills`, each with a `label` and a
   `tone` (`good`, `caution`, `bad`, `unknown`, `you` for the reader's own call), and write `{{<pill id>}}`
-  after the claim it grades.
+  after the claim it grades. A pill means one thing: its label is true everywhere you use it. A second meaning
+  gets a second pill, which may share the tone.
 - **No points, badges, streaks or praise,** no emoji and no scene-setting.
 
 Text is Markdown-lite: `**bold**` for a key term, `` `code` `` and `[text](https://…)`, plus `{{…}}`.
@@ -121,7 +126,7 @@ HTML, headings and other Markdown show as the plain text they are.
 
 ## Voice
 
-- **Neutral outside the answer.** Sections give the evidence and its limits; they don't push an option.
+- **Neutral outside the answer.** Sections, their titles included, give the evidence and its limits; they don't push an option.
   A `compare` keeps its verdicts, which are labelled as judgments, and says how sure each score is.
 - **Mark your own estimates.** A number, date or conclusion you worked out yourself gets
   `{{judgment}}` (your reading of the evidence) or `{{scenario}}` (sums on assumed inputs) right after it,
@@ -176,7 +181,7 @@ the cards they marked, under "I want more on:". The deck got them interested; th
 - **Search again before you write,** deeper than the deck did, on each marked topic: the
   primary sources behind the deck's cards, the numbers and conditions it left out, and what disputes them.
   Ticked threads count as marked topics.
-- **Marked topics get the most sections,** in the first parts, each opening on something the deck didn't say.
+- **Marked topics get the most sections,** in the first parts, ahead of the usual order, each opening on something the deck didn't say.
 - **The rest of the topic is still there,** because the reader comes back to this page: a line and a source for each
   thing, several to a section. Never teach the deck again: they have just played it.
 - **`wanted`** lists every marked topic, in the message's order, as `{"l", "section"}`: `l` names it in a few plain
@@ -290,6 +295,7 @@ blocks and how many there are.
   "pills": {
     "holds": { "label": "holds up", "tone": "good" },
     "depends": { "label": "depends", "tone": "caution" },
+    "drawback": { "label": "drawback", "tone": "caution" },
     "you": { "label": "your call", "tone": "you" }
   },
   "hero": {
@@ -306,6 +312,62 @@ blocks and how many there are.
   },
   "parts": [
     {
+      "id": "bike",
+      "title": "What a bike can take over",
+      "sections": [
+        {
+          "id": "kinds",
+          "title": "A front box carries most, a trailer costs least, a longtail has no low score",
+          "short": "Which kind",
+          "blocks": [
+            { "type": "compare",
+              "dims": [{ "id": "load", "label": "Load" }, { "id": "hills", "label": "Hills" }, { "id": "parking", "label": "Easy to park" }, { "id": "price", "label": "Low price" }],
+              "options": [
+                { "id": "longtail", "name": "Longtail",
+                  "scores": { "load": [4, "high"], "hills": [4, "medium"], "parking": [4, "medium"], "price": [3, "high"] },
+                  "verdict": "The closest to an ordinary bike.",
+                  "why": "Two seats and two panniers fit on the back, and it climbs well because the weight sits over the driven wheel.",
+                  "points": [["holds", "Rides like a normal bike after a day."], ["depends", "Children sit in the rain unless you add a cover."]],
+                  "src": "https://example.org/cargo-test" },
+                { "id": "box", "name": "Front box",
+                  "scores": { "load": [5, "high"], "hills": [3, "medium"], "parking": [1, "high"], "price": [1, "high"] },
+                  "verdict": "The most room, and the most bike to store.",
+                  "why": "Children sit dry in front of you with the shopping. It's the heaviest and the longest of the three.",
+                  "points": [["holds", "Carries a week's shopping and both children."], ["drawback", "Needs a wide gate and practice in tight turns."]],
+                  "src": "https://example.org/cargo-test" },
+                { "id": "trailer", "name": "E-bike and trailer",
+                  "scores": { "load": [3, "high"], "hills": [2, "low"], "parking": [3, "medium"], "price": [5, "high"] },
+                  "verdict": "The cheapest way to start.",
+                  "why": "It works with a bike you may already own, and folds away. The test had only one hill for it.",
+                  "points": [["holds", "Dry and low, so it doesn't tip the bike."], ["drawback", "Children outgrow it at about six."]],
+                  "src": "https://example.org/trailer-test" }
+              ] }
+          ],
+          "src": [{ "label": "Twelve cargo bikes on a test hill", "url": "https://example.org/cargo-test", "type": "test" }, { "label": "Trailer test", "url": "https://example.org/trailer-test", "type": "test" }]
+        },
+        {
+          "id": "winter",
+          "title": "Ice stops families, rain doesn't",
+          "short": "Winter",
+          "blocks": [
+            { "type": "p", "text": "In [the family trial](https://example.org/family-trial), four in five were still riding in January. The days they drove were the icy ones, about six in the winter. {{holds}}" },
+            { "type": "callout", "tone": "warn", "title": "Brakes wear faster on hills", "text": "A loaded bike can need new pads twice in a winter. Ask for hydraulic disc brakes." }
+          ],
+          "src": [{ "label": "A year with a cargo bike: 120 families", "url": "https://example.org/family-trial", "type": "study" }]
+        },
+        {
+          "id": "home",
+          "title": "Storage is what most often makes families give up",
+          "short": "Storage",
+          "lede": "Check yours before you rent.",
+          "blocks": [
+            { "type": "checklist", "items": ["A dry, locked place 2 m long, or 2.7 m for a front box.", "A gate or door at least 90 cm wide.", "No steps on the way, or a ramp over them.", "A socket indoors for the battery."] }
+          ],
+          "src": [{ "label": "A year with a cargo bike: 120 families", "url": "https://example.org/family-trial", "type": "study" }]
+        }
+      ]
+    },
+    {
       "id": "now",
       "title": "What the car does now",
       "sections": [
@@ -317,7 +379,7 @@ blocks and how many there are.
             { "type": "bars", "title": "One way, by trip", "fmt": "{v} km",
               "items": [{ "l": "School", "v": 2 }, { "l": "Shopping", "v": 3 }, { "l": "Sports club", "v": 6 }, { "l": "Grandparents", "v": 24 }],
               "note": "From your trip list for November, rounded." },
-            { "type": "p", "text": "Families in the trial below rode trips of up to about 8 km and drove the longer ones. The grandparents are a trip for the other car." }
+            { "type": "p", "text": "Families in the trial above rode trips of up to about 8 km and drove the longer ones. The grandparents are a trip for the other car." }
           ],
           "src": [
             { "label": "Your trip list, November", "type": "notes" },
@@ -339,63 +401,6 @@ blocks and how many there are.
       ]
     },
     {
-      "id": "bike",
-      "title": "What a bike can take over",
-      "sections": [
-        {
-          "id": "kinds",
-          "title": "Three ways to carry two children",
-          "short": "Which kind",
-          "lede": "Tap a kind for the reasons behind its scores.",
-          "blocks": [
-            { "type": "compare",
-              "dims": [{ "id": "load", "label": "Load" }, { "id": "hills", "label": "Hills" }, { "id": "parking", "label": "Easy to park" }, { "id": "price", "label": "Low price" }],
-              "options": [
-                { "id": "longtail", "name": "Longtail",
-                  "scores": { "load": [4, "high"], "hills": [4, "medium"], "parking": [4, "medium"], "price": [3, "high"] },
-                  "verdict": "The closest to an ordinary bike.",
-                  "why": "Two seats and two panniers fit on the back, and it climbs well because the weight sits over the driven wheel.",
-                  "points": [["holds", "Rides like a normal bike after a day."], ["depends", "Children sit in the rain unless you add a cover."]],
-                  "src": "https://example.org/cargo-test" },
-                { "id": "box", "name": "Front box",
-                  "scores": { "load": [5, "high"], "hills": [3, "medium"], "parking": [1, "high"], "price": [1, "high"] },
-                  "verdict": "The most room, and the most bike to store.",
-                  "why": "Children sit dry in front of you with the shopping. It's the heaviest and the longest of the three.",
-                  "points": [["holds", "Carries a week's shopping and both children."], ["depends", "Needs a wide gate and practice in tight turns."]],
-                  "src": "https://example.org/cargo-test" },
-                { "id": "trailer", "name": "E-bike and trailer",
-                  "scores": { "load": [3, "high"], "hills": [2, "low"], "parking": [3, "medium"], "price": [5, "high"] },
-                  "verdict": "The cheapest way to start.",
-                  "why": "It works with a bike you may already own, and folds away. The test had only one hill for it.",
-                  "points": [["holds", "Dry and low, so it doesn't tip the bike."], ["depends", "Children outgrow it at about six."]],
-                  "src": "https://example.org/trailer-test" }
-              ] }
-          ],
-          "src": [{ "label": "Twelve cargo bikes on a test hill", "url": "https://example.org/cargo-test", "type": "test" }, { "label": "Trailer test", "url": "https://example.org/trailer-test", "type": "test" }]
-        },
-        {
-          "id": "winter",
-          "title": "Ice stops families, rain doesn't",
-          "short": "Winter",
-          "blocks": [
-            { "type": "p", "text": "In [the family trial](https://example.org/family-trial), four in five were still riding in January. The days they drove were the icy ones, about six in the winter. {{holds}}" },
-            { "type": "callout", "tone": "warn", "title": "Brakes wear faster on hills", "text": "A loaded bike can need new pads twice in a winter. Ask for hydraulic disc brakes." }
-          ],
-          "src": [{ "label": "A year with a cargo bike: 120 families", "url": "https://example.org/family-trial", "type": "study" }]
-        },
-        {
-          "id": "home",
-          "title": "It needs a place to live",
-          "short": "Storage",
-          "lede": "The most common reason families gave up. Check yours before you rent.",
-          "blocks": [
-            { "type": "checklist", "items": ["A dry, locked place 2 m long, or 2.7 m for a front box.", "A gate or door at least 90 cm wide.", "No steps on the way, or a ramp over them.", "A socket indoors for the battery."] }
-          ],
-          "src": [{ "label": "A year with a cargo bike: 120 families", "url": "https://example.org/family-trial", "type": "study" }]
-        }
-      ]
-    },
-    {
       "id": "money",
       "title": "What it does to your money",
       "sections": [
@@ -413,9 +418,9 @@ blocks and how many there are.
         },
         {
           "id": "payback",
-          "title": "How soon it pays for itself",
+          "title": "Once the car is sold, a used one pays for itself within a year {{scenario}}",
           "short": "Payback",
-          "lede": "Set the sliders to your own numbers.",
+          "lede": "The starting figures are examples. Set the sliders to your own.",
           "blocks": [
             { "type": "calc",
               "inputs": [
@@ -490,8 +495,8 @@ blocks and how many there are.
   ] },
   { "type": "terms", "items": [{ "t": "Mid-drive", "d": "The motor sits at the pedals and uses the bike's gears." }] },
   { "type": "tabs", "tabs": [
-    { "label": "One child", "blocks": [{ "type": "p", "text": "A seat on the back is enough." }] },
-    { "label": "Two children", "blocks": [{ "type": "list", "ordered": true, "items": ["Seat the heavier one first.", "Belt both.", "Then lift the stand."] }] }
+    { "label": "Two children", "blocks": [{ "type": "list", "ordered": true, "items": ["Seat the heavier one first.", "Belt both.", "Then lift the stand."] }] },
+    { "label": "One child", "blocks": [{ "type": "p", "text": "A seat on the back is enough." }] }
   ] }
 ]
 ```
