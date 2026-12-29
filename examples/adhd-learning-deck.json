@@ -257,12 +257,12 @@
   {
    "id": "games",
    "c": "w2",
-   "title": "Games and tools",
-   "mins": 4,
-   "tease": "Does gamification work, and which popular aids hold up?",
+   "title": "Games, tools and myths",
+   "mins": 6,
+   "tease": "Does gamification work, and which popular aids and claims hold up?",
    "recap": [
-    "Gamification helps learning on average, but its novelty fades after about four weeks.",
-    "**Streaks that show breaks backfire**, and points as the engine have no evidence for ADHD reading.",
+    "Points as the engine have no evidence for ADHD reading, and **streaks that show breaks backfire**.",
+    "Bionic Reading, dyslexia fonts and colour overlays do no better than plain text, and \"dopamine hits\" is a story.",
     "None of this was tested on adults with ADHD reading documents: **well-informed, not proven**."
    ],
    "cards": [
@@ -317,55 +317,6 @@
      "src": "https://doi.org/10.1016/j.actpsy.2024.104304"
     },
     {
-     "type": "multi",
-     "h": "Which of these have been tested in trials with ADHD participants?",
-     "opts": [
-      "The Pomodoro technique",
-      "Body doubling",
-      "If-then plans",
-      "Low-stakes retrieval quizzes"
-     ],
-     "right": [
-      2,
-      3
-     ],
-     "why": "If-then plans (in children, including some with ADHD) and retrieval quizzes (in college students with ADHD). Pomodoro and body doubling have **no** trial with ADHD participants, though both are low-risk to try.",
-     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
-    },
-    {
-     "type": "info",
-     "kind": "limits",
-     "h": "Nobody has tested adults with ADHD reading documents",
-     "p": "No controlled study looked at adults with ADHD and a self-paced document or e-learning course. Everything in this deck combines ADHD findings (mostly from children) with learning-design research on everyone.",
-     "more": "So treat the advice as well-informed, not proven. The grades on the cards say how strong the evidence is."
-    }
-   ]
-  },
-  {
-   "id": "myths",
-   "c": "w4",
-   "title": "Check yourself",
-   "mins": 4,
-   "tease": "Popular ADHD advice, true or false? Then pick what to dig into.",
-   "recap": [
-    "Bionic Reading, dyslexia fonts and colour overlays: no better than plain text.",
-    "Fidget spinners worsened attention in young children with ADHD; ordinary movement is a different thing.",
-    "\"Dopamine hits\" is a story; what holds is behavioural: **sooner, more frequent payoffs**."
-   ],
-   "cards": [
-    {
-     "type": "quiz",
-     "tag": "Myth or fact?",
-     "h": "Bionic Reading (bold first letters) helps ADHD readers.",
-     "opts": [
-      "Fact",
-      "Myth"
-     ],
-     "right": 1,
-     "why": "Myth. It does no better than plain text, and one study found a cost.",
-     "src": "https://doi.org/10.3758/s13414-025-03067-w"
-    },
-    {
      "type": "quiz",
      "tag": "Myth or fact?",
      "h": "ADHD is a dopamine shortage, so learning needs \"dopamine hits\".",
@@ -392,18 +343,6 @@
     {
      "type": "quiz",
      "tag": "Myth or fact?",
-     "h": "Dyslexia fonts and coloured overlays make reading easier.",
-     "opts": [
-      "Fact",
-      "Myth"
-     ],
-     "right": 1,
-     "why": "Myth. They do no better than plain text.",
-     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5934461/"
-    },
-    {
-     "type": "quiz",
-     "tag": "Myth or fact?",
      "h": "A progress bar always keeps people going.",
      "opts": [
       "Fact",
@@ -424,6 +363,91 @@
      "right": 0,
      "why": "A small yes: g = 0.25 in lab studies, and it harms people without ADHD. That's why it should only ever be an option, never the default.",
      "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11283987/"
+    },
+    {
+     "type": "multi",
+     "h": "Which of these have been tested in trials with ADHD participants?",
+     "opts": [
+      "The Pomodoro technique",
+      "Body doubling",
+      "If-then plans",
+      "Low-stakes retrieval quizzes"
+     ],
+     "right": [
+      2,
+      3
+     ],
+     "why": "If-then plans (in children, including some with ADHD) and retrieval quizzes (in college students with ADHD). Pomodoro and body doubling have **no** trial with ADHD participants, though both are low-risk to try.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
+    },
+    {
+     "type": "info",
+     "kind": "limits",
+     "h": "Nobody has tested adults with ADHD reading documents",
+     "p": "No controlled study looked at adults with ADHD and a self-paced document or e-learning course. Everything in this deck combines ADHD findings (mostly from children) with learning-design research on everyone.",
+     "more": "So treat the advice as well-informed, not proven. The grades on the cards say how strong the evidence is."
+    }
+   ]
+  },
+  {
+   "id": "check",
+   "c": "w4",
+   "title": "Check yourself",
+   "mins": 2,
+   "tease": "Four questions on what the deck taught, from memory. Then pick what to dig into.",
+   "recap": [
+    "**A near payoff** is the lever: later rewards count for less with ADHD.",
+    "Feedback that explains, and questions answered from memory, do more than rewards and re-reading.",
+    "Off-topic extras can hinder learning, so cut them."
+   ],
+   "cards": [
+    {
+     "type": "quiz",
+     "h": "A report keeps its one useful answer for the last page. Why does that cost a reader with ADHD more?",
+     "opts": [
+      "The answer is far off, and a later reward counts for less",
+      "Attention runs out after a few minutes",
+      "Long reports hold more facts"
+     ],
+     "right": 0,
+     "why": "People with ADHD discount delayed rewards more steeply, adults as much as children. So each short section should end with something gained now.",
+     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5049699/"
+    },
+    {
+     "type": "quiz",
+     "h": "A course promises a certificate for finishing every module. What does the reward research predict for interest in the topic afterwards?",
+     "opts": [
+      "It rises",
+      "It falls",
+      "Nothing changes"
+     ],
+     "right": 1,
+     "why": "Expected rewards for doing the task lowered later interest (around −0.28 to −0.40). Feedback that tells you what you got right raised it (+0.33).",
+     "src": "https://pubmed.ncbi.nlm.nih.gov/10589297/"
+    },
+    {
+     "type": "quiz",
+     "h": "You've read a chapter and have ten minutes to make it stick. Which use of them does the research favour?",
+     "opts": [
+      "Read the chapter again",
+      "Answer questions about it",
+      "It makes no difference"
+     ],
+     "right": 1,
+     "why": "Answering questions beats restudying: g = 0.51 in a general meta-analysis of 118 articles.",
+     "src": "https://doi.org/10.3102/0034654316689306"
+    },
+    {
+     "type": "quiz",
+     "h": "You're editing a lesson and have a funny story that isn't about the topic. What does the evidence say to do with it?",
+     "opts": [
+      "Keep it, to hold interest",
+      "Cut it",
+      "Move it to the start"
+     ],
+     "right": 1,
+     "why": "Interesting but irrelevant details can hinder learning; the meta-analysis's abstract gives no effect size. Make the core itself engaging instead.",
+     "src": "https://doi.org/10.1007/s10648-020-09522-4"
     },
     {
      "type": "summary",
