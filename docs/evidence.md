@@ -21,10 +21,10 @@ merely shorter text.
 | 2 | Immediate, informational feedback (say why), not points for completion | **moderate** | [Deci et al. 1999](https://pubmed.ncbi.nlm.nih.gov/10589297/); [Luman et al. 2005](https://pubmed.ncbi.nlm.nih.gov/15642646/) |
 | 3 | Short segments, one idea each, learner-paced | **moderate** (general meta-analysis + ADHD working-memory deficit) | [Rey et al. 2019](https://doi.org/10.1007/s10648-018-9456-4); [Kasper 2012](https://pubmed.ncbi.nlm.nih.gov/22917740/); [Alderson 2013](https://pubmed.ncbi.nlm.nih.gov/23688211/) |
 | 4 | Signal structure (headings, summaries, bold key terms) | **moderate** (general) | [Richter et al. 2016](https://doi.org/10.1016/j.edurev.2015.12.003) |
-| 5 | Cut interesting-but-irrelevant extras and decoration | **moderate** (strong in general, g = -0.33) | [Sundararajan & Adesope 2020](https://doi.org/10.1007/s10648-020-09522-4) |
-| 6 | Low-stakes cued/multiple-choice questions with feedback after sections | **moderate** (ADHD college studies + strong general) | [Minear 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10397724/); [Adesope 2017](https://doi.org/10.3102/0034654316689306) |
+| 5 | Cut interesting-but-irrelevant extras and decoration | **moderate** (general meta-analysis: interesting but irrelevant details "can hinder learning"; only the abstract was read, and it gives no effect size or number of studies) | [Sundararajan & Adesope 2020](https://doi.org/10.1007/s10648-020-09522-4) |
+| 6 | Low-stakes cued/multiple-choice questions with feedback after sections | **moderate** (ADHD college studies + general meta-analysis: 118 articles, 272 effects; practice tests beat all non-testing conditions together on a final test, g = 0.61, and restudying alone, g = 0.51; multiple-choice g = 0.70; feedback made no significant difference to the gain) | [Minear 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10397724/); [Adesope 2017](https://doi.org/10.3102/0034654316689306) |
 | 7 | Prompt an if-then plan at the start | **moderate** (children incl. ADHD; no adult ADHD data) | [Breitwieser & Reinelt 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC13655945/); [Gawrilow & Gollwitzer 2008](https://www.socmot.uni-konstanz.de/sites/default/files/08_Gawrilow_Gollwitzer_Implementation_intentions_facilit.pdf) |
-| 8 | Show remaining work in concrete units; avoid slow-starting progress bars | **weak** (ADHD timing deficit strong; progress-bar data general) | [Marx et al. 2022](https://pubmed.ncbi.nlm.nih.gov/34923055/); [Villar et al. 2013](https://doi.org/10.1177/0894439313497468) |
+| 8 | Show remaining work in concrete units; avoid slow-starting progress bars | **weak** (ADHD timing deficit strong; progress-bar data from 32 web-survey experiments, against no bar: slow-starting bars raised the odds of dropping out 1.56 times, steady bars made no significant difference; concrete units were not tested) | [Marx et al. 2022](https://pubmed.ncbi.nlm.nih.gov/34923055/); [Villar et al. 2013](https://doi.org/10.1177/0894439313497468) |
 | 9 | Make stopping and resuming easy; build in breaks | **weak** (general students; NICE guidance; no ADHD trial) | [Biwer et al. 2023](https://doi.org/10.1111/bjep.12593); [NICE NG87](https://www.nice.org.uk/guidance/ng87) |
 | 10 | Offer choice of order and depth | **weak** for ADHD (single-case); moderate in general | [Powell & Nelson 1997](https://pmc.ncbi.nlm.nih.gov/articles/PMC1284033/) |
 | 11 | Allow movement; don't require stillness or constant gaze | **weak** (correlational lab studies) | [Sarver 2015](https://doi.org/10.1007/s10802-015-0011-1); [Hartanto 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4675699/) |
@@ -35,7 +35,11 @@ merely shorter text.
 | 16 | Body doubling / co-working presence | **no evidence** (anecdote; low risk) | [arXiv 2509.12153](https://arxiv.org/abs/2509.12153) |
 | 17 | Streak counters that show breaks | **evidence against** (general) | [Silverman & Barasch 2023](https://doi.org/10.1093/jcr/ucac029) |
 | 18 | Bionic Reading, dyslexia fonts, colour tints | **evidence against** | [Snell 2024](https://doi.org/10.1016/j.actpsy.2024.104304); [Spear 2025](https://doi.org/10.3758/s13414-025-03067-w); [Kuster 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5934461/); [Griffiths 2016](https://pubmed.ncbi.nlm.nih.gov/27580753/) |
-| 19 | Animated or attention-grabbing elements beside the text | **evidence against** (seductive details, competing stimulation, fidget spinners) | [Sundararajan & Adesope 2020](https://doi.org/10.1007/s10648-020-09522-4); [Graziano 2020](https://pubmed.ncbi.nlm.nih.gov/29676193/) |
+| 19 | Animated or attention-grabbing elements beside the text | **evidence against** (interesting but irrelevant details "can hinder learning", from an abstract that gives no effect size and no result for animation; competing stimulation, fidget spinners) | [Sundararajan & Adesope 2020](https://doi.org/10.1007/s10648-020-09522-4); [Graziano 2020](https://pubmed.ncbi.nlm.nih.gov/29676193/) |
+
+Checked at the source on 2026-12-29: Adesope 2017 (row 6) and Villar et al. 2013 (row 8) in full text;
+Sundararajan & Adesope 2020 (rows 5 and 19) in the abstract only. The other sources in these rows, and
+all other rows, were not rechecked.
 
 ## The myths, in one line each
 
