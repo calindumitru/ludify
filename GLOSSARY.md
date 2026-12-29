@@ -82,7 +82,8 @@ _Avoid_: Widget, component, element
 
 **Score grid**:
 How a brief's `compare` block opens: every option scored 0 to 5 on every dimension at once, as pips,
-the low-confidence ones hatched. A tap on an option opens its verdict, why and points.
+the low-confidence ones hatched. Each option's verdict shows under the grid; a tap on an option opens its why,
+points and source.
 _Avoid_: Explorer, matrix, scorecard
 
 **Stacked bar**:
