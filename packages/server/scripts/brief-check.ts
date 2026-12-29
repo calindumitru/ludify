@@ -10,7 +10,7 @@
 // stop by keyboard, and aren't there without speech. The contents stays in view to the end, marks the section being read,
 // works by keyboard, and the place comes back. The Romanian fixture shows
 // no English, a hostile brief shows as plain text, a partly broken one names what it is
-// missing at the top, and one with a broken frame shows a short note instead.
+// missing at the top, a long answer ends on a phone's first screen, and one with a broken frame shows a short note instead.
 // Screenshots: dist/shots/brief/.
 // Usage: node scripts/brief-check.ts   (run `npm run build` first)
 import { mkdir } from 'node:fs/promises';
@@ -90,7 +90,7 @@ const chrome = async (frame: Frame, name: string) => {
 const overlaps = (frame: Frame) => frame.evaluate(() => {
   const hits: string[] = [];
   let texts = 0;
-  for (const fig of document.querySelectorAll('.b-fig, .b-calc, .b-checks, .b-plan, .b-answer, [role="tablist"]')) {
+  for (const fig of document.querySelectorAll('.b-fig, .b-calc, .b-checks, .b-plan, .b-hero, [role="tablist"]')) {
     const boxes: { who: Node; what: string; mark: boolean; r: DOMRect }[] = [];
     const seen = (e: Element | null): boolean => !e || e === fig || (getComputedStyle(e).clipPath === 'none' && seen(e.parentElement));
     const add = (who: Node, what: string, mark: boolean, rects: Iterable<DOMRect>) => {
@@ -160,10 +160,11 @@ async function checkVisuals(page: Page, frame: Frame, name: string, shot: string
 
   // An option: Enter opens it, Enter on another swaps them, Space closes, and a tap on a row does the same.
   const options = grid.locator('tbody button');
-  const open = async () => ({ on: await options.evaluateAll(x => x.flatMap((b, i) => (b.getAttribute('aria-expanded') === 'true' ? [i] : []))), shown: await grid.locator('.cmp-more:visible b').allInnerTexts() });
+  const open = async () => ({ on: await options.evaluateAll(x => x.flatMap((b, i) => (b.getAttribute('aria-expanded') === 'true' ? [i] : []))), shown: await grid.locator('.cmp-o:has(.cmp-more:visible) > .cmp-v b').allInnerTexts(), verdicts: await grid.locator('.cmp-v:visible').count() });
   const expect = async (want: number[], after: string) => {
     const names = await Promise.all(want.map(async i => `${(await options.nth(i).textContent())}:`)), got = await open();
     if (JSON.stringify([got.on, got.shown]) !== JSON.stringify([want, names])) bad(`${after}: open are ${JSON.stringify(got)}, not ${want}`);
+    if (got.verdicts !== await options.count()) bad(`${after}: ${got.verdicts} verdicts in view`);
   };
   await expect([], 'at first');
   await options.nth(0).focus();
@@ -679,6 +680,27 @@ for (const [file, lead, item] of [
   const again = await contents(back.frame);
   if (again.marked !== chosen.marked || again.top !== chosen.top) errs.push(`${name}: reopened at ${again.marked} (${again.top}px), not ${chosen.marked} (${chosen.top}px)`);
   console.log(`${name}: note "${got.note.join(' / ')}"; ${got.entries.length} contents entries for ${got.sections.length} sections; ${target} at ${chosen.top}px, reopened at ${again.top}px; width ${w}; lowest contrast ${lowest}`);
+  await page.close();
+}
+
+// The hero in reading order, nothing overlapping, and on a phone the whole answer on the first screen
+// (520px), with a long title and a long answer.
+const LONG = {
+  title: 'Should we rent out the flat for a year while we work abroad, or leave it standing empty?',
+  answer: 'Yes, rent it out for the year, if an agent looks after it and the contract ends a month before you are back. The rent covers the loan and the upkeep, and a flat that stands empty costs more each month than the agent asks for.',
+};
+for (const width of [PHONE, DESKTOP]) {
+  const name = `hero ${width}px`, brief = await loadDeck('quick-brief.json');
+  brief.hero = { ...brief.hero, title: LONG.title, answer: { ...brief.hero.answer, text: LONG.answer } };
+  const { page, frame } = await open(renderBrief(brief), name, width);
+  const parts = await frame.$$eval('.b-kicker, .b-hero h1, .b-answer, .ans-t, .b-hero .lead, .b-want, .b-disc', x => x.map(e => ({ what: e.className || 'title', top: e.getBoundingClientRect().top, bottom: Math.round(e.getBoundingClientRect().bottom) })));
+  const order = parts.toSorted((a, b) => a.top - b.top).map(p => p.what).join(', '), end = parts.find(p => p.what === 'ans-t')!.bottom;
+  if (order !== 'b-kicker, title, b-answer, ans-t, lead, b-want, b-disc') errs.push(`${name}: from the top: ${order}`);
+  if (width === PHONE && end > 520) errs.push(`${name}: the answer's text ends at ${end}px, under the first 520px`);
+  const { hits } = await overlaps(frame);
+  if (hits.length) errs.push(`${name}: overlapping: ${hits.join('; ')}`);
+  await page.screenshot({ path: `${shots}/hero-${width}.png`, clip: { x: 0, y: 0, width, height: width < 640 ? 520 : 600 } });
+  console.log(`${name}: a title of ${LONG.title.length} characters and an answer of ${LONG.answer.length}; ${parts.map(p => `${p.what} to ${p.bottom}px`).join(', ')}`);
   await page.close();
 }
 

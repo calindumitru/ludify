@@ -63,10 +63,11 @@ function sourceHtml(src: unknown, ui: BriefUi): string {
   return url ? `<p class="b-from">${esc(ui.source)}: ${linkHtml(url, esc(new URL(url).hostname))}</p>` : '';
 }
 
+// An option's verdict is always on show; a tap opens the rest under it.
 function optionHtml(o: Option, { md, ui }: Draw): string {
-  return `<div class="cmp-more" hidden><p><b>${esc(o.name)}:</b> ${md(o.verdict)}</p><p>${md(o.why)}</p>`
+  return `<div class="cmp-o"><p class="cmp-v"><b>${esc(o.name)}:</b> ${md(o.verdict)}</p><div class="cmp-more" hidden><p>${md(o.why)}</p>`
     + `<ul class="b-list">${list<unknown>(o.points).map(p => `<li>${md(`{{${list(p)[0]}}}`)} ${md(list(p)[1])}</li>`).join('')}</ul>`
-    + `${sourceHtml(o.src, ui)}</div>`;
+    + `${sourceHtml(o.src, ui)}</div></div>`;
 }
 
 // ---------- the calculator ----------
@@ -249,10 +250,12 @@ function wantedHtml(wanted: Wanted[], ui: BriefUi): string {
   return `<div class="b-want"><h2>${esc(ui.wanted)}</h2><ul>${wanted.map(w => `<li><button type="button" data-to="sec-${esc(w.section)}">${esc(w.l)}</button></li>`).join('')}</ul></div>`;
 }
 
+// The answer comes straight after the title, so a phone's first screen holds it.
 function heroHtml({ hero: h, wanted }: Brief, draw: Draw): string {
   const { md } = draw;
-  return `<header class="b-hero">${h.kicker ? `<p class="b-kicker">${md(h.kicker)}</p>` : ''}<h1>${md(h.title)}</h1><p class="lead">${md(h.lead)}</p>`
+  return `<header class="b-hero">${h.kicker ? `<p class="b-kicker">${md(h.kicker)}</p>` : ''}<h1>${md(h.title)}</h1>`
     + answerHtml(h.answer, draw)
+    + `<p class="lead">${md(h.lead)}</p>`
     + wantedHtml(list(wanted), draw.ui)
     + `<p class="b-disc">${md(h.disclaimer)}</p></header>`;
 }

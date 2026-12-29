@@ -12,7 +12,7 @@ import { deckLang, mergeBriefUi, type BriefUi } from './ui.ts';
 import type { Brief } from './validate-brief.ts';
 
 // "Show numbers" swaps a visual for its table. A tap on an option of the score grid, anywhere on its
-// row, opens what's behind its scores and closes the one that was open; a second tap closes it.
+// row, opens its why, points and source and closes the one that was open; a second tap closes it.
 function pressVisual(target: Element): void {
   const swap = target.closest('.b-swap');
   if (swap) swap.setAttribute('aria-pressed', String(swap.closest('.b-fig')!.classList.toggle('nums')));
