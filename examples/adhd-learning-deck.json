@@ -162,7 +162,7 @@
    "recap": [
     "**Short sections, one idea each, and a payoff at the end of each one.**",
     "**Feedback that explains why** beats points for finishing. Quiz questions with answers help memory.",
-    "Cut the decoration: interesting-but-irrelevant extras **hurt** learning (g = −0.33)."
+    "Cut the decoration: interesting-but-irrelevant extras **can hinder** learning."
    ],
    "cards": [
     {
@@ -201,11 +201,11 @@
      "h": "Fun but off-topic extras (\"seductive details\"): what do they do to learning?",
      "opts": [
       "Help, by keeping you interested",
-      "Hurt it",
+      "Hinder it",
       "Nothing measurable"
      ],
      "right": 1,
-     "why": "They hurt: g = −0.33. Funny asides, decorative images and side stories pull attention from the point. Make the core itself engaging instead.",
+     "why": "They can hinder it; the meta-analysis's abstract gives no effect size. Funny asides, decorative images and side stories pull attention from the point. Make the core itself engaging instead.",
      "src": "Sundararajan & Adesope 2020"
     },
     {
