@@ -190,6 +190,7 @@ body.in-brief{min-height:0}
 .brief .cmp-n{font-size:.95rem;font-weight:700;line-height:1.25}
 .brief .cmp-n span{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
 .brief .nums .k-low{display:none}
+.brief .cmp-v{margin:.5rem 0 0}
 .brief .cmp-more{border-inline-start:3px solid var(--wc);padding-inline-start:.8rem;margin:.8rem 0 .4rem}
 .brief .cmp-more p{margin:.3rem 0}
 @container (min-width:34rem){

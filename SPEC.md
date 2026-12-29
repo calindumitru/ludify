@@ -507,6 +507,14 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     marked topics (#74) still lead, and this orders the rest. The closing part stays last.
   - **A pill means one thing.** Its label is true everywhere it's used; a second meaning gets a second
     pill, which may share the tone.
+
+  **Decided** 2026-12-29 ([#139](https://github.com/calindumitru/ludify/issues/139)): **the answer is on the
+  first screen, and each option's verdict shows without a tap.** The page changes; the data and the schema don't.
+  - **The hero's order:** kicker, title, answer, lead, "You wanted more on", disclaimer. The lead comes after the
+    answer, so the answer can't need it.
+  - **A verdict line per option,** its name and its verdict, stays in view under the score grid. A tap on an
+    option opens its why, points and source. Amends #79, where the tap opened the verdict too. A `compare`
+    section's title still carries the conclusion (#131).
 - Kept in view, not specified: a narrated story version ("tell me a story") as an alternative to
   read-aloud; progress that follows the user across chats in Claude (a fixed `ui.domain`); saving a
   brief outside the chat (a Claude artifact the user keeps, Notion or another notes app).

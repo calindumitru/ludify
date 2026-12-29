@@ -31,8 +31,9 @@ this text and the schema differ, the schema wins.
 ## Shape
 
 - **The hero:** `kicker` (optional: the topic, who it's for, the date), `title` (the reader's question),
-  `lead` (one or two sentences on who the brief is for and what it settles), `answer` (below) and
-  `disclaimer` (one or two sentences on what the brief is not).
+  `answer` (below), `lead` (one or two sentences on who the brief is for and what it settles) and
+  `disclaimer` (one or two sentences on what the brief is not). The page draws them in this order: the
+  lead comes after the answer, so the answer has to make sense without it.
 - **`wanted`,** only after a deck: what the user marked there, each linked to its section (*Briefs after a
   deck* below). Leave it out otherwise.
 - **3 to 6 topic parts** that follow the topic, in order of how much each could change the answer, most
@@ -107,10 +108,10 @@ the first row that fits its content; write a paragraph when none does.
 
 - **One place per fact.** If two blocks say the same thing, delete one. The `lede` doesn't repeat the
   title, and the first paragraph doesn't repeat the `lede`.
-- **The point shows without a tap.** No fact the answer rests on is only behind one. A `compare` hides each
-  option's `verdict`, `why`, `points` and `src` until the reader taps it, so the section's title says what the
-  comparison shows, and no more than its scores and sources support. What holds for every tab goes above
-  the `tabs`, and the first tab is the one most likely to fit this reader.
+- **The point shows without a tap.** No fact the answer rests on is only behind one. A `compare` shows
+  each option's `verdict` under its scores and hides its `why`, `points` and `src` until the reader taps it.
+  The section's title still says what the comparison shows, and no more than its scores and sources support.
+  What holds for every tab goes above the `tabs`, and the first tab is the one most likely to fit this reader.
 - **One point per section,** and one main visual. A second visual needs a second question.
 - **Short text.** A paragraph is two or three plain sentences. Two paragraphs in a row are a sign that
   something should be a list, a table or cut.

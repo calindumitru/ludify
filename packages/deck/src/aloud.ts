@@ -3,9 +3,9 @@
 import type { BriefUi } from './ui.ts';
 import { utterance } from './voice.ts';
 
-// Drawings (their numbers are in a table), sources, and what's there to be pressed. The name that
-// opens an option's verdict goes too: its row of scores has just said it.
-const SKIP = '[aria-hidden="true"], .b-src, .b-from, .b-swap, .b-say, .calc-pre, .plan-copy button, .plan-copy [role="status"], .cmp-more b, .to-picks';
+// Drawings (their numbers are in a table), sources, and what's there to be pressed. The name
+// before an option's verdict goes too: its row of scores has just said it.
+const SKIP = '[aria-hidden="true"], .b-src, .b-from, .b-swap, .b-say, .calc-pre, .plan-copy button, .plan-copy [role="status"], .cmp-v > b, .to-picks';
 // Whatever holds one of these is read piece by piece; anything else is one line.
 const PIECES = 'p, h2, h3, h4, li, dt, dd, div, figcaption, table, .b-steps b, .b-steps li > span, .b-plan summary b, .plan-when, [role="tab"]';
 
@@ -32,7 +32,7 @@ function rows(table: Element): string[] {
 function lines(e: Element): string[] {
   if (e.matches('table')) return rows(e);
   if (e.matches('.b-cmp')) {
-    const more = e.querySelectorAll('.cmp-more');
+    const more = e.querySelectorAll('.cmp-o');
     return [words(e.querySelector('.b-key')!), ...rows(e.querySelector('table')!).flatMap((row, i) => [row, ...lines(more[i])])];
   }
   if (e.matches('.calc-in > p:first-child, .calc-out > p:first-child')) return [[...e.children].map(words).join(': ')];

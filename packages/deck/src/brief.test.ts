@@ -35,8 +35,13 @@ describe('the page', () => {
     expect(hero.textContent).toContain(quick.hero.disclaimer);
   });
 
-  it('lists what the reader wanted more on after the answer, each linking to its section', () => {
-    const list = page(quick).querySelector('.b-answer + .b-want')!;
+  it('draws the answer straight after the title, and the lead after it', () => {
+    const order = [...page({ ...quick, hero: { ...quick.hero, kicker: 'K' } }).querySelector('header')!.children].map(e => e.className || e.tagName);
+    expect(order).toEqual(['b-kicker', 'H1', 'b-answer', 'lead', 'b-want', 'b-disc']);
+  });
+
+  it('lists what the reader wanted more on after the lead, each linking to its section', () => {
+    const list = page(quick).querySelector('.lead + .b-want')!;
     expect([texts(list, 'h2'), texts(list, 'li')]).toEqual([['You wanted more on'], quick.wanted.map(w => w.l)]);
     expect([...list.querySelectorAll<HTMLElement>('button')].map(b => b.dataset.to)).toEqual(['sec-install', 'sec-running']);
     expect(page(ro).querySelector('.b-want h2')!.textContent).toBe(ro.ui.wanted);
@@ -240,10 +245,12 @@ describe('the visual blocks', () => {
     expect(texts(box, '.cmp-n')).toEqual(['4/5 low confidence', '0/5 high confidence', '1/5 medium confidence', '5/5 high confidence']);
   });
 
-  it("compare keeps each option's verdict, why, points and source closed", () => {
-    const more = [...drawn([compare], { pills: { ok: { label: 'holds up', tone: 'good' } } }).querySelectorAll<HTMLElement>('.cmp-more')];
+  it("compare shows each option's verdict, and keeps its why, points and source closed", () => {
+    const box = drawn([compare], { pills: { ok: { label: 'holds up', tone: 'good' } } });
+    const verdicts = [...box.querySelectorAll('.cmp-v')], more = [...box.querySelectorAll<HTMLElement>('.cmp-more')];
+    expect(verdicts.map(v => [v.textContent, v.closest('[hidden]')])).toEqual([['Air: Cheap', null], ['Ground: Dear', null]]);
     expect(more.map(m => m.hidden)).toEqual([true, true]);
-    expect(texts(more[0], 'p, li')).toEqual(['Air: Cheap', 'Because', 'holds up Fits', 'Source: example.org']);
+    expect(texts(more[0], 'p, li')).toEqual(['Because', 'holds up Fits', 'Source: example.org']);
     expect(more[1].querySelector('a')!.href).toBe('https://example.org/b');
   });
 });
