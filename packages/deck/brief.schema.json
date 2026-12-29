@@ -124,7 +124,6 @@
           "type": "object",
           "properties": {
             "estimate": { "$ref": "#/$defs/plain" },
-            "of100": { "$ref": "#/$defs/plain" },
             "zone": { "$ref": "#/$defs/plain" }
           },
           "additionalProperties": false
@@ -506,7 +505,7 @@
         {
           "title": "Where one to three values sit on a line of named zones",
           "type": "object",
-          "required": ["type", "title", "fmt", "min", "max", "zones", "marks"],
+          "required": ["type", "title", "fmt", "min", "max", "zones", "marks", "note"],
           "properties": {
             "type": { "const": "scale" },
             "title": { "$ref": "#/$defs/text" },
@@ -555,10 +554,10 @@
             "type": { "const": "timeline" },
             "title": { "$ref": "#/$defs/text" },
             "items": {
-              "description": "2 to 10 moments in order, each {\"when\": the date in a few words, \"to\": the end when it is a period, \"l\": what happens, \"d\": one more line, \"est\": true when the date is an estimate}",
+              "description": "3 to 8 moments in order, each {\"when\": the date in a few words, \"to\": the end when it is a period, \"l\": what happens, \"d\": one more line, \"est\": true when the date is an estimate}",
               "type": "array",
-              "minItems": 2,
-              "maxItems": 10,
+              "minItems": 3,
+              "maxItems": 8,
               "items": {
                 "type": "object",
                 "required": ["when", "l"],
@@ -668,10 +667,10 @@
             "title": { "$ref": "#/$defs/text" },
             "fmt": { "$ref": "#/$defs/fmt" },
             "x": {
-              "description": "3 to 24 moments in order, each a short label such as a month or a year",
+              "description": "4 to 12 moments in order, each a short label such as a month or a year",
               "type": "array",
-              "minItems": 3,
-              "maxItems": 24,
+              "minItems": 4,
+              "maxItems": 12,
               "items": { "$ref": "#/$defs/label" }
             },
             "lines": {
@@ -686,35 +685,9 @@
                   "l": { "$ref": "#/$defs/label" },
                   "v": {
                     "type": "array",
-                    "minItems": 3,
+                    "minItems": 4,
                     "items": { "description": "a number, 0 or more, without its unit, or null", "type": ["number", "null"], "minimum": 0 }
                   }
-                },
-                "additionalProperties": false
-              }
-            },
-            "note": { "$ref": "#/$defs/text" }
-          },
-          "additionalProperties": false
-        },
-        {
-          "title": "How many of 100, as filled squares: one chance, or the same chance in two cases",
-          "type": "object",
-          "required": ["type", "title", "items"],
-          "properties": {
-            "type": { "const": "grid" },
-            "title": { "$ref": "#/$defs/text" },
-            "items": {
-              "description": "1 or 2 cases, each {\"l\": the case, \"n\": how many of 100}",
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 2,
-              "items": {
-                "type": "object",
-                "required": ["l", "n"],
-                "properties": {
-                  "l": { "$ref": "#/$defs/label" },
-                  "n": { "description": "a whole number from 0 to 100", "type": "integer", "minimum": 0, "maximum": 100 }
                 },
                 "additionalProperties": false
               }

@@ -74,11 +74,10 @@ the first row that fits its content; write a paragraph when none does.
 | The content | Block | Fields |
 |---|---|---|
 | 2 to 5 parts that really add up to one total | `stack` | `title`, `fmt`, `items`: `{"l", "v"}`; `target`: `{"l", "v"}` when there's an amount to reach; `note`. Ludify works out the total and what's missing. |
-| Where one to three values sit against named levels (too low, enough, too much) | `scale` | `title`, `fmt`, `min`, `max`, 2 to 4 `zones`: `{"l", "to"}` from `min` up, the last ending at `max`; 1 to 3 `marks`: `{"l", "v"}`; `note`. Zone names of one to three words. |
-| How one or two measures move over time, 3 or more moments | `line` | `title`, `fmt`, `x` (the moments, short labels), 1 or 2 `lines`: `{"l", "v"}` with one number per moment, `null` for none; `note`. Drawn from 0. |
-| A chance or a share out of 100, alone or in two cases | `grid` | `title`, 1 or 2 `items`: `{"l", "n"}` with `n` of 100; `note` |
-| What happens when: dates and periods in order | `timeline` | `title`, 2 to 10 `items`: `{"when", "l"}`, with `to` for a period, `d` for one more line, `est`: true for an estimated date; `note` |
-| Which rule or case applies to the reader | `flow` | `title`, `q` (a question), `a`: 2 to 4 answers `{"l", "then"}`, where `then` is the fact that holds or the next `{"q", "a"}`; three questions deep at most; `note`. Every path ends in a fact, never in advice. |
+| Where one to three values sit against levels a source names (too low, enough, too much) | `scale` | `title`, `fmt`, `min`, `max`, 2 to 4 `zones`: `{"l", "to"}` from `min` up, the last ending at `max`; 1 to 3 `marks`: `{"l", "v"}`; `note`, which names the source of the zones. No source for the zones, no scale: never invent them. Zone names of one to three words. |
+| A trend over time, 4 to 12 moments | `line` | `title`, `fmt`, `x` (the moments, short labels), 1 or 2 `lines`: `{"l", "v"}` with one number per moment, `null` for none; `note`. Drawn from 0. Two points are a sentence, not a line. |
+| Dates or periods that happen to the reader, or happened before | `timeline` | `title`, 3 to 8 `items`: `{"when", "l"}`, with `to` for a period, `d` for one more line, `est`: true for an estimated date; `note`. What the reader does goes in the `plan`, not here. |
+| Which rule or case applies to the reader, in two to five questions | `flow` | `title`, `q` (a question), `a`: 2 to 4 answers `{"l", "then"}`, where `then` is the fact that holds or the next `{"q", "a"}`; three questions deep at most; `note`. Every path ends in a fact ("over 10 m²: you need a permit"), never in a recommendation. No branches: that's `steps`. |
 | Three or more numbers of one measure | `bars` | `title`, `fmt`, `items`: `{"l", "v"}`; `max` when a full bar means something, such as 100%; `note` |
 | A low-to-high span per item | `range` | `title`, `fmt`, `ends` (the names of the low and the high end), `items`: `{"l", "lo", "hi"}`; `note` |
 | Options weighed on scores | `compare` | 2 to 6 `dims`: `{"id", "label"}`; 2 to 6 `options`, each with a score for every dimension (`[0 to 5, how sure]`, 5 always the best for the reader), `verdict`, `why`, `points` (`[a pill id, text]`) and `src` |
@@ -120,7 +119,10 @@ the first row that fits its content; write a paragraph when none does.
 - **One point per section,** and one main visual. A second visual needs a second question.
 - **A section with a visual leads with it.** Its title states the point the visual makes ("A first-year
   hive is 4 kg short of enough", not "Hive weight"), the visual is the first block, and the text comes
-  under it: what it means and what it can't show. Such a section has no `lede`.
+  under it: what it means, the conditions and what it can't show, not its numbers again. Such a section
+  has no `lede`.
+- **No visual is required.** Use one where it fits the subject; a brief without a flow or a scale is
+  just as valid.
 - **Short text.** A paragraph is two or three plain sentences. Two paragraphs in a row are a sign that
   something should be a list, a table or cut.
 - **A callout never restates the text.** It's for something that costs the reader if missed. Most
@@ -261,7 +263,6 @@ and `{total}` slot as it is. A string you leave out shows in English.
   },
   "visuals": {
     "estimate": "estimate",
-    "of100": "of 100",
     "zone": "Zone"
   },
   "next": "Next",
@@ -519,7 +520,6 @@ blocks and how many there are.
     "marks": [{ "l": "In summer", "v": 62 }, { "l": "In winter", "v": 44 }], "note": "Rounded, from the maker's range test." },
   { "type": "line", "title": "Range as the battery ages", "fmt": "{v} km", "x": ["New", "Year 2", "Year 4", "Year 6"],
     "lines": [{ "l": "Stored indoors", "v": [70, 66, 61, 57] }, { "l": "Stored outdoors", "v": [70, 63, 55, null] }] },
-  { "type": "grid", "title": "Bikes that need a new battery within six years", "items": [{ "l": "stored indoors", "n": 12 }, { "l": "stored outdoors", "n": 31 }] },
   { "type": "timeline", "title": "The first year with the bike", "items": [
     { "when": "Week 1", "l": "Fit the seats and try the route without the children" },
     { "when": "Month 2", "l": "First service", "d": "Most shops include it.", "est": true },
@@ -668,7 +668,6 @@ every section that needs one, pills that exist, the dates and orders in the plan
           "type": "object",
           "properties": {
             "estimate": { "$ref": "#/$defs/plain" },
-            "of100": { "$ref": "#/$defs/plain" },
             "zone": { "$ref": "#/$defs/plain" }
           },
           "additionalProperties": false
@@ -1050,7 +1049,7 @@ every section that needs one, pills that exist, the dates and orders in the plan
         {
           "title": "Where one to three values sit on a line of named zones",
           "type": "object",
-          "required": ["type", "title", "fmt", "min", "max", "zones", "marks"],
+          "required": ["type", "title", "fmt", "min", "max", "zones", "marks", "note"],
           "properties": {
             "type": { "const": "scale" },
             "title": { "$ref": "#/$defs/text" },
@@ -1099,10 +1098,10 @@ every section that needs one, pills that exist, the dates and orders in the plan
             "type": { "const": "timeline" },
             "title": { "$ref": "#/$defs/text" },
             "items": {
-              "description": "2 to 10 moments in order, each {\"when\": the date in a few words, \"to\": the end when it is a period, \"l\": what happens, \"d\": one more line, \"est\": true when the date is an estimate}",
+              "description": "3 to 8 moments in order, each {\"when\": the date in a few words, \"to\": the end when it is a period, \"l\": what happens, \"d\": one more line, \"est\": true when the date is an estimate}",
               "type": "array",
-              "minItems": 2,
-              "maxItems": 10,
+              "minItems": 3,
+              "maxItems": 8,
               "items": {
                 "type": "object",
                 "required": ["when", "l"],
@@ -1212,10 +1211,10 @@ every section that needs one, pills that exist, the dates and orders in the plan
             "title": { "$ref": "#/$defs/text" },
             "fmt": { "$ref": "#/$defs/fmt" },
             "x": {
-              "description": "3 to 24 moments in order, each a short label such as a month or a year",
+              "description": "4 to 12 moments in order, each a short label such as a month or a year",
               "type": "array",
-              "minItems": 3,
-              "maxItems": 24,
+              "minItems": 4,
+              "maxItems": 12,
               "items": { "$ref": "#/$defs/label" }
             },
             "lines": {
@@ -1230,35 +1229,9 @@ every section that needs one, pills that exist, the dates and orders in the plan
                   "l": { "$ref": "#/$defs/label" },
                   "v": {
                     "type": "array",
-                    "minItems": 3,
+                    "minItems": 4,
                     "items": { "description": "a number, 0 or more, without its unit, or null", "type": ["number", "null"], "minimum": 0 }
                   }
-                },
-                "additionalProperties": false
-              }
-            },
-            "note": { "$ref": "#/$defs/text" }
-          },
-          "additionalProperties": false
-        },
-        {
-          "title": "How many of 100, as filled squares: one chance, or the same chance in two cases",
-          "type": "object",
-          "required": ["type", "title", "items"],
-          "properties": {
-            "type": { "const": "grid" },
-            "title": { "$ref": "#/$defs/text" },
-            "items": {
-              "description": "1 or 2 cases, each {\"l\": the case, \"n\": how many of 100}",
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 2,
-              "items": {
-                "type": "object",
-                "required": ["l", "n"],
-                "properties": {
-                  "l": { "$ref": "#/$defs/label" },
-                  "n": { "description": "a whole number from 0 to 100", "type": "integer", "minimum": 0, "maximum": 100 }
                 },
                 "additionalProperties": false
               }
