@@ -10,15 +10,13 @@
   "gist": [
    "**Why it's hard:** later rewards feel worth less (delay discounting, d = 0.43), boredom bites harder, and working memory holds less.",
    "**What helps:** short sections with a payoff each, feedback that explains, low-stakes quiz questions, clear headings and summaries, and nothing decorative.",
-   "**Games:** points and badges as the engine have no evidence for ADHD reading. Streaks that show breaks backfire.",
-   "**Myths:** Bionic Reading, dyslexia fonts, fidget spinners and \"dopamine hits\" don't hold up.",
+   "**Games and myths:** points and badges as the engine have no evidence for ADHD reading, streaks that show breaks backfire, and Bionic Reading, fidget spinners and \"dopamine hits\" don't hold up.",
    "**The catch:** no controlled study has tested adults with ADHD reading documents. These are careful inferences."
   ],
   "planQ": "Quick plan, if you like: when will you play the first world?",
   "planOpts": [
    "Right now",
    "After my next coffee",
-   "Before lunch",
    "Tonight"
   ],
   "planThen": "Plan: {when}, I open the first world I haven't finished. One world, 3–5 minutes. (That's an if-then plan: card 6 of \"What helps\" says why.)",
@@ -93,19 +91,6 @@
     },
     {
      "type": "quiz",
-     "h": "How strongly do boredom and ADHD go together?",
-     "opts": [
-      "Not at all",
-      "Weakly (r ≈ 0.1)",
-      "Moderately (r ≈ 0.4)",
-      "Almost perfectly (r ≈ 0.9)"
-     ],
-     "right": 2,
-     "why": "r = 0.40. Boredom isn't a character flaw here; it's a measured pattern.",
-     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
-    },
-    {
-     "type": "quiz",
      "tag": "Myth or fact?",
      "h": "ADHD is a dopamine shortage, so learning needs \"dopamine hits\".",
      "opts": [
@@ -118,14 +103,15 @@
     },
     {
      "type": "quiz",
-     "tag": "True or false",
-     "h": "With ADHD, attention collapses after a few minutes of reading.",
+     "h": "How strongly do boredom and ADHD go together?",
      "opts": [
-      "True",
-      "False"
+      "Not at all",
+      "Weakly (r ≈ 0.1)",
+      "Moderately (r ≈ 0.4)",
+      "Almost perfectly (r ≈ 0.9)"
      ],
-     "right": 1,
-     "why": "False. The attention gap is there from the first minute and stays mostly constant over time. So the fix is a near payoff, not just shorter text.",
+     "right": 2,
+     "why": "r = 0.40. Boredom isn't a character flaw here; it's a measured pattern.",
      "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     },
     {
@@ -143,6 +129,18 @@
      ],
      "src": "https://pubmed.ncbi.nlm.nih.gov/22917740/",
      "more": "Two meta-analyses are behind this: Kasper 2012 (the source below) and [Alderson 2013](https://pubmed.ncbi.nlm.nih.gov/23688211/)."
+    },
+    {
+     "type": "quiz",
+     "tag": "True or false",
+     "h": "With ADHD, attention collapses after a few minutes of reading.",
+     "opts": [
+      "True",
+      "False"
+     ],
+     "right": 1,
+     "why": "False. The attention gap is there from the first minute and stays mostly constant over time. So the fix is a near payoff, not just shorter text.",
+     "src": "https://github.com/calindumitru/ludify/blob/main/docs/evidence.md"
     },
     {
      "type": "quiz",
@@ -331,29 +329,40 @@
      "src": "https://doi.org/10.1093/jcr/ucac029"
     },
     {
-     "type": "quiz",
-     "h": "Which of these reading aids beats plain text?",
+     "type": "multi",
+     "h": "Which of these popular aids have evidence behind them?",
      "opts": [
       "Bionic Reading",
       "Dyslexia fonts",
-      "Coloured overlays",
-      "None of them"
+      "Fidget spinners",
+      "Optional white or pink noise"
      ],
-     "right": 3,
-     "why": "None. All three do no better than plain text, and one study found a cost.",
-     "more": "The source below is on Bionic Reading. For the other two, see [Kuster 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5934461/) on fonts and [Griffiths 2016](https://pubmed.ncbi.nlm.nih.gov/27580753/) on colour.",
+     "right": [
+      3
+     ],
+     "why": "Only the noise, and only a little: g = 0.25 in lab studies, and it harms people without ADHD. So it should only ever be an option, never the default. The next two cards cover the other three.",
+     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11283987/"
+    },
+    {
+     "type": "info",
+     "tag": {
+      "source": "study",
+      "grade": "against"
+     },
+     "h": "Bionic Reading and special fonts do no better than plain text",
+     "p": "Bionic Reading, dyslexia fonts and coloured overlays have each been tested against plain text. None of them did better.",
+     "more": "The source below is on Bionic Reading, as is [Spear 2025](https://doi.org/10.3758/s13414-025-03067-w). For the other two, see [Kuster 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC5934461/) on fonts and [Griffiths 2016](https://pubmed.ncbi.nlm.nih.gov/27580753/) on colour.",
      "src": "https://doi.org/10.1016/j.actpsy.2024.104304"
     },
     {
-     "type": "quiz",
-     "tag": "Myth or fact?",
-     "h": "Fidget spinners help children with ADHD focus.",
-     "opts": [
-      "Fact",
-      "Myth"
-     ],
-     "right": 1,
-     "why": "Myth. In young children with ADHD, spinners made attention worse. Ordinary movement is different: weak evidence, from correlational lab studies, supports allowing it.",
+     "type": "info",
+     "tag": {
+      "source": "study",
+      "grade": "against"
+     },
+     "h": "Fidget spinners made attention worse",
+     "p": "In young children with ADHD, attention was worse with a spinner in hand than without one.",
+     "more": "Ordinary movement is a different thing: weak evidence, from correlational lab studies ([Sarver 2015](https://doi.org/10.1007/s10802-015-0011-1), [Hartanto 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4675699/)), supports allowing it.",
      "src": "https://pubmed.ncbi.nlm.nih.gov/29676193/"
     },
     {
@@ -367,18 +376,6 @@
      "right": 1,
      "why": "Myth. In web surveys, steady bars didn't reduce drop-off, and bars that start slowly increased it. This deck shows what's left in plain units (like \"12 cards left\") instead, which hasn't been tested.",
      "src": "https://doi.org/10.1177/0894439313497468"
-    },
-    {
-     "type": "quiz",
-     "tag": "Myth or fact?",
-     "h": "Optional white or pink noise can help some people with ADHD.",
-     "opts": [
-      "Fact, a little",
-      "Myth"
-     ],
-     "right": 0,
-     "why": "A small yes: g = 0.25 in lab studies, and it harms people without ADHD. That's why it should only ever be an option, never the default.",
-     "src": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11283987/"
     },
     {
      "type": "info",
