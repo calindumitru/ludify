@@ -103,5 +103,10 @@
 .card .b-fig:not(.nums) .b-nums{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* For screenshots only: the whole brief on one tall page instead of a scrolling area. */
+/* The floating button to the next section. */
+.brief .v-next{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:5;min-height:44px;max-width:calc(100% - 28px);padding:.5rem 1rem;border:1px solid var(--line);border-radius:999px;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brief .v-next small{font-weight:400;opacity:.75;margin-right:.15rem}
+.brief .v-next[hidden]{display:none}
+.long .v-next{display:none}
 .long .brief{height:auto}
 .long .brief main{overflow:visible}

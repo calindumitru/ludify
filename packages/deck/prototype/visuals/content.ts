@@ -1,7 +1,7 @@
 // PROTOTYPE for #136, never merged. One invented topic as the same brief at three levels, the five new
 // visuals alone, and two deck cards. The town, its rules and every number are made up.
 
-type Level = 'a' | 'b' | 'c';
+type Level = 'a' | 'b' | 'c' | 'e';
 type Block = Record<string, unknown>;
 
 const src = (label: string, path: string, type = 'official') => [{ label, url: `https://example.org/${path}`, type }];
@@ -90,7 +90,8 @@ const COST = {
 // a: as a brief is written today (text, lists, tables, bars, a stacked bar).
 // b: the same text, with a new visual where a table or list stood.
 // c: the visual leads; the title says the point, and almost nothing else is written.
-type Sec = { id: string; short: string; title: Record<Level, string>; lede?: string; text: Block[]; today: Block[]; visual: Block; from: ReturnType<typeof src> };
+// e: as c, with the section's text under the visual (the Owner's ask after seeing c), and a floating button to the next section.
+type Sec = { id: string; short: string; title: Record<'a' | 'b' | 'c', string>; lede?: string; text: Block[]; today: Block[]; visual: Block; from: ReturnType<typeof src> };
 
 const p = (text: string): Block => ({ type: 'p', text });
 
@@ -170,14 +171,16 @@ const SECTIONS: Record<string, Sec> = {
 };
 
 function section(s: Sec, level: Level): Block {
-  const blocks = level === 'a' ? [...s.text, ...s.today] : level === 'b' ? [...s.text, s.visual] : [{ ...s.visual, title: (s.visual as { title: string }).title }];
-  return { id: s.id, title: s.title[level], short: s.short, ...(level === 'c' ? {} : { lede: s.lede }), blocks, src: s.from };
+  const lead = level === 'c' || level === 'e';
+  const blocks = level === 'a' ? [...s.text, ...s.today] : level === 'b' ? [...s.text, s.visual] : level === 'c' ? [s.visual] : [s.visual, ...(s.lede ? [p(s.lede)] : []), ...s.text];
+  return { id: s.id, title: s.title[lead ? 'c' : level], short: s.short, ...(lead ? {} : { lede: s.lede }), blocks, src: s.from };
 }
 
 const KICKER: Record<Level, string> = {
   a: 'Prototype · level 1 of 3 · as a brief is drawn today',
   b: 'Prototype · level 2 of 3 · with the new visuals',
   c: 'Prototype · level 3 of 3 · visuals lead',
+  e: 'Prototype · level 3, with the text under each visual',
 };
 
 export function brief(level: Level): Block {
@@ -188,11 +191,11 @@ export function brief(level: Level): Block {
     hero: {
       kicker: KICKER[level],
       title: 'Keeping one beehive in town',
-      lead: level === 'c' ? 'What it takes in the first year.' : 'What the rules ask, what the first year looks like, and what it costs.',
+      lead: level === 'c' || level === 'e' ? 'What it takes in the first year.' : 'What the rules ask, what the first year looks like, and what it costs.',
       answer: {
         text: 'One hive is within reach: no permit if it stands 5 m from a neighbour’s window, about €475 in the first year, and little honey before the second.',
         sure: 'medium',
-        ...(level === 'c' ? {} : { changes: 'A neighbour’s window closer than 5 m with nothing tall in between: then you need the permit.' }),
+        ...(level === 'c' || level === 'e' ? {} : { changes: 'A neighbour’s window closer than 5 m with nothing tall in between: then you need the permit.' }),
       },
       disclaimer: 'A prototype page. The town, its rules and every number are invented.',
     },
@@ -290,6 +293,13 @@ export const VIEWS = [
     ask: [
       { q: 'Of 100 first-year hives, how many are lost when fed in autumn, and how many when not?', a: '14 of 100 fed, 28 of 100 not fed.' },
       { q: 'You want three hives. What do the rules ask?', a: 'A permit (€40) and an inspection every year, whatever the distance.' },
+    ],
+  },
+  {
+    id: 'e', name: 'Visuals lead + text', about: 'Level 3 again, with each section’s text under its visual, always there. The title still says what you are looking at; the button at the bottom right jumps to the next section.',
+    ask: [
+      { q: 'From the visual alone: what does the hive with its frames cost?', a: '€180, the largest slice of the €475.' },
+      { q: 'Why is there little honey before the second summer? (This one is in the text.)', a: 'A first-year colony starts in April and never catches up that year; fewer bees bring in less nectar.' },
     ],
   },
   { id: 'g', name: 'The five visuals', about: 'Each new visual on its own, in the research’s order: scale, timeline, flow, line chart, grid of 100. Try both widths and both themes.', ask: [] },
