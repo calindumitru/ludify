@@ -117,7 +117,8 @@ function stepHtml(s: Step, i: number, draw: Draw): string {
 // ---------- blocks ----------
 // One renderer per block type. A new type is one entry here, one in brief.schema.json, and one in
 // BLOCK_RULES (validate-brief.ts) if its schema entry can't say everything.
-const BLOCKS: Record<string, (b: Block, draw: Draw) => string> = {
+// PROTOTYPE (#136): exported so prototype/visuals can add its block types. Never merge.
+export const BLOCKS: Record<string, (b: Block, draw: Draw) => string> = {
   p: (b, { md }) => `<p>${md(b.text)}</p>`,
   h: (b, { md }) => `<h4>${md(b.text)}</h4>`,
   list(b, { md }) {

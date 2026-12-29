@@ -10,6 +10,8 @@ import { joinParts, markedCards, marksMessage, picksLines, picksMessage, plain, 
 import { deckLang, fill, mergeUi } from './ui.ts';
 import { utterance } from './voice.ts';
 import { reward } from './xp.ts';
+// PROTOTYPE (#136): a card's `visual`, drawn by the prototype's renderers. Never merge.
+import { cardVisual } from '../prototype/visuals/visuals.ts';
 
 // Plays the deck in the page's JSON block. `brief` is there when a brief came with it (src/both.ts):
 // `shorts` maps each section it has to its short name, `open` goes to one from a card, and `showing` says the
@@ -177,7 +179,7 @@ export function playDeck(brief) {
     return typeof c.src === 'string' ? `<div class="src">${md(c.src)}</div>` : '';
   }
   const head = c => `<span class="tag">${esc(tagText(c))}</span><h2>${md(c.h)}</h2>`;
-  const body = c => list(c.p).map(x => `<p>${md(x)}</p>`).join('') + (c.ul ? `<ul>${list(c.ul).map(x => `<li>${md(x)}</li>`).join('')}</ul>` : '');
+  const body = c => list(c.p).map(x => `<p>${md(x)}</p>`).join('') + (c.ul ? `<ul>${list(c.ul).map(x => `<li>${md(x)}</li>`).join('')}</ul>` : '') + (c.visual && c.type !== 'guess' ? cardVisual(c.visual) : '');
   const more = c => (c.more ? `<details class="more"><summary>${T('more')}</summary><div>${list(c.more).map(x => `<p>${md(x)}</p>`).join('')}</div></details>` : '') + srcLine(c);
   const fb = (cls, title, text) => `<div class="fb ${cls}"><b>${md(title)}</b><p>${md(text)}</p></div>`;
   const key = i => esc(String.fromCharCode(65 + i));
@@ -202,7 +204,7 @@ export function playDeck(brief) {
     let f = '';
     if (a != null) { const close = Math.abs(a - num(c.answer)) <= num(c.tol); f = fb(close ? 'ok' : 'info', (close ? pick(U.yes) + ' ' : '') + fill(U.actual, { v: show(c, num(c.answer)) }), c.why); }
     return head(c) + body(c) + `<div class="slide"><output id="gv">${esc(show(c, v))}</output><input type="range" id="gr" min="${min}" max="${max}" step="${num(c.step, 1)}" value="${v}" ${a != null ? 'disabled' : ''} aria-label="${esc(c.h)}"><div class="scale"><span>${esc(show(c, min))}</span><span>${esc(show(c, max))}</span></div></div>`
-      + (a == null ? `<button class="go" data-act="lock">${T('lock')}</button>` : f + more(c));
+      + (a == null ? `<button class="go" data-act="lock">${T('lock')}</button>` : f + (c.visual ? cardVisual(c.visual, a) : '') + more(c));
   };
   // order: tap the items in the right order. `shown` is the display order, as indices.
   P.order = (c, k) => {
