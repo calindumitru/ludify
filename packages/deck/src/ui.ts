@@ -100,6 +100,8 @@ export const DEFAULT_BRIEF_UI = {
   showNumbers: 'Show numbers',
   speak: 'Read aloud',
   stack: { total: 'Total', missing: 'Still missing' },
+  visuals: { estimate: 'estimate', of100: 'of 100', zone: 'Zone' },
+  next: 'Next',
   scoreNote: 'Scores from 0 to 5, and verdicts',
   confidence: { low: 'low confidence', medium: 'medium confidence', high: 'high confidence' },
   source: 'Source',

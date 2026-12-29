@@ -153,6 +153,11 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): (id: string
   const entries = [...toc.querySelectorAll<HTMLElement>('[data-sec]')];
   const sections = [...main.querySelectorAll<HTMLElement>('.b-sec')];
   const mark = marker();
+  // The button to the next section, named after it; gone on the last one.
+  const next = document.createElement('button'), nextWord = mergeBriefUi(brief.ui).next;
+  next.type = 'button';
+  next.className = 'b-next';
+  main.after(next);
   const startOf = (e: HTMLElement) => e.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
 
   // Marks entry i; the opening (-1) shows the first, which is where the reader is heading.
@@ -165,6 +170,9 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): (id: string
     entry.setAttribute('aria-current', 'true');
     opener.querySelector('b')!.textContent = entry.textContent;
     opener.style.setProperty('--wc', entry.closest<HTMLElement>('.b-toc > li')!.style.getPropertyValue('--wc'));
+    const after = entries[i + 1];
+    next.hidden = !after;
+    if (after) next.replaceChildren(Object.assign(document.createElement('small'), { textContent: nextWord }), ` ${after.textContent} ↓`);
     reveal();
   }
   // Keeps the marked entry in view in a list taller than its column, without scrolling the chat.
@@ -227,6 +235,7 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): (id: string
     const to = (e.target as Element).closest<HTMLElement>('[data-to]'), i = sections.findIndex(s => s.id === to?.dataset.to);
     if (i >= 0) jump(i);
   });
+  next.addEventListener('click', () => jump(marked + 1));
   opener.addEventListener('click', () => open(!nav.classList.contains('open')));
   toc.addEventListener('click', e => {
     const i = entries.indexOf((e.target as Element).closest<HTMLElement>('[data-sec]')!);

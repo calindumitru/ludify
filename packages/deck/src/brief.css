@@ -261,3 +261,97 @@ body.in-brief{min-height:0}
 .brief .t-unknown{color:var(--muted)}
 .brief .t-you{color:var(--w1)}
 .brief .mark{display:inline-block;font:400 .72em/1.3 var(--f-body);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 .35em}
+
+/* The visuals of visuals.ts: a scale, a timeline, a flow, a line chart and a grid of 100. One colour, the part's (--wc); nothing moves. */
+.v-fig .b-chart{container-type:inline-size}
+
+/* 1. scale */
+.s-plot{position:relative;margin-top:.5rem}
+.s-pin{position:relative;height:1.7rem;margin:0!important;font-size:.9rem;line-height:1.7rem;white-space:nowrap}
+.s-pin span{position:absolute;z-index:1;background:var(--bg)}
+.s-pin b{font-variant-numeric:tabular-nums}
+.s-right span{left:var(--x);margin-left:2px;padding-left:.4rem}
+.s-left span{right:calc(100% - var(--x));margin-right:2px;padding-right:.4rem}
+.s-stem{position:absolute;left:var(--x);top:calc(var(--row)*1.7rem + .3rem);bottom:-.35rem;width:3px;margin-left:-1.5px;background:var(--ink)}
+.s-band{display:flex;height:1.5rem;margin-top:.2rem}
+.s-band i{box-sizing:border-box;border-inline-end:2px solid var(--bg);box-shadow:inset 0 0 0 1px var(--wc)}
+.s-band i:last-child{border:0}
+.s-band .z-1{background:color-mix(in srgb,var(--wc) 12%,var(--bg))}
+.s-band .z-2{background:color-mix(in srgb,var(--wc) 38%,var(--bg))}
+.s-band .z-3{background:color-mix(in srgb,var(--wc) 68%,var(--bg))}
+.s-band .z-4{background:var(--wc)}
+.s-ticks{position:relative;height:1.5rem;margin-top:.45rem;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.s-ticks span{position:absolute;left:var(--x);transform:translateX(-50%);white-space:nowrap}
+.s-ticks .first{transform:none}
+.s-ticks .last{transform:translateX(-100%)}
+.s-names{display:flex;font-size:.85rem;font-weight:700;line-height:1.2}
+.s-names span{box-sizing:border-box;padding:0 .15rem;text-align:center;overflow-wrap:normal}
+
+/* 2. timeline */
+.v-time ol{list-style:none;margin:.6rem 0 0;padding:0}
+.v-time li{position:relative;display:grid;grid-template-columns:5.4rem 1rem minmax(0,1fr);gap:0 .7rem;padding:.45rem 0;line-height:1.35}
+.v-time li::before{content:"";position:absolute;left:calc(5.4rem + .7rem + .5rem - 1px);top:0;bottom:0;width:2px;background:var(--line)}
+.v-time li:first-child::before{top:1rem}
+.v-time li:last-child::before{bottom:auto;height:1rem}
+.t-when{text-align:end;font-size:.9rem;font-weight:700;font-variant-numeric:tabular-nums;padding-top:.05rem}
+.t-when span{white-space:nowrap}
+.v-time i{position:relative;box-sizing:border-box;justify-self:center;width:.85rem;height:.85rem;margin-top:.3rem;border-radius:50%;background:var(--wc);box-shadow:0 0 0 3px var(--bg)}
+.v-time .t-est i{background:var(--bg);border:2.5px solid var(--wc)}
+.v-time .t-span i{height:auto;align-self:stretch;margin:.15rem 0;border-radius:.45rem;background:color-mix(in srgb,var(--wc) 38%,var(--bg));border:1.5px solid var(--wc)}
+.t-what{min-width:0}
+.t-d{display:block;font-size:.9rem;color:var(--muted)}
+@container (min-width:34rem){.v-time li{grid-template-columns:7.5rem 1rem minmax(0,1fr)}.v-time li::before{left:calc(7.5rem + .7rem + .5rem - 1px)}}
+.v-time{container-type:inline-size}
+
+/* 3. flow */
+.f-tree{margin-top:.6rem}
+.v-flow p.f-q{margin:0!important;font-weight:700;line-height:1.35}
+.v-flow ul{list-style:none;margin:0 0 0 .55rem;padding:.25rem 0 0}
+.v-flow li{position:relative;margin:0;padding:.3rem 0 .45rem 1.25rem;line-height:1.4}
+.v-flow li::before{content:"";position:absolute;left:0;top:1.05rem;width:.95rem;height:2px;background:var(--wc)}
+.v-flow li::after{content:"";position:absolute;left:0;top:-.25rem;bottom:0;width:2px;background:var(--wc)}
+.v-flow li:last-child::after{bottom:auto;height:calc(1.3rem + 2px)}
+.f-l{display:inline-block;border:1.5px solid var(--wc);border-radius:999px;padding:0 .55rem;margin-inline-end:.3rem;font-size:.85rem;font-weight:700;line-height:1.45rem;background:var(--bg)}
+.f-end::before{content:"→ ";content:"→ " / "";color:var(--muted)}
+.f-next{margin-top:.5rem}
+
+/* 4. line chart */
+.l-box{display:grid;grid-template-columns:auto minmax(0,1fr) 6.2rem;gap:0 .5rem;margin-top:1.9rem}
+.l-ys,.l-plot,.l-names{position:relative;height:11rem}
+.l-ys{width:2.1rem;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.l-ys span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
+.l-grid{position:absolute;inset-inline:0;height:1px;background:var(--line)}
+.l-grid.zero{background:var(--muted)}
+.l-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.l-plot path{fill:none;stroke:var(--wc);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.l-plot path.l-2{stroke-dasharray:2 5;stroke-width:2.5}
+.l-dot{position:absolute;box-sizing:border-box;width:.5rem;height:.5rem;margin:-.25rem 0 0 -.25rem;border-radius:50%;background:var(--wc);box-shadow:0 0 0 1.5px var(--bg)}
+.l-dot.l-2{background:var(--bg);border:2px solid var(--wc);box-shadow:none}
+.l-val{position:absolute;transform:translate(-50%,-1.55rem);font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.l-val.below{transform:translate(-50%,.35rem)}
+.l-val.first{transform:translate(-.2rem,-1.55rem)}
+.l-val.first.below{transform:translate(-.2rem,.35rem)}
+.l-names span{position:absolute;left:0;right:0;transform:translateY(-50%);font-size:.8rem;line-height:1.2}
+.l-names b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.l-names i{display:block;width:1.5rem;height:0;margin-bottom:.2rem;border-top:2.5px solid var(--wc)}
+.l-names i.l-2{border-top-style:dotted}
+.l-xs{grid-column:2;position:relative;height:1.5rem;margin-top:.4rem;font-size:.78rem;color:var(--muted)}
+.l-xs span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+@container (max-width:30rem){.l-xs .minor{display:none}.l-box{grid-template-columns:auto minmax(0,1fr) 5.2rem}}
+@container (min-width:38rem){.l-ys,.l-plot,.l-names{height:13rem}}
+
+/* 5. grid of 100 */
+.g-all{display:grid;grid-template-columns:repeat(2,minmax(0,13rem));gap:1.2rem;margin-top:.6rem}
+.g-all>:only-child{grid-column:1/-1;max-width:13rem}
+.g-one p{margin:0 0 .45rem!important;font-size:.95rem;line-height:1.3}
+.g-one p b{font:800 1.5rem/1 var(--f-display);font-variant-numeric:tabular-nums}
+.g-one p span{display:block;color:var(--muted);font-size:.9rem}
+.g-cells{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.g-cells i{aspect-ratio:1;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--muted) 55%,var(--bg));border-radius:2px}
+.g-cells .on{background:var(--wc);border-color:var(--wc)}
+
+/* The button to the next section, in the corner of the brief. It jumps; nothing glides. */
+.brief .b-next{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:5;min-height:44px;max-width:calc(100% - 28px);padding:.5rem 1rem;border:1px solid var(--line);border-radius:999px;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brief .b-next small{font-weight:400;opacity:.75;margin-right:.15rem}
+.brief .b-next[hidden]{display:none}
+@media print{.brief .b-next{display:none}}
