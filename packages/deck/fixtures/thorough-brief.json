@@ -96,7 +96,7 @@
           "title": "Cut what doesn't carry the point",
           "short": "Decoration",
           "blocks": [
-            { "type": "p", "text": "Fun facts, stock photos and side stories lower what people remember (g = -0.33). For someone who is easily pulled away the cost is probably higher, though no study measured that on adults reading. {{strong}} {{judgment}}" }
+            { "type": "p", "text": "Fun facts, stock photos and side stories can hinder learning; the meta-analysis's abstract gives no effect size. {{some}} For someone who is easily pulled away the cost is probably higher, though no study measured that on adults reading. {{judgment}}" }
           ],
           "src": [{ "label": "Sundararajan & Adesope 2020, seductive details", "url": "https://doi.org/10.1007/s10648-020-09522-4", "type": "study" }]
         },

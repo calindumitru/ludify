@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildDeck } from './build.ts';
+import { validateDeck } from './validate.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.resolve(here, '..');
@@ -17,6 +18,12 @@ const deckIn = (html: string) => {
 
 // Built from parts so this file does not match its own scan. Playwright's `$eval` is a page query, not eval.
 const CODE_FROM_TEXT = new RegExp(['(?<!\\$)\\bev' + 'al\\s*\\(', '\\bnew\\s+Func' + 'tion\\b', '\\bFunc' + 'tion\\s*\\('].join('|'));
+
+describe('the example deck', () => {
+  it('is valid against the current schema and rules', () => {
+    expect(validateDeck(example).errors).toEqual([]);
+  });
+});
 
 describe('buildDeck', () => {
   it('embeds the deck as JSON the page can read back unchanged', async () => {

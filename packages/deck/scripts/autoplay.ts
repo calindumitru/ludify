@@ -195,7 +195,7 @@ async function run(scheme: 'light' | 'dark') {
     await check(`world ${w + 1} recap`);
     await p.click(ended ? '.home-btn' : 'main [data-act="home"]');
   }
-  // A deck without that card (the example, in the older format) ends on the recap screen.
+  // A deck without that card (one in the older format) ends on the recap screen.
   const endsOnSummary = (deck.worlds.at(-1)?.cards.at(-1) as Card | undefined)?.type === 'summary';
   if (ended !== endsOnSummary) errs.push(`${scheme}: the deck ${ended ? 'stopped before its recap screen' : 'did not end on its summary card'}`);
   const left = (await p.textContent('#left')) ?? '';
