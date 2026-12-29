@@ -492,6 +492,21 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
   - **Writing rule:** `plan` for what the reader should do; `steps` for how one thing is done;
     `checklist` for things to check inside a topic; `stack` only for parts of one total.
   - **Later:** a calculator that updates the answer, filtering steps by office, notes on steps.
+
+  **Decided** 2026-12-29 ([#131](https://github.com/calindumitru/ludify/issues/131)): **a brief's point
+  reads without a tap, and its most decisive parts come first.** Writing rules for the manual; the format
+  and the page don't change.
+  - **The manual's example follows its own rules:** every topic section's title states its point, and a
+    lede adds something or isn't there.
+  - **A reader who taps nothing still gets each section's point.** A `compare` section's title carries the
+    conclusion, what holds for every tab goes above the `tabs`, the first tab is the one most likely to fit
+    this reader, and no fact the answer rests on is only behind a tap. The plan's closed steps (#108) stay.
+    A title says no more than the scores and sources support and doesn't tell the reader what to pick: the
+    answer is still the only place that leans.
+  - **Topic parts go in order of how much they could change the answer,** most first. After a deck, the
+    marked topics (#74) still lead, and this orders the rest. The closing part stays last.
+  - **A pill means one thing.** Its label is true everywhere it's used; a second meaning gets a second
+    pill, which may share the tone.
 - Kept in view, not specified: a narrated story version ("tell me a story") as an alternative to
   read-aloud; progress that follows the user across chats in Claude (a fixed `ui.domain`); saving a
   brief outside the chat (a Claude artifact the user keeps, Notion or another notes app).
