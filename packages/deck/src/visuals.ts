@@ -1,5 +1,5 @@
-// The visuals a brief can draw beyond bars, a range and a stacked bar: a scale, a timeline, a flow, a
-// line chart and a grid of 100. Each is drawn from plain data, in the part's one colour, with nothing
+// The visuals a brief can draw beyond bars, a range and a stacked bar: a scale, a timeline, a flow and a
+// line chart. Each is drawn from plain data, in the part's one colour, with nothing
 // that moves. Where a visual has numbers they are also a real table behind "Show numbers", as for the
 // bars; a timeline and a flow are lists already. They join BLOCKS in brief.ts.
 import { formatValue } from './format.ts';
@@ -139,16 +139,5 @@ function line(b: Data, draw: Draw): string {
   return fig(b, draw, 'line', chart, table);
 }
 
-// ---------- 5. grid of 100: how likely is it? ----------
-// {title, items: [{l, n}], note}. A hundred squares, n filled: one chance, or the same chance with and
-// without something. The whole hundred always shows.
-function grid(b: Data, draw: Draw): string {
-  const { ui } = draw;
-  const items = list<{ l: string; n: number }>(b.items).slice(0, 2).map(x => ({ ...x, n: Math.round(Math.min(100, Math.max(0, num(x.n)))) }));
-  const chart = `<div class="g-all">${items.map(x => `<div class="g-one"><p><b>${x.n}</b> ${esc(ui.visuals.of100)}<span>${esc(x.l)}</span></p>`
-    + `<div class="g-cells">${Array.from({ length: 100 }, (_, i) => (i < x.n ? '<i class="on"></i>' : '<i></i>')).join('')}</div></div>`).join('')}</div>`;
-  return fig(b, draw, 'grid', chart, `<tbody>${items.map(x => row(x.l, [`${x.n} ${esc(ui.visuals.of100)}`])).join('')}</tbody>`);
-}
-
 /** The block types these are, for BLOCKS in brief.ts. */
-export const VISUALS: Record<string, (b: Data, draw: Draw) => string> = { scale, timeline, flow, line, grid };
+export const VISUALS: Record<string, (b: Data, draw: Draw) => string> = { scale, timeline, flow, line };

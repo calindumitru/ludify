@@ -420,22 +420,28 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
     numbers then live only in the visual, never also in a paragraph or table. No cap: the content
     decides.
 
-  **Decided** 2026-12-29 (the Owner in chat, after the prototype of
-  [#136](https://github.com/calindumitru/ludify/issues/136); built before
-  [#137](https://github.com/calindumitru/ludify/issues/137) and
-  [#138](https://github.com/calindumitru/ludify/issues/138) were grilled, at the Owner's word):
-  **five more visuals, and sections that lead with their visual.**
-  - **Blocks:** `scale` (one to three values on a line of named zones), `timeline` (dates and
-    periods in order), `flow` (which rule applies, up to three questions), `line` (one or two
-    measures over time, from 0) and `grid` (how many of 100, one or two cases). The #79 rules on
-    look and access hold; a timeline and a flow are lists, so they have no "Show numbers".
-  - **Corrects #79:** a `flow` is allowed in a brief when every path ends in a fact, never in
-    advice. Paths that end on an option stay in the deck.
+  **Decided** 2026-12-29 ([#137](https://github.com/calindumitru/ludify/issues/137) and
+  [#138](https://github.com/calindumitru/ludify/issues/138), after the prototype of
+  [#136](https://github.com/calindumitru/ludify/issues/136)): **four more visuals, and sections
+  that lead with their visual.** Built in #145 at the Owner's word, ahead of the fold-in ticket
+  [#147](https://github.com/calindumitru/ludify/issues/147).
+  - **Blocks:** `scale` (one to three values on a line of zones a source names; no source, no
+    scale), `timeline` (3 to 8 dates and periods that happen to the reader; what the reader does
+    is the `plan`), `flow` (which rule applies, three questions deep at most) and `line` (a trend
+    over 4 to 12 moments, one or two lines, from 0). The #79 rules on look and access hold; a
+    timeline and a flow are lists, so they have no "Show numbers".
+  - **No visual is required.** The model uses one where it fits the subject.
+  - **The grid of 100 is skipped,** in the brief and in the deck.
+  - **Corrects #79:** a `flow` is allowed in a brief when every path ends in a fact, never in a
+    recommendation. Paths that end on an option stay in the deck.
   - **Layout:** in a section with a visual, the title states the point, the visual comes first
     and the text sits under it, always shown. A "Next" button in the corner names the next
     section and jumps to it.
-  - **Still open:** the deck's visual cards, more complex visuals (a flow chart with boxes and
-    arrows, a relational diagram), and whether the reader chooses how information is shown (#138).
+  - **No choice of how information is shown** (#138): nothing in the form and no new switch while
+    reading. More charts, where they fit, is the default for everyone, with no claim about
+    learning styles.
+  - **Later:** the deck's visual cards, and more complex visuals (a flow chart with boxes and
+    arrows, a relational diagram).
 
   **Decided** 2026-12-24 ([#75](https://github.com/calindumitru/ludify/issues/75)): **what the
   form's format and depth questions say.** Format comes first, worded by the user's situation;
