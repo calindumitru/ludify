@@ -199,6 +199,34 @@ describe('the visual blocks', () => {
     expect(texts(box, '.v-flow .f-end')).toEqual(['A permit.', 'No permit.', 'A permit.']);
   });
 
+  it('no stem of a scale runs through the words of another mark', () => {
+    const at = (...vs: number[]) => {
+      const box = drawn([{ type: 'scale', title: 'Noise', fmt: '{v} dB', min: 0, max: 100, zones: [{ l: 'quiet', to: 50 }, { l: 'loud', to: 100 }], marks: vs.map(v => ({ l: 'A name long enough to need two lines', v })), note: 'A note' }]);
+      return [...box.querySelectorAll('.s-pin')].map(p => {
+        const [x, room] = ['--x', '--room'].map(n => parseFloat((p as HTMLElement).style.getPropertyValue(n)));
+        return { x, from: p.matches('.s-left') ? x - room : x, to: p.matches('.s-left') ? x : x + room };
+      });
+    };
+    for (const vs of [[58, 60, 62], [1, 2, 3], [97, 98, 99], [0, 50, 100], [33, 50, 67], [40, 40, 40], [30, 70]]) {
+      const pins = at(...vs), on = JSON.stringify(vs);
+      expect(pins.length, on).toBe(vs.length);
+      pins.forEach((p, i) => {
+        expect(p.to - p.from, on).toBeGreaterThan(32);
+        for (const above of pins.slice(0, i)) expect(above.x > p.from + 0.01 && above.x < p.to - 0.01, on).toBe(false);
+      });
+    }
+  });
+
+  it('a scale also has its zones as a key, and a line chart keeps a long unit off its grid', () => {
+    const box = drawn([
+      { type: 'scale', title: 'Weight', fmt: '{v} kg', min: 0, max: 40, zones: [{ l: 'low', to: 1 }, { l: 'enough', to: 40 }], marks: [{ l: 'This hive', v: 22 }], note: 'A note' },
+      { type: 'line', title: 'Hours', fmt: '{v} hours with the travel counted', x: ['1', '2'], lines: [{ l: 'Work', v: [10, 20] }] },
+    ]);
+    expect(texts(box, '.s-key .b-row')).toEqual(['low 0 kg – 1 kg', 'enough 1 kg – 40 kg']);
+    expect(texts(box, '.l-ys span')).toEqual(['20', '10', '0']);
+    expect(texts(box, '.l-names b')).toEqual(['20 hours with the travel counted']);
+  });
+
   it('bars are drawn from 0 against the largest value or `max`, with their numbers as a table', () => {
     const b = { type: 'bars', title: 'Hair', fmt: '{v}%', items: [{ l: 'A', v: 0 }, { l: 'B', v: 20 }, { l: 'C', v: 40 }], note: 'One test' };
     const box = drawn([b]);

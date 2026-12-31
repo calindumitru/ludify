@@ -1,7 +1,8 @@
 // The visuals a brief can draw beyond bars, a range and a stacked bar: a scale, a timeline, a flow and a
 // line chart. Each is drawn from plain data, in the part's one colour, with nothing
 // that moves. Where a visual has numbers they are also a real table behind "Show numbers", as for the
-// bars; a timeline and a flow are lists already. They join BLOCKS in brief.ts.
+// bars; a timeline and a flow are lists already. They join BLOCKS in brief.ts. fit-visuals.ts places a
+// scale's zone names and a line chart's labels once they are on the page.
 import { formatValue } from './format.ts';
 import { escapeHtml as esc } from './markdown.ts';
 import type { BriefUi } from './ui.ts';
@@ -26,24 +27,28 @@ const row = (l: unknown, cells: string[]) => `<tr><th scope="row">${esc(l)}</th>
 // {title, fmt, min, max, zones: [{l, to}], marks: [{l, v}], note}. One line with named zones in shades
 // of the part's colour, and one to three marked values, each on a row of its own above the line.
 type Pin = { l: string; v: number; x: number; w: number };
+type Row = { pin: Pin; left: boolean; room: number };
 
-// Which mark goes on which row, and which side of its stem its words go, so that no stem runs through
-// another mark's words. Measured for the narrowest page (a 375 px phone); null when nothing fits.
-function pinRows(pins: Pin[]): { pin: Pin; left: boolean }[] | null {
-  const WIDTH = 340;
+// Which mark goes on which row, and which side of its stem its words go. A stem runs down through the
+// rows under its own, so the words there have the room up to it: `room`, a share of the line. The first
+// arrangement where each mark's words fit on one line on the narrowest page (a 320 px phone), else the one
+// that wraps the least.
+function pinRows(pins: Pin[]): Row[] {
+  const WIDTH = 292;
   const orders = (xs: Pin[]): Pin[][] => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => orders(xs.filter((_, j) => j !== i)).map(rest => [x, ...rest])));
+  let best: Row[] = [], least = Infinity;
   for (const order of orders(pins)) {
     for (let sides = 0; sides < 1 << order.length; sides++) {
-      const rows = order.map((pin, i) => ({ pin, left: !!(sides >> i & 1) }));
-      const span = (r: typeof rows[number]) => (r.left ? [r.pin.x * WIDTH - r.pin.w, r.pin.x * WIDTH] : [r.pin.x * WIDTH, r.pin.x * WIDTH + r.pin.w]);
-      const fits = rows.every((r, i) => {
-        const [from, to] = span(r);
-        return from >= 0 && to <= WIDTH && rows.slice(0, i).every(above => above.pin.x * WIDTH < from - 4 || above.pin.x * WIDTH > to + 4);
+      const rows = order.map((pin, i) => {
+        const left = !!(sides >> i & 1), above = order.slice(0, i).map(p => p.x);
+        return { pin, left, room: left ? pin.x - Math.max(0, ...above.filter(x => x < pin.x)) : Math.min(1, ...above.filter(x => x > pin.x)) - pin.x };
       });
-      if (fits) return rows;
+      const wraps = Math.max(1, ...rows.map(r => (r.pin.w + 8) / (r.room * WIDTH)));
+      if (wraps < least) { best = rows; least = wraps; }
+      if (least === 1) return best;
     }
   }
-  return null;
+  return best;
 }
 
 function scale(b: Data, draw: Draw): string {
@@ -55,16 +60,17 @@ function scale(b: Data, draw: Draw): string {
     const text = `${m.l} ${formatValue(b.fmt, num(m.v))}`;
     return { l: m.l, v: num(m.v), x: at(num(m.v)), w: text.length * 7.6 + 10 };
   });
-  const rows = pinRows(pins) ?? pins.map(pin => ({ pin, left: pin.x > 0.5 }));
+  const rows = pinRows(pins), ends = (z: { from: number; to: number }) => `${shown(b.fmt, z.from)} – ${shown(b.fmt, z.to)}`;
   const chart = `<div class="s-plot">`
-    + rows.map(r => `<p class="s-pin ${r.left ? 's-left' : 's-right'}" style="--x:${pct(r.pin.x)}"><span>${esc(r.pin.l)} <b>${shown(b.fmt, r.pin.v)}</b></span></p>`).join('')
-    + `<div class="s-band">${zones.map((z, i) => `<i class="z-${i + 1}" style="width:${pct((z.to - z.from) / span)}"></i>`).join('')}</div>`
-    + rows.map((r, i) => `<i class="s-stem" style="--x:${pct(r.pin.x)};--row:${i}"></i>`).join('')
+    + rows.map((r, i) => `<div class="s-pin ${r.left ? 's-left' : 's-right'}" style="grid-row:${i + 1};--x:${pct(r.pin.x)};--room:${pct(r.room)}">${esc(r.pin.l)} <b>${shown(b.fmt, r.pin.v)}</b></div>`).join('')
+    + `<div class="s-band" style="grid-row:${rows.length + 1}">${zones.map((z, i) => `<i class="z-${i + 1}" style="width:${pct((z.to - z.from) / span)}"></i>`).join('')}</div>`
+    + rows.map((r, i) => `<i class="s-stem" style="--x:${pct(r.pin.x)};grid-row:${i + 1}/${rows.length + 2}"></i>`).join('')
     + `</div><div class="s-ticks">${[min, ...zones.map(z => z.to)].map((t, i, all) =>
       `<span style="--x:${pct(at(t))}"${i === 0 ? ' class="first"' : i === all.length - 1 ? ' class="last"' : ''}>${i === all.length - 1 ? shown(b.fmt, t) : esc(t)}</span>`).join('')}</div>`
-    + `<div class="s-names">${zones.map(z => `<span style="width:${pct((z.to - z.from) / span)}">${esc(z.l)}</span>`).join('')}</div>`;
+    + `<div class="s-names">${zones.map(z => `<span style="width:${pct((z.to - z.from) / span)}">${esc(z.l)}</span>`).join('')}</div>`
+    + `<div class="s-key">${zones.map((z, i) => `<div class="b-row"><i class="z-${i + 1}"></i><span>${esc(z.l)}</span> <b>${ends(z)}</b></div>`).join('')}</div>`;
   const table = `<tbody>${pins.map(p => row(p.l, [`${shown(b.fmt, p.v)}, ${esc(zoneOf(p.v)?.l ?? '')}`])).join('')}</tbody>`
-    + `<tbody>${zones.map(z => row(`${ui.visuals.zone}: ${z.l}`, [`${shown(b.fmt, z.from)} – ${shown(b.fmt, z.to)}`])).join('')}</tbody>`;
+    + `<tbody>${zones.map(z => row(`${ui.visuals.zone}: ${z.l}`, [ends(z)])).join('')}</tbody>`;
   return fig(b, draw, 'scale', chart, table);
 }
 
@@ -74,7 +80,7 @@ function scale(b: Data, draw: Draw): string {
 function timeline(b: Data, { md, ui }: Draw): string {
   const items = list<{ when: string; to?: string; l: string; d?: string; est?: boolean }>(b.items);
   return `<figure class="b-fig v-fig v-time"><figcaption>${md(b.title)}</figcaption><ol>`
-    + items.map(x => `<li class="${x.to ? 't-span' : x.est ? 't-est' : 't-dot'}"><span class="t-when">${esc(x.when)}${x.to ? `<span> – ${esc(x.to)}</span>` : ''}</span><i aria-hidden="true"></i>`
+    + items.map(x => `<li class="${x.to ? 't-span' : x.est ? 't-est' : 't-dot'}"><span class="t-when">${esc(x.when)}${x.to ? ` <span>– ${esc(x.to)}</span>` : ''}</span><i aria-hidden="true"></i>`
       + `<span class="t-what"><b>${md(x.l)}</b>${x.est ? ` <span class="mark">${esc(ui.visuals.estimate)}</span>` : ''}${x.d ? `<span class="t-d">${md(x.d)}</span>` : ''}</span></li>`).join('')
     + `</ol>${b.note ? `<p class="b-note">${md(b.note)}</p>` : ''}</figure>`;
 }
@@ -96,7 +102,7 @@ function flow(b: Data, { md }: Draw): string {
 
 // ---------- 4. line chart: which way is it going? ----------
 // {title, fmt, x: [labels], lines: [{l, v: [number or null]}], note}. One or two lines from 0, each named
-// at its end; the second is dashed, so colour is never the only sign. A null is a gap.
+// with its last value; the second is dashed, so colour is never the only sign. A null is a gap.
 function niceTop(max: number): number {
   const unit = 10 ** Math.floor(Math.log10(max || 1));
   return [1, 2, 2.5, 5, 10].map(m => m * unit).find(t => t >= max)!;
@@ -117,23 +123,17 @@ function line(b: Data, draw: Draw): string {
     return {
       l, last,
       path: `<path class="l-${k + 1}" d="${d}"/>`,
-      dots: points.map(p => `<i class="l-dot l-${k + 1}" style="${place(p.i, p.v)}"></i>`).join(''),
-      vals: said.map(p => `<span class="l-val${p.i === 0 ? ' first' : ''}" style="${place(p.i, p.v)}">${shown(b.fmt, p.v)}</span>`).join(''),
+      dots: points.map(p => `<i class="l-dot l-${k + 1}" data-line="${k}" data-i="${p.i}" style="${place(p.i, p.v)}"></i>`).join(''),
+      vals: said.map(p => `<span class="l-val" data-line="${k}" data-i="${p.i}" data-peak="${+(p === peak)}">${shown(b.fmt, p.v)}</span>`).join(''),
     };
   });
-  // Each line's name sits at its end; two ends close together are moved apart.
-  const ends = drawn.map(d => (d.last ? Y(d.last.v) : 50));
-  if (ends.length === 2 && Math.abs(ends[0] - ends[1]) < 26) {
-    const mid = Math.min(87, Math.max(13, (ends[0] + ends[1]) / 2)), up = ends[0] <= ends[1] ? 0 : 1;
-    ends[up] = mid - 13;
-    ends[1 - up] = mid + 13;
-  }
-  const keep = Math.ceil(xs.length / 4);
-  const chart = `<div class="l-box"><div class="l-ys">${[top, top / 2, 0].map(t => `<span style="top:${Y(t)}%">${shown(b.fmt, t)}</span>`).join('')}</div>`
+  // A number with many words round it goes bare beside the grid: the values carry the words.
+  const level = (v: number) => (formatValue(b.fmt, v).length > 16 ? esc(v) : shown(b.fmt, v));
+  const chart = `<div class="l-box"><div class="l-ys">${[top, top / 2, 0].map(t => `<span style="top:${Y(t)}%">${level(t)}</span>`).join('')}</div>`
     + `<div class="l-plot">${[top, top / 2, 0].map(t => `<i class="l-grid${t ? '' : ' zero'}" style="top:${Y(t)}%"></i>`).join('')}`
     + `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${drawn.map(d => d.path).join('')}</svg>${drawn.map(d => d.dots + d.vals).join('')}</div>`
-    + `<div class="l-names">${drawn.map((d, k) => `<span style="top:${ends[k].toFixed(2)}%"><i class="l-${k + 1}"></i>${esc(d.l.l)} <b>${d.last ? shown(b.fmt, d.last.v) : ''}</b></span>`).join('')}</div>`
-    + `<div class="l-xs">${xs.map((x, i) => `<span${i % keep === 0 && xs.length - 1 - i >= keep / 2 || i === xs.length - 1 ? '' : ' class="minor"'} style="left:${X(i).toFixed(2)}%">${esc(x)}</span>`).join('')}</div></div>`;
+    + `<div class="l-names">${drawn.map((d, k) => `<span data-y="${d.last ? Y(d.last.v) : 50}"><i class="l-${k + 1}"></i>${esc(d.l.l)} <b>${d.last ? shown(b.fmt, d.last.v) : ''}</b></span>`).join('')}</div>`
+    + `<div class="l-xs">${xs.map(x => `<span>${esc(x)}</span>`).join('')}</div></div>`;
   const table = `<thead><tr><td></td>${lines.map(l => `<th scope="col" class="num">${esc(l.l)}</th>`).join('')}</tr></thead>`
     + `<tbody>${xs.map((x, i) => row(x, lines.map(l => (has(list(l.v)[i]) ? shown(b.fmt, list<number>(l.v)[i]) : '–')))).join('')}</tbody>`;
   return fig(b, draw, 'line', chart, table);

@@ -4,7 +4,7 @@
   "pills": {"good": {"label": "holds up", "tone": "good"}, "depends": {"label": "depends", "tone": "caution"}},
   "hero": {
     "title": "Every visual, at its limits",
-    "lead": "Made-up numbers that push the bars, the ranges, the stacked bars and the score grid to their edges.",
+    "lead": "Made-up numbers that push the bars, the ranges, the stacked bars, the score grid, the scales, the lines, the timeline and the flow to their edges.",
     "answer": {
       "text": "Nothing to choose here: every number is invented.",
       "sure": "low"
@@ -251,6 +251,77 @@
             {"type": "stack", "title": "Where the budget goes, with a part under 2%", "fmt": "€{v}", "items": [{"l": "Rent", "v": 11800}, {"l": "Stamps", "v": 40}, {"l": "Heating", "v": 2600}, {"l": "Insurance", "v": 150}, {"l": "Repairs", "v": 1900}], "target": {"l": "Budget for the year", "v": 18000}}
           ],
           "src": [{"label": "Example test bench", "url": "https://example.org/totals", "type": "test"}]
+        }
+      ]
+    },
+    {
+      "id": "lines",
+      "title": "Scales and line charts",
+      "sections": [
+        {
+          "id": "noise",
+          "title": "Where a noise level sits",
+          "short": "Noise",
+          "blocks": [
+            {"type": "scale", "title": "Three short names", "fmt": "{v} dB", "min": 40, "max": 80, "zones": [{"l": "quiet", "to": 56}, {"l": "like talking", "to": 68}, {"l": "loud", "to": 80}], "marks": [{"l": "This one", "v": 64}, {"l": "Old one", "v": 50}, {"l": "Best", "v": 44}], "note": "Zones from an invented guide."},
+            {"type": "scale", "title": "Three long names close together", "fmt": "{v} dB", "min": 40, "max": 80, "zones": [{"l": "quiet", "to": 56}, {"l": "like talking", "to": 68}, {"l": "loud", "to": 80}], "marks": [{"l": "The one in the video", "v": 58}, {"l": "The one you have now", "v": 60}, {"l": "The cheapest in shop", "v": 62}], "note": "Zones from an invented guide."},
+            {"type": "scale", "title": "One name of 44 characters", "fmt": "{v} dB", "min": 40, "max": 80, "zones": [{"l": "quiet", "to": 56}, {"l": "like talking", "to": 68}, {"l": "loud", "to": 80}], "marks": [{"l": "The model with the dock and the longest name", "v": 60}], "note": "Zones from an invented guide."},
+            {"type": "scale", "title": "Narrow zones with long names", "fmt": "{v} dB", "min": 40, "max": 80, "zones": [{"l": "much too quiet", "to": 44}, {"l": "quiet enough indoors", "to": 48}, {"l": "like talking", "to": 52}, {"l": "loud", "to": 80}], "marks": [{"l": "This one", "v": 64}], "note": "Zones from an invented guide."}
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/noise", "type": "test"}]
+        },
+        {
+          "id": "trend",
+          "title": "How a number moves over time",
+          "short": "Trend",
+          "blocks": [
+            {"type": "line", "title": "Two lines from the same start", "fmt": "{v} km", "x": ["New", "Year 2", "Year 4", "Year 6"], "lines": [{"l": "Stored indoors", "v": [70, 66, 61, 57]}, {"l": "Stored outdoors", "v": [70, 63, 55, null]}]},
+            {"type": "line", "title": "Twelve months, two lines close together", "fmt": "{v} km", "x": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], "lines": [{"l": "Stored indoors", "v": [70, 69, 72, 74, 80, 82, 81, 79, 75, 72, 70, 68]}, {"l": "Stored outdoors", "v": [68, 66, 70, 72, 78, 81, 80, 77, 72, 68, 65, 60]}]},
+            {"type": "line", "title": "Large values, long names and a gap", "fmt": "€{v} a year", "x": ["January 2024", "April 2024", "July 2024", "October 2024", "January 2025"], "lines": [{"l": "The one with the longest name", "v": [120000, 125000, null, 90000, 88000]}, {"l": "Another long name here", "v": [118000, 122000, 99000, 91000, 87000]}], "note": "Invented."}
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/trend", "type": "test"}]
+        }
+      ]
+    },
+    {
+      "id": "lists",
+      "title": "Timelines and flows",
+      "sections": [
+        {
+          "id": "dates",
+          "title": "Eight moments in a row",
+          "short": "Dates",
+          "blocks": [
+            {"type": "timeline", "title": "Dates and periods", "items": [
+              {"when": "about the end of September", "to": "30 April 2027", "l": "A period with a long start, which takes a line or two", "d": "One more line.", "est": true},
+              {"when": "May", "to": "July", "l": "A short period", "est": true},
+              {"when": "1 October", "l": "A date that happens to the reader and takes a line or two", "d": "One more line."},
+              {"when": "1 Feb 2027", "to": "30 April 2027", "l": "A period of three months"},
+              {"when": "1 October", "l": "A date that happens to the reader and takes a line or two", "d": "One more line."},
+              {"when": "May", "to": "July", "l": "A short period", "est": true},
+              {"when": "1 Feb 2027", "to": "30 April 2027", "l": "A period of three months"},
+              {"when": "May", "to": "July", "l": "A short period", "est": true}
+            ], "note": "Invented dates."}
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/dates", "type": "test"}]
+        },
+        {
+          "id": "rule",
+          "title": "Three questions deep",
+          "short": "Which rule",
+          "blocks": [
+            {"type": "flow", "title": "Which permit applies", "q": "Is it larger than 10 m²?", "a": [
+              {"l": "No", "then": "No permit."},
+              {"l": "Yes", "then": {"q": "Is it at least 3 m from the border?", "a": [
+                {"l": "Yes, on every side", "then": "Tell the town."},
+                {"l": "No", "then": {"q": "Does the neighbour agree in writing?", "a": [
+                  {"l": "Yes", "then": "A small permit."},
+                  {"l": "No", "then": "A full permit, decided by the regional administration."}
+                ]}}
+              ]}}
+            ], "note": "Invented rules."}
+          ],
+          "src": [{"label": "Example test bench", "url": "https://example.org/rule", "type": "test"}]
         }
       ]
     },

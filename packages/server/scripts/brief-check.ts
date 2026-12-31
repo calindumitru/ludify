@@ -1,8 +1,8 @@
 // Shows ludify_render's briefs in the deck player inside a stand-in host (scripts/stand-in.ts), in
 // headless Chromium. The quick, the thorough, the visuals and the interactive fixture at phone and desktop width, light and dark:
 // every section shows, the deck's bar doesn't, sources open from the keyboard, links go through the
-// host, every word is readable (contrast) and nothing scrolls sideways. In the visuals fixture, no two
-// texts of a bar chart, a range, a stacked bar or a score grid overlap, and their buttons work by keyboard, by tap
+// host, every word is readable (contrast) and nothing scrolls sideways. In the visuals fixture, at 320 px too, no two
+// texts of a visual overlap, no mark crosses one and none is cut off, and their buttons work by keyboard, by tap
 // and in the accessibility tree; each stacked bar is filled and marked where its numbers say. In the interactive fixture, the sliders, presets, ticks and tabs work
 // by keyboard, the visuals work inside a tab, a tab that shortens the text leaves the marked section
 // alone, and ticks and numbers come back. The quick fixture's action plan is ticked, opened and copied from by
@@ -26,7 +26,7 @@ const shots = fileURLToPath(new URL('../dist/shots/brief', import.meta.url));
 await mkdir(shots, { recursive: true });
 const errs: string[] = [];
 const browser = await chromium.launch();
-const PHONE = 375, DESKTOP = 1024;
+const NARROW = 320, PHONE = 375, DESKTOP = 1024;
 
 async function open(result: unknown, name: string, width: number, dark = false, more: Partial<Opts> = {}) {
   const opened = await openInHost(browser, PLAYER_HTML, result, name, errs, { width, dark, box: { follow: true }, ...more });
@@ -103,13 +103,16 @@ const overlaps = (frame: Frame) => frame.evaluate(() => {
       range.selectNodeContents(n);
       add(n, n.textContent!.trim().slice(0, 30), false, range.getClientRects());
     }
-    for (const m of fig.querySelectorAll('.b-bar, .b-span, .b-stack, .b-row > i, .pips i, input')) {
+    for (const m of fig.querySelectorAll('.b-bar, .b-span, .b-stack, .b-row > i, .pips i, input, .s-band i, .s-stem, .l-dot, .l-names i, .v-time li > i')) {
       if (!m.getClientRects().length || !seen(m)) continue;
       const b = m.getBoundingClientRect();
-      add(m, `(${m.className || 'pip'})`, true, [m.matches('.b-span') ? new DOMRect(b.x - 6, b.y - 5, b.width + 12, b.height + 10) : m.matches('.b-stack') ? new DOMRect(b.x, b.y - 7, b.width, b.height + 14) : b]); // the dots and the target line stick out
+      const line = m.closest('.v-time li')?.getBoundingClientRect(); // a timeline's mark stands for its stretch of the line
+      add(m, `(${m.className || 'pip'})`, true, [line ? new DOMRect(b.x, line.y, b.width, line.height) : m.matches('.b-span') ? new DOMRect(b.x - 6, b.y - 5, b.width + 12, b.height + 10) : m.matches('.b-stack') ? new DOMRect(b.x, b.y - 7, b.width, b.height + 14) : b]); // the dots and the target line stick out
     }
     texts += boxes.filter(b => !b.mark).length;
+    const edge = fig.getBoundingClientRect(), drawn = fig.matches('.v-fig');
     boxes.forEach((a, i) => {
+      if (drawn && !a.mark && (a.r.left < edge.left - 1 || a.r.right > edge.right + 1)) hits.push(`"${a.what}" runs out of its figure`);
       if (a.r.left < 0 || a.r.right > innerWidth) hits.push(`"${a.what}" runs off the page`);
       for (const b of boxes.slice(i + 1)) {
         if (a.who === b.who || (a.mark && b.mark)) continue;
@@ -134,6 +137,20 @@ async function checkVisuals(page: Page, frame: Frame, name: string, shot: string
   };
   const said = [await measure('as drawn')];
   if (await frame.evaluate(() => document.querySelector('main')!.getAnimations({ subtree: true }).length)) bad('something moves');
+
+  // A scale shows every mark and zone by name, and a line chart every line with its last value, wherever they are put; two lines from
+  // one point share its value.
+  const unnamed = await frame.evaluate(() => [...document.querySelectorAll('.v-scale, .v-line')].flatMap(fig => {
+    const shown = fig.querySelector<HTMLElement>('.b-chart')!.innerText.replace(/\s+/g, ' '), text = (e: Element | undefined) => e?.textContent ?? '';
+    const wanted = fig.matches('.v-scale') ? [...fig.querySelectorAll('tbody th')].map(th => text(th).replace(/^Zone: /, ''))
+      : [...fig.querySelectorAll('thead th')].map((th, i) => `${text(th)} ${text([...fig.querySelectorAll(`tbody td:nth-of-type(${i + 1})`)].findLast(td => text(td) !== '–'))}`);
+    return wanted.filter(w => !shown.includes(w));
+  }));
+  if (unnamed.length) bad(`not shown on a scale or a line chart: ${unnamed.join(', ')}`);
+  const values = await frame.$$eval('.l-plot', x => x.map(p => [...p.querySelectorAll<HTMLElement>('.l-val')].filter(v => v.checkVisibility()).map(v => v.textContent).join(', ')));
+  if (values[0] !== '70 km' || values.some(v => !v)) bad(`the values beside the lines are ${JSON.stringify(values)}`);
+  said.push(`beside the lines ${values.join(' | ')}`);
+  for (const kind of ['scale', 'line', 'time', 'flow']) await frame.locator(`.b-sec:has(.v-${kind})`).screenshot({ path: `${shots}/${shot}-${kind}.png` });
 
   // The numbers are in the accessibility tree while the charts show.
   const bars = frame.locator('.b-fig').first(), grid = frame.locator('.b-cmp').first();
@@ -259,6 +276,21 @@ for (const file of ['quick-brief', 'thorough-brief', 'visuals-brief', 'interacti
     await page.close();
   }
 }
+
+// The visuals on the narrowest phone, and on a page that was wide when they were drawn.
+await Promise.all([false, true].map(async dark => {
+  const name = `visuals-brief ${NARROW}px ${dark ? 'dark, narrowed' : 'light'}`;
+  const { page, frame } = await open(renderBrief(await loadDeck('visuals-brief.json')), name, dark ? DESKTOP : NARROW, dark);
+  if (dark) {
+    await page.setViewportSize({ width: NARROW, height: 780 });
+    await page.evaluate(px => window.moveFrame({ follow: true }, px), NARROW);
+    await frame.waitForFunction(px => innerWidth === px, NARROW);
+    await page.waitForTimeout(100);
+  }
+  await shoot(page, frame, `visuals-brief-${NARROW}-${dark ? 'dark' : 'light'}`);
+  await checkVisuals(page, frame, name, `visuals-brief-${NARROW}-${dark ? 'dark' : 'light'}`);
+  await page.close();
+}));
 
 // The contents by keyboard, and the place kept: the second-to-last section of a brief stays marked when
 // chosen, until the reader scrolls; reopening goes back to it; another
@@ -607,6 +639,11 @@ for (const width of [PHONE, DESKTOP]) for (const dark of [false, true]) {
   const text = await frame.evaluate(() => `${document.title}\n${document.body.innerText}\n${[...document.querySelectorAll('body *:not([hidden], [hidden] *)')].map(e => e.getAttribute('aria-label') ?? '').join('\n')}`);
   const english = [...new Set([...strings(DEFAULT_BRIEF_UI), ...strings(DEFAULT_UI)])].filter(s => s.length > 3 && new RegExp(`(?<!\\p{L})${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'iu').test(text));
   if (english.length) errs.push(`ro: English shows: ${english.map(s => `"${s}"`).join(', ')}`);
+  // The engine's words on a scale and a timeline, where a reader sees them.
+  await frame.locator('.v-scale .b-swap').click();
+  const zone = await frame.locator('.v-scale th', { hasText: 'Zonă: potrivit' }).boundingBox(), estimate = await frame.locator('.v-time .mark', { hasText: 'estimare' }).boundingBox();
+  if (!zone || zone.width < 20 || !estimate) errs.push(`ro: "Zonă" is at ${JSON.stringify(zone)} and "estimare" at ${JSON.stringify(estimate)}`);
+  await frame.locator('.v-scale .b-swap').click();
   await chrome(frame, 'ro');
   const w = await sideways(frame, 'ro', errs);
   await shoot(page, frame, 'ro');

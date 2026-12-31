@@ -134,7 +134,7 @@ points at the code the owner saw and the build is checked against it.
     `partial-deck.json` on attempt 2, and with briefs (a whole one, one of 60 KB, partly broken ones, a broken one, and one with its deck),
     then plays the result in the deck player inside a stand-in host at
     375 px, up to Send to chat on the summary card, shows the brief fixtures there at 375 and
-    1024 px, light and dark, and fills the narrowing form there by
+    1024 px, light and dark (the visuals at 320 px too), and fills the narrowing form there by
     keyboard alone; `scripts/both-check.ts` goes between a deck and its brief under their two tabs, and `scripts/height-check.ts` shows a brief in frames of a set height and in a chat that follows it. The screenshots land in `packages/server/dist/shots/player/`,
     `packages/server/dist/shots/brief/`, `packages/server/dist/shots/both/`, `packages/server/dist/shots/height/` and `packages/server/dist/shots/form/`.
 - **Run the app locally:** `npm run build:example -w @ludify/deck`, then open
