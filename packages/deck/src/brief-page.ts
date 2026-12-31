@@ -5,6 +5,7 @@
 import { readAloud } from './aloud.ts';
 import { briefHtml, contentsHtml, doneText, resultText } from './brief.ts';
 import { marker, placeKey, readAnswers, readPlace, saveAnswers, savePlace } from './contents.ts';
+import { fitVisuals } from './fit-visuals.ts';
 import { formatValue } from './format.ts';
 import { calculator } from './formula.ts';
 import { openLink } from './links.ts';
@@ -15,7 +16,11 @@ import type { Brief } from './validate-brief.ts';
 // row, opens its why, points and source and closes the one that was open; a second tap closes it.
 function pressVisual(target: Element): void {
   const swap = target.closest('.b-swap');
-  if (swap) swap.setAttribute('aria-pressed', String(swap.closest('.b-fig')!.classList.toggle('nums')));
+  if (swap) {
+    const fig = swap.closest('.b-fig')!;
+    swap.setAttribute('aria-pressed', String(fig.classList.toggle('nums')));
+    fitVisuals(fig); // the page may have a new width since the drawing was last on show
+  }
   const row = target.closest('.b-cmp tbody tr');
   if (!row) return;
   const box = row.closest('.b-cmp')!, buttons = [...box.querySelectorAll('tbody button')], more = box.querySelectorAll<HTMLElement>('.cmp-more');
@@ -35,7 +40,9 @@ export function pressTab(target: Element): void {
     const open = tab === pressed;
     tab.setAttribute('aria-selected', String(open));
     tab.tabIndex = open ? 0 : -1;
-    document.getElementById(tab.getAttribute('aria-controls')!)!.hidden = !open;
+    const panel = document.getElementById(tab.getAttribute('aria-controls')!)!;
+    panel.hidden = !open;
+    if (open) fitVisuals(panel);
   }
 }
 
@@ -134,6 +141,7 @@ export function drawBrief(brief: Brief, root: HTMLElement, main: HTMLElement): B
   scrollTo(0, 0);
   const key = placeKey(brief.parts);
   answers(main, key, ui); // before the place, because the numbers can change how tall the text is
+  fitVisuals(main); // so can the labels
   const stop = readAloud(main, deckLang(brief.lang), ui);
   return { goTo: sideContents(key, brief, main), stop };
 }
@@ -260,11 +268,14 @@ function sideContents(key: string, brief: Brief, main: HTMLElement): (id: string
   size = measures();
   const sizes = new ResizeObserver(() => {
     if (!main.clientWidth) return;
-    if (measures() !== size) { size = measures(); stay(); }
+    if (measures() !== size) { size = measures(); fitVisuals(main); stay(); }
     else mark.settle(spot());
   });
   for (const e of [main, ...main.children]) sizes.observe(e);
-  void document.fonts.ready.then(() => { if (main.clientWidth) stay(); });
+  void document.fonts.ready.then(() => {
+    if (main.clientWidth) { fitVisuals(main); stay(); }
+    else size = ''; // fitted when it is back on show
+  });
   return id => {
     const i = sections.findIndex(s => s.id === `sec-${id}`);
     if (i >= 0) jump(i);
