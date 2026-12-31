@@ -57,6 +57,41 @@ describe('what is read aloud', () => {
       .toEqual(['Deposit', 'Savings, €40', 'Gift, €10', 'Total, €50', 'Asked, €80', 'Still missing, €30']);
   });
 
+  it('a timeline item by item, a pause after its date and before its extra line', () => {
+    expect(said({ type: 'timeline', title: 'The year', items: [
+      { when: '14 March', l: 'The office **opens**' },
+      { when: '1 Feb 2027', to: '30 April 2027', l: 'Something that happens', d: 'One more line.' },
+      { when: 'about the end of September', l: 'Something that happens', d: 'One more line.', est: true },
+      { when: '3 p.m.', l: 'The doors close.', d: 'Nobody gets in' },
+      { when: 'May', l: 'The list comes out', est: true },
+    ], note: 'A note' })).toEqual([
+      'The year', '1. 14 March: The office opens',
+      '2. 1 Feb 2027 – 30 April 2027: Something that happens. One more line.',
+      '3. about the end of September: Something that happens, estimate. One more line.',
+      '4. 3 p.m.: The doors close. Nobody gets in', '5. May: The list comes out, estimate', 'A note',
+    ]);
+  });
+
+  it('a flow three questions deep, a pause between an answer and what follows', () => {
+    expect(said({ type: 'flow', title: 'Which rule', q: 'Is there a wall?', a: [
+      { l: 'Yes, on every side', then: 'Tell the **town**.' },
+      { l: 'No', then: { q: 'Is it far?', a: [
+        { l: 'Yes', then: 'No permit.' },
+        { l: 'No', then: { q: 'How many hives?', a: [{ l: 'One:', then: 'A letter.' }, { l: 'More', then: 'A permit {{ok}}' }] } },
+      ] } },
+    ], note: 'A note' })).toEqual([
+      'Which rule', 'Is there a wall?', 'Yes, on every side: Tell the town.', 'No', 'Is it far?', 'Yes: No permit.',
+      'No', 'How many hives?', 'One: A letter.', 'More: A permit, holds up', 'A note',
+    ]);
+  });
+
+  it('a scale and a line chart row by row, a gap as a dash', () => {
+    expect(said({ type: 'scale', title: 'Noise', fmt: '{v} dB', min: 30, max: 80, zones: [{ l: 'quiet', to: 50 }, { l: 'loud', to: 80 }], marks: [{ l: 'Pump', v: 45 }], note: 'A note' }))
+      .toEqual(['Noise', 'Pump, 45 dB, quiet', 'Zone: quiet, 30 dB – 50 dB', 'Zone: loud, 50 dB – 80 dB', 'A note']);
+    expect(said({ type: 'line', title: 'Rent', fmt: '€{v}', x: ['2023', '2024', '2025', '2026'], lines: [{ l: 'Centre', v: [900, null, 950, 990] }, { l: 'Edge', v: [600, 610, 620, 650] }], note: 'A note' }))
+      .toEqual(['Rent', '2023, Centre: €900, Edge: €600', '2024, Centre: –, Edge: €610', '2025, Centre: €950, Edge: €620', '2026, Centre: €990, Edge: €650', 'A note']);
+  });
+
   it("a comparison option by option, each with what's behind its scores", () => {
     const option = (name: string, n: number) => ({ name, scores: { h: [n, 'low'], p: [4, 'high'] }, verdict: `${name} is {{ok}}`, why: 'Because.', points: [['ok', 'quiet']], src: 'https://example.org/' });
     const rest = (name: string) => [`${name} is, holds up`, 'Because.', 'holds up, quiet'];

@@ -29,6 +29,17 @@ function rows(table: Element): string[] {
   }).join(', '));
 }
 
+/** A date or an answer, and what goes with it, on one line. */
+const named = (name: Element, rest: string) => `${words(name).replace(/[:;,]?$/, ':')} ${rest}`;
+
+// One moment of a timeline: its date, what happens, then the extra line as a sentence of its own.
+function moment(li: Element): string {
+  const what = li.querySelector('.t-what')!, more = what.querySelector('.t-d');
+  more?.remove();
+  const said = named(li.querySelector('.t-when')!, words(what));
+  return more ? `${said}${/[.:;!?…]["'”’»)\]]*$/.test(said) ? '' : '.'} ${words(more)}` : said;
+}
+
 function lines(e: Element): string[] {
   if (e.matches('table')) return rows(e);
   if (e.matches('.b-cmp')) {
@@ -36,7 +47,9 @@ function lines(e: Element): string[] {
     return [words(e.querySelector('.b-key')!), ...rows(e.querySelector('table')!).flatMap((row, i) => [row, ...lines(more[i])])];
   }
   if (e.matches('.calc-in > p:first-child, .calc-out > p:first-child')) return [[...e.children].map(words).join(': ')];
-  const said = e.querySelector(PIECES) ? [...e.children].flatMap(lines) : [words(e)];
+  // An answer that ends in a fact; one that leads to the next question is a line of its own.
+  if (e.matches('.v-flow li') && e.children[1].matches('.f-end')) return [named(e.children[0], words(e.children[1]))];
+  const said = e.matches('.v-time li') ? [moment(e)] : e.querySelector(PIECES) ? [...e.children].flatMap(lines) : [words(e)];
   // The numbers a browser draws beside an ordered list; the plan's are in its titles.
   if (e.matches('ol:not(.b-plan ol) > li')) said[0] = `${[...e.parentElement!.children].indexOf(e) + 1}. ${said[0]}`;
   return said;
