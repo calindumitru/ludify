@@ -277,7 +277,8 @@
           "blocks": [
             {"type": "line", "title": "Two lines from the same start", "fmt": "{v} km", "x": ["New", "Year 2", "Year 4", "Year 6"], "lines": [{"l": "Stored indoors", "v": [70, 66, 61, 57]}, {"l": "Stored outdoors", "v": [70, 63, 55, null]}]},
             {"type": "line", "title": "Twelve months, two lines close together", "fmt": "{v} km", "x": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], "lines": [{"l": "Stored indoors", "v": [70, 69, 72, 74, 80, 82, 81, 79, 75, 72, 70, 68]}, {"l": "Stored outdoors", "v": [68, 66, 70, 72, 78, 81, 80, 77, 72, 68, 65, 60]}]},
-            {"type": "line", "title": "Large values, long names and a gap", "fmt": "€{v} a year", "x": ["January 2024", "April 2024", "July 2024", "October 2024", "January 2025"], "lines": [{"l": "The one with the longest name", "v": [120000, 125000, null, 90000, 88000]}, {"l": "Another long name here", "v": [118000, 122000, 99000, 91000, 87000]}], "note": "Invented."}
+            {"type": "line", "title": "Large values, long names and a gap", "fmt": "€{v} a year", "x": ["January 2024", "April 2024", "July 2024", "October 2024", "January 2025"], "lines": [{"l": "The one with the longest name", "v": [120000, 125000, null, 90000, 88000]}, {"l": "Another long name here", "v": [118000, 122000, 99000, 91000, 87000]}], "note": "Invented."},
+            {"type": "line", "title": "Two points apart that round to one value", "fmt": "{v:0}%", "x": ["2022", "2023", "2024", "2025"], "lines": [{"l": "Indoors", "v": [0.1, 0.2, 0.3, 0.2]}, {"l": "Outdoors", "v": [0.4, 0.6, 0.8, 0.5]}]}
           ],
           "src": [{"label": "Example test bench", "url": "https://example.org/trend", "type": "test"}]
         }

@@ -87,7 +87,7 @@ function fitValues(box: HTMLElement, plot: HTMLElement): void {
     v.hidden = false;
     const dot = dots.find(d => d.dataset.line === v.dataset.line && d.dataset.i === v.dataset.i)!, at = centre(dot);
     const other = dots.find(d => d.dataset.line !== v.dataset.line && d.dataset.i === v.dataset.i);
-    const same = `${v.dataset.i} ${v.textContent}`, w = v.offsetWidth, h = v.offsetHeight;
+    const same = `${v.dataset.i} ${dot.style.top} ${v.textContent}`, w = v.offsetWidth, h = v.offsetHeight;
     const above = !other || centre(other).y >= at.y || centre(other).y < at.y - h - 16; // below its dot when the other line is close above
     const lefts = [at.x - w / 2, at.x - 4, at.x + 4 - w];
     if (v.dataset.i === '0') lefts.reverse().unshift(lefts.splice(1, 1)[0]);

@@ -139,7 +139,7 @@ async function checkVisuals(page: Page, frame: Frame, name: string, shot: string
   if (await frame.evaluate(() => document.querySelector('main')!.getAnimations({ subtree: true }).length)) bad('something moves');
 
   // A scale shows every mark and zone by name, and a line chart every line with its last value, wherever they are put; two lines from
-  // one point share its value.
+  // one point share its value, and two points apart don't, though it reads the same.
   const unnamed = await frame.evaluate(() => [...document.querySelectorAll('.v-scale, .v-line')].flatMap(fig => {
     const shown = fig.querySelector<HTMLElement>('.b-chart')!.innerText.replace(/\s+/g, ' '), text = (e: Element | undefined) => e?.textContent ?? '';
     const wanted = fig.matches('.v-scale') ? [...fig.querySelectorAll('tbody th')].map(th => text(th).replace(/^Zone: /, ''))
@@ -148,7 +148,7 @@ async function checkVisuals(page: Page, frame: Frame, name: string, shot: string
   }));
   if (unnamed.length) bad(`not shown on a scale or a line chart: ${unnamed.join(', ')}`);
   const values = await frame.$$eval('.l-plot', x => x.map(p => [...p.querySelectorAll<HTMLElement>('.l-val')].filter(v => v.checkVisibility()).map(v => v.textContent).join(', ')));
-  if (values[0] !== '70 km' || values.some(v => !v)) bad(`the values beside the lines are ${JSON.stringify(values)}`);
+  if (values[0] !== '70 km' || values[3] !== '0%, 0%, 0%, 1%' || values.some(v => !v)) bad(`the values beside the lines are ${JSON.stringify(values)}`);
   said.push(`beside the lines ${values.join(' | ')}`);
   for (const kind of ['scale', 'line', 'time', 'flow']) await frame.locator(`.b-sec:has(.v-${kind})`).screenshot({ path: `${shots}/${shot}-${kind}.png` });
 
