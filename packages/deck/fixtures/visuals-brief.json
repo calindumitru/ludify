@@ -294,7 +294,7 @@
           "blocks": [
             {"type": "timeline", "title": "Dates and periods", "items": [
               {"when": "about the end of September", "to": "30 April 2027", "l": "A period with a long start, which takes a line or two", "d": "One more line.", "est": true},
-              {"when": "May", "to": "July", "l": "A short period", "est": true},
+              {"when": "Late April", "l": "An estimated date", "est": true},
               {"when": "1 October", "l": "A date that happens to the reader and takes a line or two", "d": "One more line."},
               {"when": "1 Feb 2027", "to": "30 April 2027", "l": "A period of three months"},
               {"when": "1 October", "l": "A date that happens to the reader and takes a line or two", "d": "One more line."},
