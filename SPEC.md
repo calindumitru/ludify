@@ -437,6 +437,11 @@ Full table with sources: [docs/evidence.md](docs/evidence.md). In short:
   - **Layout:** in a section with a visual, the title states the point, the visual comes first
     and the text sits under it, always shown. A "Next" button in the corner names the next
     section and jumps to it.
+  - **Labels fit the narrowest page** (#147): at 320 px no label in a visual overlaps another or is
+    cut off, and the page never scrolls sideways. Long names wrap, or the validator limits their
+    length and says so. Nothing is hidden silently.
+  - **Values on a line chart** (#147): each line shows its first, highest and last value. Where two
+    would touch, one is left out and the last value stays; every value is in "Show numbers".
   - **No choice of how information is shown** (#138): nothing in the form and no new switch while
     reading. More charts, where they fit, is the default for everyone, with no claim about
     learning styles.

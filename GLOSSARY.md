@@ -76,8 +76,8 @@ _Avoid_: Menu, sidebar, table of contents
 
 **Block**:
 One piece of a section, of a fixed type: a paragraph, a sub-heading, a list, steps, a table, a
-callout, terms, bars, a range, a stacked bar, a score grid, a calculator, a checklist, tabs or an
-action plan. The model picks the type and writes the words; the engine draws it.
+callout, terms, bars, a range, a stacked bar, a scale, a timeline, a flow, a line chart, a score grid,
+a calculator, a checklist, tabs or an action plan. The model picks the type and writes the words; the engine draws it.
 _Avoid_: Widget, component, element
 
 **Score grid**:
@@ -90,6 +90,25 @@ _Avoid_: Explorer, matrix, scorecard
 A brief's `stack` block: the 2 to 5 parts of one total in a single bar, with an optional target and
 what's still missing.
 _Avoid_: Parts bar (a part is a group of sections), progress bar
+
+**Scale**:
+A brief's `scale` block: one to three values marked on a line of named zones. A source names the
+zones; without one there is no scale.
+_Avoid_: Gauge, meter, number line
+
+**Timeline**:
+A brief's `timeline` block: 3 to 8 dates and periods that happen to the reader, or happened before,
+down a line. What the reader does is the action plan.
+_Avoid_: Schedule, roadmap, history
+
+**Flow**:
+A brief's `flow` block: two to five questions that show which rule or case applies. Every path ends
+in a fact, never in a recommendation.
+_Avoid_: Flow chart, decision tree, decision path
+
+**Line chart**:
+A brief's `line` block: one or two measures over 4 to 12 moments, as lines from 0.
+_Avoid_: Graph, trend, curve
 
 **Calculator**:
 A brief's `calc` block: sliders the reader sets to their own numbers, with named presets, and the
